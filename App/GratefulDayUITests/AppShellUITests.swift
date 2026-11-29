@@ -89,7 +89,24 @@ final class AppShellUITests: XCTestCase {
         clear(app)
         editor.tap()
         editor.typeText("Grateful for the morning light")
-        Thread.sleep(forTimeInterval: 0.9)
+        // D8 (P208): the text reached the editor before the kill, so an empty
+        // editor after relaunch is a lost save, not lost input. The check
+        // counts toward the 0.9 s, so the kill still comes within ~1 s.
+        // P238: XCUITest can report the app idle while the last keystrokes
+        // are still being delivered (#59 run 46157669325 read "…morning li";
+        // the recording showed "…light" ~0.25 s later, and 60 local runs
+        // lost nothing, P236). So wait up to 0.8 s for the full text, then
+        // assert it exactly.
+        let typed = Date()
+        let full = "Grateful for the morning light"
+        var value = editor.value as? String
+        while value != full, Date().timeIntervalSince(typed) < 0.8 {
+            Thread.sleep(forTimeInterval: 0.05)
+            value = editor.value as? String
+        }
+        print(String(format: "D8-WAIT full text after %.2f s", Date().timeIntervalSince(typed)))
+        XCTAssertEqual(value, full, "typed text is in the editor before the kill")
+        Thread.sleep(forTimeInterval: max(0, 0.9 - Date().timeIntervalSince(typed)))
         app.terminate()
 
         app.launch()
@@ -106,6 +123,19 @@ final class AppShellUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["today.placeholder"].waitForExistence(timeout: 10), "deletion persisted")
     }
 
+    /// P232: the audit-position guard rejects #56 run 46152640776 attempt
+    /// 2's position (footer maxY 777, buttons at 795, contrast misfire) and
+    /// accepts the position the passing runs audited (maxY 711). Pure
+    /// arithmetic on the logged frames; nothing is launched.
+    func testFooterMarginGuardRejectsTheMisfirePosition() {
+        XCTAssertFalse(Self.footerClearsTabBarEdge(footerMaxY: 777, barTop: 795), "run 2's audited position")
+        XCTAssertFalse(Self.footerClearsTabBarEdge(footerMaxY: 757, barTop: 795), "run 2's overshoot before it")
+        XCTAssertTrue(Self.footerClearsTabBarEdge(footerMaxY: 711, barTop: 795), "attempt 1's and main's audited position")
+        XCTAssertTrue(Self.footerClearsTabBarEdge(footerMaxY: 671, barTop: 795), "the at-rest end")
+        XCTAssertTrue(Self.footerClearsTabBarEdge(footerMaxY: 747, barTop: 795), "exactly the margin")
+        XCTAssertFalse(Self.footerClearsTabBarEdge(footerMaxY: 747.5, barTop: 795), "half a point inside the margin")
+    }
+
     /// Audit M1 L2: system accessibility audit on Today (clipped text,
     /// contrast, missing labels, small hit targets).
     @MainActor
@@ -113,7 +143,7 @@ final class AppShellUITests: XCTestCase {
         let app = Self.app()
         app.launch()
         XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
-        // P59: one plain audit with Today scrolled to its end (its only
+        // P59: the audit runs with Today scrolled to its end (its only
         // exemption is P60/P62's, below),
         // where "On this iPhone only" must sit fully above the floating tab
         // bar. The pill is measured by its buttons: `tabBars.firstMatch`'s
@@ -122,22 +152,61 @@ final class AppShellUITests: XCTestCase {
         let footer = app.staticTexts["On this iPhone only"].firstMatch
         XCTAssertTrue(footer.exists)
         Self.logLayout(app, "at launch")
-        // Drag in the left margin, where nothing can be pressed, until the
-        // date stops moving: the end of the content.
         let window = app.windows.firstMatch
-        for _ in 0..<4 {
-            let before = date.frame
-            let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.frame.height * 0.7))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
-            Self.waitUntilStill(date)
-            if date.frame == before { break }
-        }
+        Self.scrollToEnd(app)
         Self.logLayout(app, "at the end")
+        // P59, checked at rest: at the end of the content, with nothing
+        // dragged, the footer sits fully above the tab bar. If it doesn't,
+        // that is an app layout defect, not test timing.
+        let barTop = Self.tabBarTop(app)
+        let atRest = XCTAttachment(screenshot: app.screenshot())
+        atRest.name = "Today at rest at the end"
+        atRest.lifetime = .keepAlways
+        add(atRest)
+        guard footer.frame.maxY <= barTop else {
+            XCTFail("app layout: at the at-rest end of Today the footer (maxY \(footer.frame.maxY)) is under the tab bar (top \(barTop))")
+            return
+        }
+        // P140: at the very end, a text line can sit half above the top
+        // edge (wisdom.author, CI run 45773428298), and the Xcode 26 audit
+        // reports a line cut by the screen edge as "Potentially inaccessible
+        // text" with no element. Text scrolled partly off the top is normal
+        // scroll state, not an app defect, so the audit runs at a settled
+        // end position instead: nudge the content back down in small slow
+        // drags until no static text straddles y=0. Fail closed if it never
+        // settles, rather than auditing a frame that can misfire.
+        // P146: a 20 pt nudge once moved the content 144 pt (CI run
+        // 46004022373), pushing the footer under the tab bar. A drag's
+        // distance doesn't bound the scroll, so each nudge is checked: one
+        // that leaves the footer under the bar is undone by scrolling back
+        // to the end, and the 12 attempts still bound the loop.
+        var settled = Self.textsStraddlingTop(app).isEmpty
+        for _ in 0..<12 where !settled {
+            let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.frame.height * 0.3))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 20)), withVelocity: .slow, thenHoldForDuration: 0.5)
+            Self.waitUntilStill(date)
+            print("A11Y-SETTLE date=\(date.frame.minY) footer=\(footer.frame.maxY) barTop=\(barTop) straddling=\(Self.textsStraddlingTop(app))")
+            if !Self.footerClearsTabBarEdge(footerMaxY: footer.frame.maxY, barTop: barTop) {
+                print("A11Y-SETTLE overshoot: the footer came within \(Self.auditFooterMargin) pt of the tab bar; back to the end")
+                Self.scrollToEnd(app)
+                continue
+            }
+            settled = Self.textsStraddlingTop(app).isEmpty
+        }
+        Self.logLayout(app, "settled for the audit")
+        let straddling = Self.textsStraddlingTop(app)
+        guard straddling.isEmpty, Self.footerClearsTabBarEdge(footerMaxY: footer.frame.maxY, barTop: barTop) else {
+            XCTFail("no position near the end leaves every text line clear of the top edge with the footer \(Self.auditFooterMargin) pt clear of the tab bar (top \(barTop)): footer maxY \(footer.frame.maxY), straddling \(straddling)")
+            return
+        }
+        XCTAssertLessThan(date.frame.maxY, 0, "the audit still runs with Today scrolled down, content off the top")
+        XCTAssertTrue(Self.footerClearsTabBarEdge(footerMaxY: footer.frame.maxY, barTop: Self.tabBarTop(app)), "the footer is fully clear of the tab bar's edge region")
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Today scrolled to the end"
+        shot.name = "Today at the audited position"
         shot.lifetime = .keepAlways
         add(shot)
-        XCTAssertLessThanOrEqual(footer.frame.maxY, Self.tabBarTop(app), "the footer is fully above the tab bar")
+        // One plain audit of every type. The only exemption is P60/P62's
+        // contrast skip inside the wisdom card.
         try app.performAccessibilityAudit { issue in
             Self.log(issue)
             return Self.isWisdomCardContrastFalsePositive(issue, app)
@@ -200,6 +269,7 @@ final class AppShellUITests: XCTestCase {
         let editor = app.textViews["today.editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         clear(app)
+        TodayCardUITests.showWisdom(app)
         XCTAssertTrue(app.staticTexts["wisdom.passage"].exists)
         let question = app.descendants(matching: .any)["wisdom.question"].label
         XCTAssertFalse(question.isEmpty)
@@ -303,12 +373,55 @@ final class AppShellUITests: XCTestCase {
     @MainActor
     private static func isWisdomCardContrastFalsePositive(_ issue: XCUIAccessibilityAuditIssue, _ app: XCUIApplication) -> Bool {
         guard issue.auditType == .contrast, let element = issue.element else { return false }
-        let card = app.descendants(matching: .any)["wisdom.card"].firstMatch
+        // The cream surface is now drawn by the Today card (todayCard), which
+        // holds the Wisdom page; fall back to the old wisdom.card frame.
+        let todayCard = app.descendants(matching: .any)["todayCard"].firstMatch
+        let card = todayCard.exists ? todayCard : app.descendants(matching: .any)["wisdom.card"].firstMatch
         guard card.exists else { return false }
         let cardFrame = card.frame, issueFrame = element.frame
         guard !cardFrame.isEmpty, !issueFrame.isEmpty, cardFrame.contains(issueFrame) else { return false }
         print("A11Y-AUDIT-SKIPPED P62 type=\(issue.auditType.rawValue) id=\"\(element.identifier)\" label=\"\(element.label)\" frame=\(issueFrame) card=\(cardFrame)")
         return true
+    }
+
+    /// Drags in the left margin, where nothing can be pressed, until the
+    /// date stops moving: the end of Today's content.
+    @MainActor
+    static func scrollToEnd(_ app: XCUIApplication) {
+        let date = app.staticTexts["today.date"]
+        let window = app.windows.firstMatch
+        for _ in 0..<4 {
+            let before = date.frame
+            let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.frame.height * 0.7))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
+            waitUntilStill(date)
+            if date.frame == before { break }
+        }
+    }
+
+    /// P140: the static texts cut by the top edge of the screen.
+    @MainActor
+    static func textsStraddlingTop(_ app: XCUIApplication) -> [String] {
+        app.staticTexts.allElementsBoundByIndex
+            .filter { $0.exists && $0.frame.minY < 0 && $0.frame.maxY > 0 }
+            .map { "\($0.identifier.isEmpty ? "(no id)" : $0.identifier) \($0.frame)" }
+    }
+
+    /// P232: how far the footer's whole frame must stay above the tab bar's
+    /// buttons when the Today audit runs. The floating bar's shadow and
+    /// scroll-edge fade reach above its buttons: #56 run 46152640776
+    /// attempt 2 audited the footer with maxY 777, 18 pt above the buttons
+    /// (795), its frame's bottom rows were tinted (249,248,246) and the
+    /// contrast audit failed, although the text measures 5.40:1 on plain
+    /// background (Audit 3727bde0). Passing runs audit it 84 pt above. 48 pt
+    /// is more than twice the 18 pt that failed, and still leaves 36 pt
+    /// over the usual 84 pt position for a nudge to land in.
+    static let auditFooterMargin: CGFloat = 48
+
+    /// P232: the footer is clear of the tab bar's edge region, not just
+    /// above its buttons.
+    static func footerClearsTabBarEdge(footerMaxY: CGFloat, barTop: CGFloat) -> Bool {
+        footerMaxY <= barTop - auditFooterMargin
     }
 
     /// The top of the drawn tab bar, taken from its buttons (P59).
@@ -352,6 +465,47 @@ final class AppShellUITests: XCTestCase {
     /// Done on the keyboard, then wait until the keyboard has gone: a tab tap
     /// made while it is still animating away can be dropped (#23 CI run
     /// 45205166133, Chief P54). A wait for a known state, not a retry.
+    /// Key export §1.3/§1.7: the Advanced row appears once connected, opens
+    /// Screen 1 with Prep's copy, and Cancel goes back. Nothing here
+    /// authenticates, so no key is read. Signs out after.
+    func testExportRowOpensScreen1AndCancelGoesBack() {
+        let app = Self.app()
+        app.launch()
+        XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["settings.account"].waitForExistence(timeout: 10))
+        app.buttons["settings.account"].tap()
+        if app.buttons["account.signOut"].waitForExistence(timeout: 3) {
+            app.buttons["account.signOut"].tap()
+            app.buttons["signOut.confirm"].tap()
+        }
+        XCTAssertTrue(app.buttons["account.create"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["account.export"].exists, "not offered while signed out")
+        app.buttons["account.create"].tap()
+        app.buttons["Make a new key"].tap()
+        XCTAssertTrue(app.buttons["backup.no"].waitForExistence(timeout: 5))
+        app.buttons["backup.no"].tap()
+        app.buttons["Continue without backup"].tap()
+
+        let row = app.buttons["account.export"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "offered once connected")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["Your journal key is your account"].waitForExistence(timeout: 5))
+        // Seth P165: the Save Password bullet is on Screen 1 (literal, so
+        // removing it from the copy fails here too).
+        let savePassword = app.staticTexts["If your browser offers to save your private key as a password, choose Not Now."]
+        if !savePassword.exists { app.swipeUp() }
+        XCTAssertTrue(savePassword.waitForExistence(timeout: 5), "Save Password bullet shown")
+        XCTAssertTrue(app.buttons["export.show"].exists)
+        XCTAssertFalse(app.staticTexts["export.key"].exists, "no key on Screen 1")
+        app.buttons["export.cancel"].tap()
+        XCTAssertTrue(app.buttons["account.signOut"].waitForExistence(timeout: 5), "back on Account")
+
+        app.buttons["account.signOut"].tap()
+        app.buttons["signOut.confirm"].tap()
+        XCTAssertTrue(app.buttons["account.usedBefore"].waitForExistence(timeout: 5), "signed out")
+    }
+
     static func dismissKeyboard(_ app: XCUIApplication) {
         app.buttons["today.keyboardDone"].tap()
         let gone = NSPredicate(format: "count == 0")

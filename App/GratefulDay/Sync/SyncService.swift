@@ -115,6 +115,18 @@ final class SyncService {
         return Set(unreachableSince.filter { now.timeIntervalSince($0.value) < unreachableMemory }.keys)
     }
 
+    /// The owner's days and the relay event each local copy is based on
+    /// (D7 rule 3). Only the connected account's own rows.
+    static func localBases(owner: String, context: ModelContext) throws -> [String: String] {
+        let o: String? = owner
+        let rows = try context.fetch(FetchDescriptor<JournalEntry>(predicate: #Predicate {
+            $0.ownerPubkey == o && $0.remoteEventID != nil
+        }))
+        var out: [String: String] = [:]
+        for row in rows { if let id = row.remoteEventID { out[row.dateString] = id } }
+        return out
+    }
+
     /// When the last finished pass's earliest waiting row is due again.
     private(set) var nextRetryAt: Date?
 
@@ -251,6 +263,23 @@ final class SyncService {
     func run(owner: String, secret: Data, context: ModelContext,
              isCurrent: @escaping @MainActor () -> Bool = { true }) async {
         guard status != .reading else { return }
+        // Seth M (option 2): one socket per relay for the whole pass, shared
+        // by its reads and sends. They are all closed when the pass ends, and
+        // at once when it's cancelled (background, sign-out, another
+        // account), so no socket is reused by a later pass or account.
+        let shared = SharedConnections(base: baseFetcher.transport)
+        await withTaskCancellationHandler {
+            await pass(owner: owner, secret: secret, context: context, isCurrent: isCurrent, shared: shared)
+        } onCancel: {
+            shared.closeAll()
+        }
+        shared.closeAll()
+        let stats = shared.statistics
+        if !stats.isEmpty { SyncLog.note("sockets this pass", SyncLog.describe(stats)) }
+    }
+
+    private func pass(owner: String, secret: Data, context: ModelContext,
+                      isCurrent: @escaping @MainActor () -> Bool, shared: SharedConnections) async {
         status = .reading
         // A pass that stops before publishing schedules no retry.
         nextRetryAt = nil
@@ -261,8 +290,8 @@ final class SyncService {
         let remembered = rememberedUnreachable()
         if !remembered.isEmpty { SyncLog.note("not dialed, remembered as not opening", SyncLog.hosts(remembered.sorted { $0.absoluteString < $1.absoluteString })) }
         let unreachable = PassTransport.Unreachable(remembered)
-        fetcher.transport = PassTransport(base: baseFetcher.transport, unreachable: unreachable)
-        publisher.transport = PassTransport(base: basePublisher.transport, unreachable: unreachable)
+        fetcher.transport = PassTransport(base: shared, unreachable: unreachable)
+        publisher.transport = PassTransport(base: shared, unreachable: unreachable)
         let bootstrap = RelaySet.defaultRead
         let listResult = await fetcher.fetch(RelayFilter(authors: [owner], kinds: [10002]), from: bootstrap)
         SyncLog.note("relay list read", SyncLog.describe(listResult.outcomes))
@@ -287,7 +316,15 @@ final class SyncService {
         }
         relays = set
         settings = RemoteSettings.read(settingsResult.events, owner: owner, privateKey: secret)
-        let days = RemoteJournal.days(from: journal.events, owner: owner, privateKey: secret)
+        // D7 rule 3: an `e`-only kind 5 acts only on the day whose copy is
+        // based on exactly the event it names.
+        let localBases: [String: String]
+        do { localBases = try Self.localBases(owner: owner, context: context) } catch {
+            StorageLog.error("Reading local bases failed", error: error)
+            status = .failed
+            return
+        }
+        let days = RemoteJournal.days(from: journal.events, owner: owner, privateKey: secret, localBases: localBases)
         let summary: RemoteImporter.Summary
         do {
             summary = try RemoteImporter(context: context, owner: owner).apply(days)

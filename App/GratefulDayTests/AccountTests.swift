@@ -319,9 +319,53 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(days["2026-11-10"]?.hasReflection, false)
         XCTAssertEqual(days["2026-11-12"]?.hasReflection, true)
         XCTAssertEqual(model.monthCount, 1, "another account's day never counts")
-        XCTAssertEqual(model.otherAccountDayCount, 1)
+        XCTAssertEqual(model.otherAccountReflectionCount, 1)
         XCTAssertEqual(try repo.otherAccountText(for: "2026-11-10"), "A's day")
         XCTAssertEqual(try repo.text(for: day("2026-11-10")), "", "not the editor's row")
+    }
+
+    /// Prep 117e6792 / Chief P172: the other-account count is rows, not
+    /// dates. Two other accounts on one date plus one on another date are 3
+    /// reflections on the Calendar line and on Remove; marking stays by date.
+    func testOtherAccountCountIsReflectionsNotDates() throws {
+        try insert("A", on: "2026-11-10", owner: "aa")
+        try insert("B", on: "2026-11-10", owner: "bb")
+        try insert("A again", on: "2026-11-11", owner: "aa")
+        try insert("mine", on: "2026-11-12", owner: "cc")
+        let repo = JournalRepository(context: context, activeOwner: "cc")
+        XCTAssertEqual(try repo.otherAccountReflectionCount(), 3, "rows, not the 2 dates")
+        let model = CalendarModel(repository: repo, today: { self.day("2026-11-21") })
+        XCTAssertEqual(model.otherAccountReflectionCount, 3)
+        XCTAssertEqual(AccountCopy.otherAccountKept(model.otherAccountReflectionCount),
+                       "3 earlier reflections from another account are kept on this iPhone.")
+        // Remove: the other-account number never exceeds the total.
+        XCTAssertEqual(try repo.allReflectionCount(), 4)
+        XCTAssertLessThanOrEqual(try repo.otherAccountReflectionCount(), try repo.allReflectionCount())
+        XCTAssertEqual(AccountCopy.removeIncludesOther(try repo.otherAccountReflectionCount()),
+                       "This includes 3 reflections from another account.")
+        // Calendar marking stays one per date.
+        XCTAssertEqual(try repo.otherAccountDates(from: "2026-11-01", through: "2026-11-30"), ["2026-11-10", "2026-11-11"])
+    }
+
+    /// The P170 run's data, signed out: A on 11-25 and 11-27, B on 11-25 and
+    /// 11-26. The Calendar line says 4 (it said 3 when it counted dates).
+    func testSignedOutCountMatchesP170Rows() throws {
+        for (date, owner) in [("2026-11-25", "aa"), ("2026-11-27", "aa"), ("2026-11-25", "bb"), ("2026-11-26", "bb")] {
+            try insert("x", on: date, owner: owner)
+        }
+        let repo = JournalRepository(context: context, activeOwner: nil)
+        let model = CalendarModel(repository: repo, today: { self.day("2026-11-27") })
+        XCTAssertEqual(AccountCopy.otherAccountKept(model.otherAccountReflectionCount),
+                       "4 earlier reflections from another account are kept on this iPhone.")
+        XCTAssertLessThanOrEqual(try repo.otherAccountReflectionCount(), try repo.allReflectionCount())
+    }
+
+    /// Prep fa77766 (P161): the two encryption claims cover private
+    /// reflections only, since public days are published as plaintext.
+    func testEncryptionCopyCoversPrivateReflectionsOnly() {
+        XCTAssertEqual(DisclosureCopy.encrypted, "Your private reflections are encrypted, so they can only be read with your key.")
+        XCTAssertEqual(DisclosureCopy.learnMoreIntro,
+                       "The words of your private reflections are encrypted. The dates and times you save or edit an entry can be seen by others.")
     }
 
     func testOtherAccountDaysNeverCountTowardMilestones() throws {
@@ -361,26 +405,60 @@ final class AccountTests: XCTestCase {
 /// Seth's M5a requirement 3: a failed migration never replaces the journal.
 @MainActor
 final class MigrationFailureTests: XCTestCase {
-    @Model final class Unknown { var x: Int = 0; init() {} }
+    @Model final class Unknown {
+        var x: Int = 0
+        var text: String = ""
+        init(x: Int, text: String) { self.x = x; self.text = text }
+    }
 
+    /// M5a rule 3: a failed migration never replaces or changes the journal.
+    /// D10 (Audit's definition, Chief P214): "changes" means the data or the
+    /// file's identity, read through SQLite from copies, not raw bytes. A
+    /// byte difference with the same data is SQLite bookkeeping; it is
+    /// logged, never asserted.
     func testFailedMigrationLeavesTheStoreUntouched() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let location = StoreLocation(directory: root.appendingPathComponent("Store", isDirectory: true))
         _ = try location.prepare()
+        let storeURL = location.storeURL
         do {
-            // A store whose model matches no version in the migration plan.
+            // A store whose model matches no version in the migration plan,
+            // with two distinct rows for the data check to compare.
             let s = Schema([Unknown.self])
-            let c = try ModelContainer(for: s, configurations: ModelConfiguration(schema: s, url: location.storeURL, cloudKitDatabase: .none))
-            c.mainContext.insert(Unknown())
+            let c = try ModelContainer(for: s, configurations: ModelConfiguration(schema: s, url: storeURL, cloudKitDatabase: .none))
+            c.mainContext.insert(Unknown(x: 1, text: "first"))
+            c.mainContext.insert(Unknown(x: 2, text: "second"))
             try c.mainContext.save()
         }
-        let before = try Data(contentsOf: location.storeURL)
-        let store = JournalStore(location: location)
-        store.openIfPossible(protectedDataAvailable: true)
-        guard case .failed = store.state else { return XCTFail("expected the failed state, got \(store.state)") }
-        XCTAssertNil(store.container, "never an empty journal")
-        XCTAssertEqual(try Data(contentsOf: location.storeURL), before, "store file byte-for-byte unchanged")
+        // Setup finishes writing before "before" is taken: the container is
+        // gone, and its WAL is checkpointed into the main file and emptied.
+        try StoreSnapshot.checkpoint(storeURL: storeURL)
+        let walSize = (try? FileManager.default.attributesOfItem(atPath: StoreSnapshot.url(storeURL, "-wal").path)[.size] as? NSNumber)?.intValue ?? 0
+        XCTAssertEqual(walSize, 0, "setup's WAL is empty before the snapshot")
+        let before = try StoreSnapshot(storeURL: storeURL)
+        XCTAssertTrue(before.logical.contains { $0.hasPrefix("row ZUNKNOWN ") }, "the setup rows are in the dump")
+
+        do {
+            let store = JournalStore(location: location)
+            store.openIfPossible(protectedDataAvailable: true)
+            guard case .failed = store.state else { return XCTFail("expected the failed state, got \(store.state)") }
+            XCTAssertNil(store.container, "never an empty journal")
+        }
+        let after = try StoreSnapshot(storeURL: storeURL)
+
+        // Diagnostics: offsets and sizes only, never row text.
+        for suffix in StoreSnapshot.suffixes where before.bytes[suffix] != after.bytes[suffix] {
+            let a = before.bytes[suffix] ?? nil, b = after.bytes[suffix] ?? nil
+            let offsets = (a != nil && b != nil) ? StoreSnapshot.differingOffsets(a!, b!) : []
+            print("D10-BYTES file=journal.store\(suffix) before=\(a.map { "\($0.count)" } ?? "missing") after=\(b.map { "\($0.count)" } ?? "missing") offsets=\(offsets) headerOnly=\(!offsets.isEmpty && offsets.allSatisfy { $0 < 100 })")
+        }
+        print("D10-LOGICAL \(before.logical == after.logical ? "same" : "differ")")
+        print("D10-INODE \(before.inode == after.inode ? "same" : "differ")")
+
+        XCTAssertNotNil(after.inode, "the store file is still there")
+        XCTAssertEqual(after.inode, before.inode, "the store file is the same file, not a replacement")
+        XCTAssertTrue(after.logical == before.logical, "the journal's data is unchanged (schema, rows, Core Data metadata, user_version); not printed, so no row text reaches the log")
     }
 }
 
