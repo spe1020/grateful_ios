@@ -29,12 +29,13 @@ enum DailyWisdom {
     }
 }
 
-/// Today's wisdom: passage, attribution, Grateful Day's reading, and the
+/// Today's wisdom page of the Today card: passage, attribution, Grateful Day's reading, and the
 /// question, with "Reflect on this". Text is shown as written, never edited.
 struct WisdomCard: View {
     let item: WisdomItem
     let isPinned: Bool
     let onReflect: () -> Void
+    @Environment(\.wisdomCardLayout) private var reportLayout
 
     var body: some View {
         VStack(alignment: .leading, spacing: GDSpacing.medium) {
@@ -58,10 +59,15 @@ struct WisdomCard: View {
                     Link(destination: url) {
                         // Body colour, underlined: the accent tint fails
                         // contrast on the card background.
+                        // D11: like every other text here, never squeezed
+                        // below its full height (two lines at the largest
+                        // sizes on narrow phones).
                         Text(p.location)
                             .font(.caption)
                             .underline()
                             .foregroundStyle(GDColor.foreground)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .onGeometryChange(for: CGSize.self, of: { $0.size }) { reportLayout?(.sourceLink, $0) }
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -73,6 +79,7 @@ struct WisdomCard: View {
                     Text("A reading by Grateful Day")
                         .font(.caption)
                         .foregroundStyle(GDColor.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(reading)
                         .font(GDFont.body)
                         .foregroundStyle(GDColor.foreground)
@@ -82,9 +89,14 @@ struct WisdomCard: View {
             }
             Divider()
             VStack(alignment: .leading, spacing: GDSpacing.small) {
+                // D9: without its own vertical fixedSize this label was the
+                // one text the card could squeeze, cut to one line at the
+                // largest text sizes on some days.
                 Text("Carry it with you")
                     .font(GDFont.sectionLabel)
                     .foregroundStyle(GDColor.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGSize.self, of: { $0.size }) { reportLayout?(.carryLabel, $0) }
                 Text(DailyWisdom.prompt(item))
                     .font(GDFont.body.weight(.medium))
                     .foregroundStyle(GDColor.foreground)
@@ -104,15 +116,23 @@ struct WisdomCard: View {
                     .accessibilityIdentifier("wisdom.reflect")
             }
         }
-        .padding(GDSpacing.medium)
+        // The Today card draws the padding-less page inside its own background.
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: GDRadius.card, style: .continuous)
-                .fill(GDColor.secondary)
-        )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("wisdom.card")
     }
+}
+
+/// The WisdomCard texts a layout test measures (D9, D11).
+enum WisdomCardLayoutPart: Sendable {
+    case carryLabel, sourceLink
+}
+
+extension EnvironmentValues {
+    /// D9/D11 test seam: reports the laid-out size of "Carry it with you"
+    /// and of the source link, so a test can check every passage at large
+    /// text sizes. Nil in the app, where it does nothing.
+    @Entry var wisdomCardLayout: (@MainActor @Sendable (WisdomCardLayoutPart, CGSize) -> Void)? = nil
 }
 
 /// The question pinned above the editor by "Reflect on this". Context only:
