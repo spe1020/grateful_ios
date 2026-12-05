@@ -21,7 +21,7 @@ let package = Package(
         .target(
             name: "GratefulDayCore",
             dependencies: ["NostrCore"],
-            resources: [.process("Resources/wisdom.json"), .process("Resources/affirmations.json")]
+            resources: [.process("Resources/wisdom.json"), .process("Resources/affirmations.json"), .process("Resources/readers.json")]
         ),
         .testTarget(
             name: "NostrCoreTests",

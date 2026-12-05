@@ -255,13 +255,15 @@ struct TodayView: View {
         day = TodayDayRefresh.refresh(current: day, editor: editor, now: .now, timeZone: .current)
     }
 
-    /// The Today card's pages, in fixed order: Wisdom, then Affirmation.
+    /// The Today card's pages, in fixed order: Wisdom, Affirmation, Readers.
     private var cardPages: [TodayCardPage] {
         TodayCardPage.pages(
             wisdom: DailyWisdom.item(for: day).map { wisdom in
                 AnyView(WisdomCard(item: wisdom, isPinned: pinnedDay == day.dateString) { pinnedDay = day.dateString })
             },
-            affirmation: DailyAffirmation.text(for: day).map { AnyView(AffirmationPage(text: $0)) })
+            affirmation: DailyAffirmation.text(for: day).map { AnyView(AffirmationPage(text: $0)) },
+            readers: DailyReaders.reader(for: day)
+                .map { AnyView(ReaderPage(item: $0)) })
     }
 
     private func cardSelection(pageIds: [String]) -> Binding<String?> {

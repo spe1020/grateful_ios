@@ -1,6 +1,7 @@
 import XCTest
 
-/// Today card (Prep spec 2026-11-23): one card, Wisdom then Affirmation.
+/// Today card (Prep spec 2026-11-23, Readers P275 §b): one card, Wisdom,
+/// Affirmation, then Daily Readers.
 final class TodayCardUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -33,14 +34,24 @@ final class TodayCardUITests: XCTestCase {
 
     private func onWisdom(_ app: XCUIApplication) -> Bool {
         let passage = app.staticTexts["wisdom.passage"]
-        guard passage.waitForExistence(timeout: 3), !app.staticTexts["affirmation.text"].exists else { return false }
+        guard passage.waitForExistence(timeout: 3), !app.staticTexts["affirmation.text"].exists,
+              !app.staticTexts["readers.passage"].exists else { return false }
         Thread.sleep(forTimeInterval: 0.5)   // let a paging scroll settle
         return isShownInCard(passage, app)
     }
 
     private func onAffirmation(_ app: XCUIApplication) -> Bool {
         let text = app.staticTexts["affirmation.text"]
-        guard text.waitForExistence(timeout: 3), !app.staticTexts["wisdom.passage"].exists else { return false }
+        guard text.waitForExistence(timeout: 3), !app.staticTexts["wisdom.passage"].exists,
+              !app.staticTexts["readers.passage"].exists else { return false }
+        Thread.sleep(forTimeInterval: 0.5)
+        return isShownInCard(text, app)
+    }
+
+    private func onReaders(_ app: XCUIApplication) -> Bool {
+        let text = app.staticTexts["readers.passage"]
+        guard text.waitForExistence(timeout: 3), !app.staticTexts["wisdom.passage"].exists,
+              !app.staticTexts["affirmation.text"].exists else { return false }
         Thread.sleep(forTimeInterval: 0.5)
         return isShownInCard(text, app)
     }
@@ -68,7 +79,7 @@ final class TodayCardUITests: XCTestCase {
     static func showWisdom(_ app: XCUIApplication) {
         let dots = app.descendants(matching: .any)["todayCard.dots"]
         guard dots.exists, (dots.value as? String)?.hasPrefix("Daily Wisdom") != true else { return }
-        dots.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).tap()
+        dots.coordinate(withNormalizedOffset: CGVector(dx: 0.5 / 3, dy: 0.5)).tap()
     }
 
     /// Criteria 1, 3 and 6: swipe moves one page and doesn't wrap, dots
@@ -90,16 +101,28 @@ final class TodayCardUITests: XCTestCase {
         XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5, "the editor doesn't move")
 
         pager.swipeLeft()
-        XCTAssertTrue(onAffirmation(app), "no wrap-around past the last page")
+        XCTAssertTrue(onReaders(app))
+        XCTAssertEqual(app.staticTexts["todayCard.label.readers"].label, "Daily Readers")
+        XCTAssertFalse(app.staticTexts["readers.passage"].label.isEmpty)
+        XCTAssertTrue(app.staticTexts["readers.attribution"].label.hasPrefix("— "))
+        XCTAssertFalse(app.buttons["wisdom.reflect"].exists)
+        XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5, "the editor doesn't move")
+
+        pager.swipeLeft()
+        XCTAssertTrue(onReaders(app), "no wrap-around past the last page")
+        pager.swipeRight()
+        XCTAssertTrue(onAffirmation(app))
         pager.swipeRight()
         XCTAssertTrue(onWisdom(app))
         pager.swipeRight()
         XCTAssertTrue(onWisdom(app), "no wrap-around before the first page")
         XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
 
-        tapDot(1, of: 2, app)
+        tapDot(1, of: 3, app)
         XCTAssertTrue(onAffirmation(app))
-        tapDot(0, of: 2, app)
+        tapDot(2, of: 3, app)
+        XCTAssertTrue(onReaders(app))
+        tapDot(0, of: 3, app)
         XCTAssertTrue(onWisdom(app))
         XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
     }
@@ -113,15 +136,19 @@ final class TodayCardUITests: XCTestCase {
         let app = launch()
         let dots = app.descendants(matching: .any)["todayCard.dots"]
         XCTAssertEqual(dots.label, "Card page")
-        XCTAssertEqual(dots.value as? String, "Daily Wisdom, 1 of 2")
+        XCTAssertEqual(dots.value as? String, "Daily Wisdom, 1 of 3")
         XCTAssertFalse(app.staticTexts["affirmation.text"].exists, "the hidden page isn't read")
-        tapDot(1, of: 2, app)
+        XCTAssertFalse(app.staticTexts["readers.passage"].exists, "the hidden page isn't read")
+        tapDot(1, of: 3, app)
         XCTAssertTrue(onAffirmation(app))
-        XCTAssertEqual(dots.value as? String, "Daily Affirmation, 2 of 2")
+        XCTAssertEqual(dots.value as? String, "Daily Affirmation, 2 of 3")
         XCTAssertFalse(app.buttons["wisdom.reflect"].exists, "the hidden page isn't reachable")
-        tapDot(0, of: 2, app)
+        tapDot(2, of: 3, app)
+        XCTAssertTrue(onReaders(app))
+        XCTAssertEqual(dots.value as? String, "Daily Readers, 3 of 3")
+        tapDot(0, of: 3, app)
         XCTAssertTrue(onWisdom(app))
-        XCTAssertEqual(dots.value as? String, "Daily Wisdom, 1 of 2")
+        XCTAssertEqual(dots.value as? String, "Daily Wisdom, 1 of 3")
     }
 
     /// Criterion 3 at the largest accessibility text size. Clipped text at
@@ -133,11 +160,15 @@ final class TodayCardUITests: XCTestCase {
         scrollToDots(app)
         let afterScroll = editorOffset(app)
         XCTAssertEqual(afterScroll, offset, accuracy: 0.5, "offset is scroll-independent")
-        tapDot(1, of: 2, app)
+        tapDot(1, of: 3, app)
         XCTAssertTrue(onAffirmation(app))
         XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
         scrollToDots(app)
-        tapDot(0, of: 2, app)
+        tapDot(2, of: 3, app)
+        XCTAssertTrue(onReaders(app))
+        XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
+        scrollToDots(app)
+        tapDot(0, of: 3, app)
         XCTAssertTrue(onWisdom(app))
         XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
     }
@@ -145,12 +176,12 @@ final class TodayCardUITests: XCTestCase {
     /// Criterion 7: within a day, the page viewed last is kept across a relaunch.
     func testPageIsKeptAcrossRelaunchWithinTheDay() {
         let app = launch()
-        tapDot(1, of: 2, app)
-        XCTAssertTrue(onAffirmation(app))
+        tapDot(2, of: 3, app)
+        XCTAssertTrue(onReaders(app))
         app.terminate()
         app.launch()
         XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
-        XCTAssertTrue(onAffirmation(app), "kept after relaunch")
+        XCTAssertTrue(onReaders(app), "kept after relaunch")
         TodayCardUITests.showWisdom(app)
         XCTAssertTrue(onWisdom(app))
     }
