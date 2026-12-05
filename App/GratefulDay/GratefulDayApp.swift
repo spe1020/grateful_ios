@@ -11,6 +11,8 @@ struct GratefulDayApp: App {
     @State private var account = AccountModel()
     /// UI tests choose their relays by launch argument (Debug builds only).
     @State private var sync = SyncService(transport: UITestRelays.transport(arguments: ProcessInfo.processInfo.arguments))
+    /// Share publicly (spec r2): its own relay connections, never the sync pass's.
+    @State private var share = ShareService(transport: UITestRelays.transport(arguments: ProcessInfo.processInfo.arguments))
     /// Spec A sheet: shown when a pass is waiting on it. Not now hides it
     /// until the next launch; it publishes nothing and loses nothing.
     @State private var disclosureCount: Int?
@@ -30,6 +32,7 @@ struct GratefulDayApp: App {
                 .environment(reminder)
                 .environment(account)
                 .environment(sync)
+                .environment(share)
                 // The account state depends on the journal marker, so it's
                 // recomputed whenever the store opens, closes or is replaced.
                 .onChange(of: store.container.map(ObjectIdentifier.init), initial: true) { _, _ in
