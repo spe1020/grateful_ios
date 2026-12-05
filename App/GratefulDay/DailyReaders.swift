@@ -179,10 +179,10 @@ private struct WeightSlider: View {
             }
             .accessibilityHidden(true)
             Slider(value: Binding(get: { Double(value) },
-                                  set: { if let weight = draft.set($0) { save(weight) } }),
+                                  set: { print("P313-TEMP \(tradition) set \($0) editing=\(draft.isEditing)"); if let weight = draft.set($0) { save(weight) } }),
                    in: Double(ReaderLibrary.weightRange.lowerBound)...Double(ReaderLibrary.weightRange.upperBound),
                    step: Double(ReaderLibrary.weightStep),
-                   onEditingChanged: { if let weight = draft.editingChanged($0) { save(weight) } })
+                   onEditingChanged: { print("P313-TEMP \(tradition) editingChanged \($0)"); if let weight = draft.editingChanged($0) { save(weight) } })
                 .accessibilityLabel(tradition)
                 .accessibilityValue(DailyReaders.spokenValue(value))
                 .accessibilityIdentifier("readers.weight.\(tradition)")

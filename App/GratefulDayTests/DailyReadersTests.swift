@@ -140,8 +140,16 @@ final class DailyReadersTests: XCTestCase {
         XCTAssertEqual(weight(stoic), 80)
         XCTAssertFalse(stoic.isTracking)
         stoic.setValue(0.7, animated: false)
+        print("P313-TEMP sendActions start")
         stoic.sendActions(for: .valueChanged)
+        print("P313-TEMP sendActions returned")
         settle()
+        // P313-TEMP: when (if ever) the save lands after the change.
+        let start = Date()
+        for wait in [0.0, 0.3, 0.6, 1.0, 2.0] {
+            RunLoop.main.run(until: Date().addingTimeInterval(wait))
+            print("P313-TEMP +\(Int(Date().timeIntervalSince(start) * 1000))ms stored=\(defaults.string(forKey: DailyReaders.weightsKey) ?? "nil") slider=\(sliders()[1].value) tracking=\(sliders()[1].isTracking)")
+        }
         let saved = DailyReaders.weights(stored: defaults.string(forKey: DailyReaders.weightsKey) ?? "")
         XCTAssertEqual(saved["Stoic"], 70, "saved without a drag")
         XCTAssertEqual(saved.filter { $0.key != "Stoic" }.values.sorted(), Array(repeating: 80, count: 5))
@@ -149,6 +157,7 @@ final class DailyReadersTests: XCTestCase {
         // A change from elsewhere (Reset, another screen) shows on the slider.
         defaults.set(#"{"Stoic":0}"#, forKey: DailyReaders.weightsKey)
         settle()
+        print("P313-TEMP after outside change slider=\(sliders()[1].value)")
         XCTAssertEqual(weight(sliders()[1]), 0)
         XCTAssertEqual(weight(sliders()[0]), 80)
     }

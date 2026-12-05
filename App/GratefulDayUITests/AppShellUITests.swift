@@ -24,7 +24,10 @@ final class AppShellUITests: XCTestCase {
             for to in tabs where to != from {
                 app.tabBars.buttons[from].tap()
                 app.tabBars.buttons[to].tap()
-                XCTAssertTrue(app.tabBars.buttons[to].isSelected, "\(from) → \(to)")
+                let selected = app.tabBars.buttons[to].isSelected
+                // P313-TEMP: what the app shows when a tab tap is dropped.
+                if !selected { print("P313-TEMP dropped \(from) → \(to) at \(Date())\n\(app.debugDescription)") }
+                XCTAssertTrue(selected, "\(from) → \(to)")
             }
         }
     }
