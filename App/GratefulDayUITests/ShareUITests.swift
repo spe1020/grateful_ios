@@ -28,8 +28,7 @@ final class ShareUITests: XCTestCase {
         XCTAssertFalse(app.buttons["today.share"].exists, "no Share for a guest")
 
         // Connect a new account; the spec A sheet gets Not now.
-        app.tabBars.buttons["Settings"].tap()
-        app.buttons["settings.account"].tap()
+        openAccount(app)
         XCTAssertTrue(app.buttons["account.create"].waitForExistence(timeout: 5))
         app.buttons["account.create"].tap()
         app.buttons["Make a new key"].tap()
@@ -76,9 +75,15 @@ final class ShareUITests: XCTestCase {
         signOutIfConnected(app)
     }
 
-    private func signOutIfConnected(_ app: XCUIApplication) {
+    /// The Settings tab keeps its pushed Account screen across tab switches.
+    private func openAccount(_ app: XCUIApplication) {
         app.tabBars.buttons["Settings"].tap()
-        app.buttons["settings.account"].tap()
+        let row = app.buttons["settings.account"]
+        if row.waitForExistence(timeout: 2) { row.tap() }
+    }
+
+    private func signOutIfConnected(_ app: XCUIApplication) {
+        openAccount(app)
         if app.buttons["account.signOut"].waitForExistence(timeout: 3) {
             app.buttons["account.signOut"].tap()
             app.buttons["signOut.confirm"].tap()
