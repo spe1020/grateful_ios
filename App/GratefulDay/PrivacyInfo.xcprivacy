@@ -10,7 +10,9 @@
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<!-- Reflections, sent to relays that keep them. Private ones are encrypted;
-		     a day already marked public is sent readable. -->
+		     a day already marked public is sent readable. A reflection the person
+		     chooses to share publicly ("Share publicly…") is posted readable, as a
+		     separate public note. -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
