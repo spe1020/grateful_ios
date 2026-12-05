@@ -155,7 +155,7 @@ final class TodayCardTests: XCTestCase {
     /// any exempt passage or attribution fails closed until someone edits
     /// these constants in a reviewed commit. Re-pin only from a fresh export
     /// of an approved gratefulday commit (scripts/fixtures/README.md).
-    static let pinnedReadersCommit = "a96591a"
+    static let pinnedReadersCommit = "1f121d8"
     static let pinnedPassagesSha256 = "15fe71768aee6c91abc2faf6fe4ae56d06bf0c0843d268700b77030a1dad6582"
     /// SHA-256 of the distinct exempt values (passages and attributions),
     /// sorted by UTF-8 bytes and joined with "\n".
