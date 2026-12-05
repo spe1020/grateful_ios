@@ -40,6 +40,9 @@ enum DisclosureCopy {
                         "Grateful Day backs up a reflection a little while after you stop writing, so one sitting usually shows as one edit."]),
         Section(title: "Public reflections",
                 lines: ["Anyone can read a reflection you make public. If you make it private later, earlier public versions may still be readable. Making it private protects what you save from now on."]),
+        // Spec r2 §6 (P298).
+        Section(title: "Shared notes",
+                lines: ["When you share a reflection publicly, it's posted as a separate public note. Anyone can read, copy and keep it. Deleting the reflection or removing your account in Grateful Day doesn't remove the note."]),
         Section(title: "Your journal key",
                 lines: ["Your journal key opens every private reflection saved to your account, including earlier versions. Anyone who gets your journal key, now or years from now, can read all of them. Keep it safe and keep a backup. If it's lost and there's no backup, your private reflections can't be opened again."]),
         Section(title: "Deleting",

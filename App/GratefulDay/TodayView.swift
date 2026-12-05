@@ -16,6 +16,7 @@ struct TodayView: View {
     @Environment(ReminderModel.self) private var reminder
     @Environment(AccountModel.self) private var account
     @Environment(SyncService.self) private var sync
+    @Environment(ShareService.self) private var share
     @State private var showingRestore = false
     @State private var showingOtherAccount = false
     /// The day whose question "Reflect on this" pinned (kept for this session).
@@ -31,6 +32,11 @@ struct TodayView: View {
     @State private var conflictLineDismissed = false
     /// The Today card's page, "YYYY-MM-DD|pageId" (device-local, not synced).
     @AppStorage(TodayCardSelection.defaultsKey) private var storedCardPage = ""
+    /// Share publicly (spec r2 §4): the open sheet's note, the last attempt's
+    /// result in it when it wasn't shared, and the attempt in flight.
+    @State private var sharePreview: SharePreview?
+    @State private var shareFailure: ShareOutcome?
+    @State private var shareTask: Task<Void, Never>?
     /// Reading Preferences (device-local, never published).
     @AppStorage(DailyReaders.weightsKey) private var storedReaderWeights = ""
 
@@ -130,13 +136,32 @@ struct TodayView: View {
                     }
 
                     if let editor {
-                        TodayEditorSection(model: editor)
+                        let isPublicDay = store.container.map({ JournalRepository(context: $0.mainContext, activeOwner: account.activeOwner)
+                            .showsPublicLabel(day.dateString) }) == true
+                        TodayEditorSection(model: editor, shareRow: ShareRowConfig(
+                            isPublicDay: isPublicDay,
+                            showsButton: showsShareButton(editor),
+                            isSending: share.isSending,
+                            onShare: { openShare(isPublicDay: isPublicDay) }),
+                            onDeleted: {
+                                if let owner = account.activeOwner { share.reflectionDeleted(owner: owner, date: day.dateString) }
+                            })
                             .accessibilitySortPriority(1)
-                        // Chief P42: a day public on the account says so while it's edited.
-                        if store.container.map({ JournalRepository(context: $0.mainContext, activeOwner: account.activeOwner)
-                            .showsPublicLabel(day.dateString) }) == true {
+                        // Chief P42: a day public on the account says so while it's
+                        // edited. With a reflection, the share row carries it instead.
+                        if isPublicDay, !TodayEditorSection.showsShareRow(editor) {
                             PublicDayLabel(identifier: "today.public")
                                 .accessibilitySortPriority(1)
+                        }
+                        if let owner = account.activeOwner {
+                            if let shared = share.shared(owner: owner, date: day.dateString) {
+                                SharedLine(shared: shared)
+                            }
+                            if let pending = share.newestPending(owner: owner) {
+                                PendingShareLine(pending: pending, isSending: share.isSending,
+                                                 onRetry: { retryShare(owner: owner, date: pending.date, inSheet: false) },
+                                                 onDontSend: { share.dontSend(owner: owner, date: pending.date) })
+                            }
                         }
                         if editor.showReminderOffer, !reminder.isOn {
                             ReminderOffer(onChoose: {
@@ -192,6 +217,17 @@ struct TodayView: View {
                     RestoreView(onImport: { showingRestore = false }, onDone: { _ in showingRestore = false })
                 }
             }
+            .sheet(item: $sharePreview, onDismiss: closeShare) { preview in
+                ShareSheet(preview: preview,
+                           accountName: AccountView.shortNpub(preview.owner),
+                           shared: share.shared(owner: preview.owner, date: preview.dateString),
+                           maybePosted: share.pending(owner: preview.owner, date: preview.dateString).flatMap { $0.maybePosted ? $0 : nil },
+                           isSending: share.isSending,
+                           failure: shareFailure,
+                           onShare: { confirmShare(preview) },
+                           onRetry: { retryShare(owner: preview.owner, date: preview.dateString, inSheet: true) },
+                           onCancel: closeShare)
+            }
             .sheet(isPresented: $showingReminder) {
                 NavigationStack {
                     ReminderView(model: reminder)
@@ -214,6 +250,11 @@ struct TodayView: View {
             } else {
                 editor = nil
             }
+            // Another account, or the store changed: no sheet stays open for
+            // it, and the records are read again (sign-out and removal change them).
+            closeShare()
+            share.reload()
+            dropSharesOfDeletedDays()
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -221,13 +262,19 @@ struct TodayView: View {
                 refreshDay()
                 // Retry anything a lock or failure left unsaved.
                 editor?.flush()
+                dropSharesOfDeletedDays()
             default:
                 editor?.flush()
             }
+            // Spec §4: going to the background sends nothing.
+            if phase == .background { closeShare() }
         }
+        // Midnight: the sheet was for the day before (spec §4).
+        .onChange(of: day) { _, _ in closeShare() }
         // Leaving Today: save what's typed, then publish it now rather than
-        // after the quiet time (Prep §2.2 R2).
+        // after the quiet time (Prep §2.2 R2). An open share sheet sends nothing.
         .onDisappear {
+            closeShare()
             editor?.flush()
             sync.flushPendingSave()
         }
@@ -250,6 +297,85 @@ struct TodayView: View {
         .onReceive(TodayDayRefresh.publisher().receive(on: RunLoop.main)) { _ in
             NSTimeZone.resetSystemTimeZone()
             refreshDay()
+        }
+    }
+
+    // MARK: Share publicly (spec r2 §3–5)
+
+    /// Today, an account, a ready editor with text, and a note to build.
+    private func showsShareButton(_ editor: TodayEditorModel) -> Bool {
+        guard account.activeOwner != nil, TodayEditorSection.showsShareRow(editor) else { return false }
+        return DailyWisdom.item(for: day) != nil && DailyAffirmation.text(for: day) != nil
+    }
+
+    /// Save first (D4); a failed save shows the editor's error and opens nothing.
+    private func openShare(isPublicDay: Bool) {
+        guard let editor, let owner = account.activeOwner, let context = store.container?.mainContext,
+              showsShareButton(editor), editor.flush() else { return }
+        // "Stays encrypted" only for a row that is private; anything else
+        // (public, or unreadable) gets the public-day line (Seth, P300).
+        let row = try? JournalRepository(context: context, activeOwner: owner).entry(for: day.dateString)
+        let saysPublic = isPublicDay || row?.isPrivate != true
+        guard let preview = SharePreview.make(owner: owner, day: day, notesText: editor.text, isPublicDay: saysPublic)
+        else { return }
+        shareFailure = nil
+        sharePreview = preview
+    }
+
+    /// Whether `preview` may still be sent: same account, same day, the sheet
+    /// still open and the app not in the background. Checked again right
+    /// before anything is sent.
+    private func stillCurrent(_ owner: String, date: String, inSheet: Bool) -> @MainActor () -> Bool {
+        { [account] in
+            account.activeOwner == owner
+                && UIApplication.shared.applicationState != .background
+                && (!inSheet || (sharePreview?.owner == owner && sharePreview?.dateString == date
+                                 && JournalDay(containing: .now).dateString == date))
+        }
+    }
+
+    private func confirmShare(_ preview: SharePreview) {
+        guard shareTask == nil else { return }
+        // The account shown is the account that signs.
+        guard let key = account.connectedKey(), key.pubkey == preview.owner else {
+            shareFailure = .notPosted
+            return
+        }
+        let isCurrent = stillCurrent(preview.owner, date: preview.dateString, inSheet: true)
+        shareTask = Task {
+            let outcome = await share.share(preview, secret: key.secret, isCurrent: isCurrent)
+            shareTask = nil
+            if case .shared = outcome { closeShare() } else if sharePreview?.id == preview.id { shareFailure = outcome }
+        }
+    }
+
+    private func retryShare(owner: String, date: String, inSheet: Bool) {
+        guard shareTask == nil else { return }
+        let isCurrent = stillCurrent(owner, date: date, inSheet: inSheet)
+        shareTask = Task {
+            let outcome = await share.retry(owner: owner, date: date, isCurrent: isCurrent)
+            shareTask = nil
+            guard inSheet, let outcome else { return }
+            if case .shared = outcome { closeShare() } else { shareFailure = outcome }
+        }
+    }
+
+    /// Cancel, swipe down, background, another account, midnight, leaving
+    /// Today: the sheet closes and an attempt still waiting sends nothing.
+    private func closeShare() {
+        shareTask?.cancel()
+        shareTask = nil
+        sharePreview = nil
+        shareFailure = nil
+    }
+
+    /// A pending share whose day was deleted (here or elsewhere) is dropped.
+    private func dropSharesOfDeletedDays() {
+        guard let owner = account.activeOwner, let context = store.container?.mainContext else { return }
+        let repo = JournalRepository(context: context, activeOwner: owner)
+        share.dropPending(owner: owner) { date in
+            guard let entry = try? repo.entry(for: date) else { return true }  // unreadable: keep it
+            return entry.deletedAt == nil && !EntryNotes.split(entry.notesText).isEmpty
         }
     }
 
@@ -285,15 +411,28 @@ struct TodayView: View {
 }
 
 /// The writing area, its notes and the delete action.
+/// What Today's share row needs (spec §3).
+struct ShareRowConfig {
+    let isPublicDay: Bool
+    let showsButton: Bool
+    let isSending: Bool
+    let onShare: () -> Void
+}
+
 private struct TodayEditorSection: View {
     @Environment(JournalStore.self) private var store
     @Bindable var model: TodayEditorModel
+    let shareRow: ShareRowConfig
+    let onDeleted: () -> Void
     @State private var confirmingDelete = false
     @FocusState private var editorFocused: Bool
     @State private var deleteFailed = false
     @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 180
 
     static let placeholder = "What are you grateful for today?"
+
+    /// The share row shows under a ready editor that has text.
+    static func showsShareRow(_ model: TodayEditorModel) -> Bool { model.isEditable && model.hasReflection }
     static let deleteTitle = "Delete this reflection? This can't be undone."
 
     var body: some View {
@@ -398,6 +537,10 @@ private struct TodayEditorSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("today.nearlyFull")
             }
+            if Self.showsShareRow(model) {
+                ShareRow(isPublicDay: shareRow.isPublicDay, showsButton: shareRow.showsButton,
+                         isSending: shareRow.isSending, onShare: shareRow.onShare)
+            }
             if model.hasReflection {
                 Button(role: .destructive) {
                     confirmingDelete = true
@@ -412,7 +555,10 @@ private struct TodayEditorSection: View {
         }
         .confirmationDialog(Self.deleteTitle, isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                do { try model.deleteReflection() } catch { deleteFailed = true }
+                do {
+                    try model.deleteReflection()
+                    onDeleted()
+                } catch { deleteFailed = true }
             }
             Button("Cancel", role: .cancel) {}
         }
@@ -422,12 +568,12 @@ private struct TodayEditorSection: View {
     }
 }
 
-#Preview("Light") { TodayView().environment(JournalStore()).environment(ReminderModel()).environment(AccountModel()).environment(SyncService()) }
+#Preview("Light") { TodayView().environment(JournalStore()).environment(ReminderModel()).environment(AccountModel()).environment(SyncService()).environment(ShareService()) }
 #Preview("Dark, largest text") {
     TodayView()
         .environment(JournalStore())
         .environment(ReminderModel())
-        .environment(AccountModel()).environment(SyncService())
+        .environment(AccountModel()).environment(SyncService()).environment(ShareService())
         .preferredColorScheme(.dark)
         .dynamicTypeSize(.accessibility5)
 }

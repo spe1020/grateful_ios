@@ -26,5 +26,5 @@ struct RootView: View {
     }
 }
 
-#Preview("Light") { RootView().environment(JournalStore()).environment(ReminderModel()).environment(AccountModel()).environment(SyncService()) }
-#Preview("Dark") { RootView().environment(JournalStore()).environment(ReminderModel()).environment(AccountModel()).environment(SyncService()).preferredColorScheme(.dark) }
+#Preview("Light") { RootView().environment(JournalStore()).environment(ReminderModel()).environment(AccountModel()).environment(SyncService()).environment(ShareService()) }
+#Preview("Dark") { RootView().environment(JournalStore()).environment(ReminderModel()).environment(AccountModel()).environment(SyncService()).environment(ShareService()).preferredColorScheme(.dark) }

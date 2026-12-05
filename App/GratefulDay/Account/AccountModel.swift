@@ -37,10 +37,15 @@ final class AccountModel {
     private(set) var state: State = .unknown
     private let vault: KeyVault
     private let now: () -> Date
+    /// Public-share records (spec r2 §5): an account's are deleted when it
+    /// signs out or is removed. An account switch keeps them (P299).
+    private let shareRecords: ShareRecordStore
 
-    init(vault: KeyVault = KeyVault(), now: @escaping () -> Date = { .now }) {
+    init(vault: KeyVault = KeyVault(), now: @escaping () -> Date = { .now },
+         shareRecords: ShareRecordStore = .standard) {
         self.vault = vault
         self.now = now
+        self.shareRecords = shareRecords
     }
 
     /// The pubkey whose rows the editor and calendar use, if connected.
@@ -262,6 +267,7 @@ final class AccountModel {
             StorageLog.error("Sign-out: recording the signed-out state failed", error: error)
         }
         state = .signedOut(pubkey: pubkey)
+        shareRecords.forget(owner: pubkey)
         return .signedOut
     }
 
@@ -274,6 +280,15 @@ final class AccountModel {
         case keyDeleteUnconfirmed
         case journalNotRemoved
         case blocked
+    }
+
+    /// Every account the current state names.
+    private var statePubkeys: Set<String> {
+        switch state {
+        case .connected(let p), .signedOut(let p), .keyMissing(let p): return [p]
+        case .mismatch(let key, let marker): return [key, marker]
+        default: return []
+        }
     }
 
     /// "Remove account and local data": delete the key (confirmed, abort on
@@ -299,6 +314,9 @@ final class AccountModel {
                 return .keyDeleteUnconfirmed
             }
         }
+        // The account's pending share goes with it, even if the journal
+        // removal below fails (removing Store/ also removes the file).
+        for owner in statePubkeys { shareRecords.forget(owner: owner) }
         guard store.removeAllData() else {
             StorageLog.error("Remove account: removing the journal failed")
             state = .unknown

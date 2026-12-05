@@ -22,3 +22,15 @@ node $G/scripts/fixtures/ids.mjs $G/Tests/NostrCoreTests/Resources/nostr_tools_c
 ```
 
 Private-entry and settings ciphertexts use a random nonce, so regenerated files differ byte-for-byte; the tests compare decrypted text and tags, not ciphertext.
+
+## Public share content (kind 1)
+
+`App/GratefulDayTests/WebShareFixture.swift` holds web's "Share to Nostr" content for a few real days, so the iOS note
+can be compared with web's byte for byte. Regenerate the JSON lines inside it with:
+
+```sh
+TZ=America/Chicago npx vite-node $G/scripts/fixtures/web_share_content.ts build 2026-12-01 2026-12-02 2027-01-01 2027-01-06
+```
+
+The template in the script is copied from `src/components/DayDetailDialog.tsx` (`handleShareToNostr`); check it still
+matches before regenerating.
