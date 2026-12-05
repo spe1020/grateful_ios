@@ -126,6 +126,8 @@ struct WisdomCard: View {
 /// The WisdomCard texts a layout test measures (D9, D11).
 enum WisdomCardLayoutPart: Sendable {
     case carryLabel, sourceLink
+    /// Daily Readers page texts (P275 §b item 8).
+    case readersPassage, readersAttribution
 }
 
 extension EnvironmentValues {
