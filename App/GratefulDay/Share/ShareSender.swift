@@ -13,7 +13,7 @@ struct ShareSender: Sendable {
         case accepted
         /// `["OK", id, false, …]`: not stored.
         case rejected
-        /// The frame never left: no connection, or the send didn't complete.
+        /// The frame never left: no connection, or the send failed.
         case notSent
         /// Sent, then no OK for this id before the timeout or a close. The
         /// relay may have stored it.
@@ -38,7 +38,7 @@ struct ShareSender: Sendable {
         }
     }
 
-    /// Whether the frame finished sending, set from the sending task.
+    /// Whether the send was started, set from the sending task.
     private final class SentFlag: @unchecked Sendable {
         private let lock = NSLock()
         private var value = false
@@ -58,8 +58,11 @@ struct ShareSender: Sendable {
                 group.addTask {
                     // Inside the timeout: a socket that never opens holds the
                     // first send (as in `RelayPublisher`).
-                    do { try await connection.send(frame) } catch { return .notSent }
+                    // Audit F3: once the send has started the frame may be
+                    // out, even if the call hasn't returned by the timeout.
+                    // Only a send that failed is "not sent".
                     sent.set()
+                    do { try await connection.send(frame) } catch { return .notSent }
                     while true {
                         guard let text = try? await connection.receive() else { return nil }
                         // Only an OK for this id counts.

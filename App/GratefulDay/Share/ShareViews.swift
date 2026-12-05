@@ -193,59 +193,117 @@ struct ShareSheet: View {
     let onCancel: () -> Void
     @AccessibilityFocusState private var titleFocused: Bool
 
+    @Environment(\.shareSheetLayout) private var reportLayout
+    /// Measured: the sheet's height and the bottom block's natural height
+    /// (the same in both modes: same content, same width).
+    @State private var sheetHeight: CGFloat = 0
+    @State private var blockHeight: CGFloat = 0
+
+    /// Pinned only when the whole bottom block (second line, account,
+    /// warnings, failure, buttons) fits in half the sheet (Chief, option A).
+    static let pinnedShare: CGFloat = 0.5
+    static func pins(block: CGFloat, sheet: CGFloat) -> Bool {
+        block > 0 && sheet > 0 && block <= sheet * pinnedShare
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: GDSpacing.medium) {
-                Text(ShareCopy.title)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(GDColor.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityFocused($titleFocused)
-                    .accessibilityIdentifier("share.title")
-                paragraph(ShareCopy.body, id: "share.body")
-                Text(verbatim: preview.content)
-                    .font(GDFont.body)
-                    .foregroundStyle(GDColor.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(GDSpacing.small)
-                    .background(RoundedRectangle(cornerRadius: GDRadius.card, style: .continuous).fill(GDColor.card))
-                    .overlay(RoundedRectangle(cornerRadius: GDRadius.card, style: .continuous)
-                        .strokeBorder(GDColor.border, lineWidth: 1))
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(ShareCopy.previewLabel)
-                    .accessibilityValue(Text(verbatim: preview.content))
-                    .accessibilityIdentifier("share.preview")
-                paragraph(preview.isPublicDay ? ShareCopy.secondLinePublic : ShareCopy.secondLinePrivate,
-                          id: "share.secondLine")
-                LabeledContent(ShareCopy.postingAs, value: accountName)
-                    .font(GDFont.sectionLabel)
-                    .foregroundStyle(GDColor.foreground)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("share.postingAs")
-                if let shared {
-                    paragraph(ShareCopy.alreadyShared(ShareCopy.time(shared.at)), id: "share.alreadyShared")
+        // Audit F1, Chief option A. The second line stays under the preview
+        // (Prep §4). When the bottom block fits, it's pinned above the
+        // buttons and only the title, body and preview scroll. When it
+        // doesn't (large text, warnings), everything is one scroll with the
+        // buttons at the very end, so they can't be reached without passing
+        // every line. Until measured, the safe single scroll is used.
+        Group {
+            if Self.pins(block: blockHeight, sheet: sheetHeight) {
+                ScrollView { header }
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.scrollArea, $0) }
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        block
+                            .background(GDColor.background)
+                            .overlay(alignment: .top) { Divider() }
+                    }
+                    .onAppear { reportLayout?(.pinnedMode, .zero) }
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        block
+                    }
                 }
-                if let maybePosted {
-                    paragraph(ShareCopy.alreadyTried(ShareCopy.time(maybePosted.attemptedAt)), id: "share.alreadyTried")
-                }
-                if let failure, let message = ShareCopy.statusMessage(failure) {
-                    Text(message)
-                        .font(GDFont.body.weight(.semibold))
-                        .foregroundStyle(GDColor.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("share.failure")
-                }
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.scrollArea, $0) }
+                .onAppear { reportLayout?(.scrollMode, .zero) }
             }
-            .padding(GDSpacing.medium)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .safeAreaInset(edge: .bottom) { buttons }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { sheetHeight = $0 }
         .background(GDColor.background.ignoresSafeArea())
         // No swipe-down while a send is in flight; otherwise swipe-down is Cancel.
         .interactiveDismissDisabled(isSending)
         .onAppear { titleFocused = true }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: GDSpacing.medium) {
+            Text(ShareCopy.title)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(GDColor.foreground)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($titleFocused)
+                .accessibilityIdentifier("share.title")
+            paragraph(ShareCopy.body, id: "share.body")
+            Text(verbatim: preview.content)
+                .font(GDFont.body)
+                .foregroundStyle(GDColor.foreground)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(GDSpacing.small)
+                .background(RoundedRectangle(cornerRadius: GDRadius.card, style: .continuous).fill(GDColor.card))
+                .overlay(RoundedRectangle(cornerRadius: GDRadius.card, style: .continuous)
+                    .strokeBorder(GDColor.border, lineWidth: 1))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(ShareCopy.previewLabel)
+                .accessibilityValue(Text(verbatim: preview.content))
+                .accessibilityIdentifier("share.preview")
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.preview, $0) }
+        }
+        .padding(GDSpacing.medium)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// In reading order: what must be read before a tap, then the buttons.
+    private var block: some View {
+        VStack(alignment: .leading, spacing: GDSpacing.small) {
+            paragraph(preview.isPublicDay ? ShareCopy.secondLinePublic : ShareCopy.secondLinePrivate,
+                      id: "share.secondLine")
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.secondLine, $0) }
+            LabeledContent(ShareCopy.postingAs, value: accountName)
+                .font(GDFont.sectionLabel)
+                .foregroundStyle(GDColor.foreground)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("share.postingAs")
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.postingAs, $0) }
+            if let shared {
+                paragraph(ShareCopy.alreadyShared(ShareCopy.time(shared.at)), id: "share.alreadyShared")
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.alreadyShared, $0) }
+            }
+            if let maybePosted {
+                paragraph(ShareCopy.alreadyTried(ShareCopy.time(maybePosted.attemptedAt)), id: "share.alreadyTried")
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.alreadyTried, $0) }
+            }
+            if let failure, let message = ShareCopy.statusMessage(failure) {
+                Text(message)
+                    .font(GDFont.body.weight(.semibold))
+                    .foregroundStyle(GDColor.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("share.failure")
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.failure, $0) }
+            }
+            buttons
+                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.buttons, $0) }
+        }
+        .padding(GDSpacing.medium)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { blockHeight = $0 }
     }
 
     private var buttons: some View {
@@ -279,8 +337,6 @@ struct ShareSheet: View {
             .accessibilityIdentifier("share.cancel")
         }
         .disabled(isSending)
-        .padding(GDSpacing.medium)
-        .background(GDColor.background)
     }
 
     private func paragraph(_ text: String, id: String) -> some View {
@@ -294,4 +350,17 @@ struct ShareSheet: View {
 
 extension SharePreview: Identifiable {
     var id: String { "\(owner)|\(dateString)" }
+}
+
+/// The ShareSheet areas a layout test measures (Audit F1).
+enum ShareSheetLayoutPart: Sendable {
+    case scrollArea, preview, secondLine, postingAs, alreadyShared, alreadyTried, failure, buttons
+    /// Which mode the sheet is showing (reported with an empty rect).
+    case pinnedMode, scrollMode
+}
+
+extension EnvironmentValues {
+    /// Test seam: reports where the sheet's areas were laid out, in global
+    /// coordinates. Nil in the app, where it does nothing.
+    @Entry var shareSheetLayout: (@MainActor @Sendable (ShareSheetLayoutPart, CGRect) -> Void)? = nil
 }

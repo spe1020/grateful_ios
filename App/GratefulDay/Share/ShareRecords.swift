@@ -85,6 +85,13 @@ struct ShareRecords: Codable, Equatable, Sendable {
 /// Nothing here logs the records' contents.
 struct ShareRecordStore: Sendable {
     let directory: URL
+    /// Deletes a file. Injectable so a test can force a failed delete.
+    var removeFile: @Sendable (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
+
+    init(directory: URL, removeFile: @escaping @Sendable (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }) {
+        self.directory = directory
+        self.removeFile = removeFile
+    }
     var fileURL: URL { directory.appendingPathComponent(Self.fileName, isDirectory: false) }
     static let fileName = "shares.json"
 
@@ -101,7 +108,7 @@ struct ShareRecordStore: Sendable {
     func save(_ records: ShareRecords) throws {
         if records == ShareRecords() {
             // Nothing left to keep: don't leave a file behind.
-            if FileManager.default.fileExists(atPath: fileURL.path) { try FileManager.default.removeItem(at: fileURL) }
+            if FileManager.default.fileExists(atPath: fileURL.path) { try removeFile(fileURL) }
             return
         }
         if !FileManager.default.fileExists(atPath: directory.path) {
@@ -129,11 +136,36 @@ struct ShareRecordStore: Sendable {
     }
 
     /// Sign-out or account removal: everything kept for `owner` goes (§5).
-    func forget(owner: String) {
+    ///
+    /// The file holds every account's records, and an account switch keeps
+    /// the others' (P299), so a readable file loses only `owner`'s. A file
+    /// that can't be read or decoded is deleted whole (Chief F4, Audit): it
+    /// may hold `owner`'s note text, and nothing else can read it either.
+    /// Returns false, and logs, when `owner`'s records may still be on disk.
+    @discardableResult
+    func forget(owner: String) -> Bool {
+        let records: ShareRecords
         do {
-            try update { $0.forget(owner: owner) }
+            records = try load()
+        } catch {
+            StorageLog.error("Share records unreadable; deleting the file", error: error)
+            do {
+                try removeFile(fileURL)
+                return true
+            } catch {
+                StorageLog.error("Deleting the unreadable share records failed", error: error)
+                return false
+            }
+        }
+        var left = records
+        left.forget(owner: owner)
+        guard left != records else { return true }
+        do {
+            try save(left)
+            return true
         } catch {
             StorageLog.error("Removing the account's share records failed", error: error)
+            return false
         }
     }
 }

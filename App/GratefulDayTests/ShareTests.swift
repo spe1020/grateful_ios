@@ -1,4 +1,6 @@
 import XCTest
+import SwiftUI
+import UIKit
 import SwiftData
 import NostrCore
 import GratefulDayCore
@@ -101,7 +103,7 @@ final class ShareServiceTests: XCTestCase {
     override func tearDown() async throws { try? FileManager.default.removeItem(at: root) }
 
     private func service(bootstrap: [FakeRelay]? = nil, writes: [FakeRelay]? = nil) -> ShareService {
-        let all = (bootstrap ?? self.bootstrap) + (writes ?? [w1, w2, w3])
+        let all = (bootstrap ?? self.bootstrap) + (writes ?? [w1!, w2!, w3!])
         let transport = FakeTransport(relays: Dictionary(all.map { ($0.url, $0) }, uniquingKeysWith: { a, _ in a }))
         var fetcher = RelayFetcher(transport: transport)
         fetcher.pageTimeout = .seconds(1)
@@ -112,9 +114,9 @@ final class ShareServiceTests: XCTestCase {
         return s
     }
 
-    private func preview(isPublicDay: Bool = false) throws -> SharePreview {
+    private func preview(isPublicDay: Bool = false) throws -> GratefulDay.SharePreview {
         let day = try XCTUnwrap(TodayEditorModel.parse("2026-12-05", timeZone: zone))
-        return try XCTUnwrap(SharePreview.make(owner: owner, day: day, notesText: "Coffee.\n\nA walk.", isPublicDay: isPublicDay))
+        return try XCTUnwrap(GratefulDay.SharePreview.make(owner: owner, day: day, notesText: "Coffee.\n\nA walk.", isPublicDay: isPublicDay))
     }
 
     private func sentEvents(_ relays: [FakeRelay]) -> [NostrEvent] {
@@ -176,11 +178,33 @@ final class ShareServiceTests: XCTestCase {
         XCTAssertTrue(sentEvents(silent + [w1, w2, w3]).isEmpty)
     }
 
-    /// Write relays whose sockets never open: nothing left the phone.
-    func testWriteRelaysThatNeverOpenAreNotPosted() async throws {
+    /// Audit F3: a send still in progress at the timeout may have gone out,
+    /// so it's never "Nothing was posted" (here: sockets that never open).
+    func testSendStillInProgressAtTheTimeoutIsUnconfirmed() async throws {
         let dead = ["w1.example", "w2.example", "w3.example"].map { FakeRelay($0, behavior: .neverConnects) }
         let outcome = await service(writes: dead).share(try preview(), secret: secret, isCurrent: { true })
+        XCTAssertEqual(outcome, .unconfirmed)
+    }
+
+    /// Only a refused connection is "not sent".
+    func testRefusedWriteRelaysAreNotPosted() async throws {
+        let refused = ["w1.example", "w2.example", "w3.example"].map { FakeRelay($0, behavior: .refuseConnect) }
+        let outcome = await service(writes: refused).share(try preview(), secret: secret, isCurrent: { true })
         XCTAssertEqual(outcome, .notPosted)
+    }
+
+    /// Audit F2: sharing again after a "may have been posted" attempt keeps
+    /// that state, even when the new attempt is refused everywhere.
+    func testSharingAgainKeepsTheEarlierMaybePosted() async throws {
+        for r in [w1!, w2!, w3!] { r.okReply = .silent }
+        let s = service()
+        let first = await s.share(try preview(), secret: secret, isCurrent: { true })
+        XCTAssertEqual(first, .unconfirmed)
+        for r in [w1!, w2!, w3!] { r.okReply = .reject }
+        s.now = { Date(timeIntervalSince1970: 1_796_490_000) }
+        let second = await s.share(try preview(), secret: secret, isCurrent: { true })
+        XCTAssertEqual(second, .unconfirmed)
+        XCTAssertTrue(try XCTUnwrap(s.pending(owner: owner, date: "2026-12-05")).maybePosted)
     }
 
     /// S2: the account is checked again right before sending.
@@ -342,6 +366,49 @@ final class ShareRecordStoreTests: XCTestCase {
         XCTAssertFalse(after.values.contains { "\($0)".contains("private words") })
     }
 
+    /// F4: an unreadable or corrupt file is deleted whole on sign-out.
+    func testForgetDeletesACorruptFile() throws {
+        try FileManager.default.createDirectory(at: location.directory, withIntermediateDirectories: true)
+        try Data("{ not json, but private words".utf8).write(to: records.fileURL)
+        XCTAssertTrue(records.forget(owner: String(repeating: "ab", count: 32)))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: records.fileURL.path))
+    }
+
+    /// F4 through sign-out itself: a corrupt file is gone afterwards.
+    func testSignOutDeletesACorruptFile() throws {
+        let store = JournalStore(location: location)
+        store.openIfPossible(protectedDataAvailable: true)
+        let account = AccountModel(vault: KeyVault(keychain: FakeKeychain()), shareRecords: records)
+        account.refresh(context: store.container!.mainContext)
+        _ = try account.createKey(context: store.container!.mainContext)
+        try Data("{ not json, but private words".utf8).write(to: records.fileURL)
+        XCTAssertEqual(account.signOut(context: store.container!.mainContext), .signedOut)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: records.fileURL.path))
+    }
+
+    /// F4: a readable file keeps the other accounts' records (P299).
+    func testForgetKeepsOtherAccountsRecords() throws {
+        let mine = try NostrKeys.generatePrivateKey(), theirs = try NostrKeys.generatePrivateKey()
+        try records.update { $0.setPending(try! self.pending(mine)); $0.setPending(try! self.pending(theirs)) }
+        XCTAssertTrue(records.forget(owner: KeyVault.pubkeyHex(for: mine)!))
+        let left = try records.load()
+        XCTAssertNil(left.newestPending(owner: KeyVault.pubkeyHex(for: mine)!))
+        XCTAssertNotNil(left.newestPending(owner: KeyVault.pubkeyHex(for: theirs)!))
+    }
+
+    /// F4: a delete that fails is reported, never silently kept.
+    func testForgetReportsAFailedDelete() throws {
+        let failing = ShareRecordStore(directory: location.directory) { _ in throw CocoaError(.fileWriteNoPermission) }
+        try FileManager.default.createDirectory(at: location.directory, withIntermediateDirectories: true)
+        try Data("corrupt".utf8).write(to: failing.fileURL)
+        XCTAssertFalse(failing.forget(owner: String(repeating: "ab", count: 32)))
+        // A readable file whose rewrite deletes it (nothing left) also reports.
+        try FileManager.default.removeItem(at: failing.fileURL)
+        let secret = try NostrKeys.generatePrivateKey()
+        try records.update { $0.setPending(try! self.pending(secret)) }
+        XCTAssertFalse(failing.forget(owner: KeyVault.pubkeyHex(for: secret)!))
+    }
+
     /// Sign-out forgets that account only; removing the account and local
     /// data deletes the file with `Store/`.
     func testSignOutAndRemovalDeleteTheRecords() throws {
@@ -366,5 +433,135 @@ final class ShareRecordStoreTests: XCTestCase {
 
         XCTAssertEqual(account.removeAccountAndData(context: store.container!.mainContext, store: store), .removed)
         XCTAssertFalse(FileManager.default.fileExists(atPath: records.fileURL.path))
+    }
+}
+
+/// Audit F1, Chief option A: the bottom block (second line, account,
+/// warnings, failure, buttons) is pinned only when it fits in half the
+/// sheet; otherwise the sheet is one scroll with the buttons at the very
+/// end, after every line. Mode is decided by measured fit.
+@MainActor
+final class ShareSheetLayoutTests: XCTestCase {
+    final class Box: @unchecked Sendable {
+        var frames: [ShareSheetLayoutPart: CGRect] = [:]
+        var mode: ShareSheetLayoutPart?
+    }
+
+    private struct Laid {
+        let box: Box
+        let screen: CGRect
+        func frame(_ part: ShareSheetLayoutPart, _ label: String) throws -> CGRect {
+            try XCTUnwrap(box.frames[part], "\(part) not laid out: \(label)")
+        }
+        /// The bottom of the last line above the buttons.
+        var lastLineMaxY: CGFloat {
+            [.secondLine, .postingAs, .alreadyShared, .alreadyTried, .failure].compactMap { box.frames[$0]?.maxY }.max() ?? 0
+        }
+    }
+
+    private func layOut(size: DynamicTypeSize, width: CGFloat, height: CGFloat, notes: String,
+                        isPublicDay: Bool, warnings: Bool, failure: ShareOutcome?) throws -> Laid {
+        let zone = TimeZone(identifier: "America/Chicago")!
+        let day = try XCTUnwrap(TodayEditorModel.parse("2026-12-05", timeZone: zone))
+        let owner = String(repeating: "ab", count: 32)
+        let preview = try XCTUnwrap(GratefulDay.SharePreview.make(owner: owner, day: day, notesText: notes, isPublicDay: isPublicDay))
+        let event = try ShareNote.template(dayOfYear: 339, content: "x").signed(privateKey: try NostrKeys.generatePrivateKey(), createdAt: 1)
+        let box = Box()
+        let sheet = ShareSheet(preview: preview, accountName: AccountView.shortNpub(owner),
+                               shared: warnings ? .init(at: .now, relayCount: 2) : nil,
+                               maybePosted: warnings ? .init(event: event, date: "2026-12-05", state: .unconfirmed, mayHaveBeenPosted: true) : nil,
+                               isSending: false, failure: failure,
+                               onShare: {}, onRetry: {}, onCancel: {})
+            .dynamicTypeSize(size)
+            .environment(\.shareSheetLayout) { part, frame in
+                if part == .pinnedMode || part == .scrollMode { box.mode = part } else { box.frames[part] = frame }
+            }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: height))
+        window.rootViewController = UIHostingController(rootView: sheet)
+        window.makeKeyAndVisible()
+        // Measure, switch mode if it fits, lay out again.
+        for _ in 0..<3 {
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        window.layoutIfNeeded()
+        window.isHidden = true
+        return Laid(box: box, screen: window.bounds)
+    }
+
+    private let longDay = Array(repeating: "A long note about the day that goes on and on, the way a full day of gratitude does.", count: 60)
+        .joined(separator: "\n\n")
+
+    /// Default size, a short day, no warnings: pinned, everything on screen
+    /// at once, the second line under the preview and above the buttons.
+    func testDefaultSizeMinimalDayIsPinned() throws {
+        for isPublicDay in [false, true] {
+            let label = "large minimal public=\(isPublicDay)"
+            let l = try layOut(size: .large, width: 375, height: 657, notes: "Coffee.\n\nA walk.",
+                               isPublicDay: isPublicDay, warnings: false, failure: nil)
+            XCTAssertEqual(l.box.mode, .pinnedMode, label)
+            let second = try l.frame(.secondLine, label), buttons = try l.frame(.buttons, label)
+            XCTAssertTrue(l.screen.contains(second), label)
+            XCTAssertTrue(l.screen.contains(buttons), label)
+            // Pinned: the preview scrolls behind the block, which sits at the
+            // bottom of the sheet, below the preview's start.
+            XCTAssertGreaterThan(second.minY, try l.frame(.preview, label).minY, label)
+            XCTAssertGreaterThan(buttons.maxY, l.screen.maxY - 60, "block pinned to the bottom: \(label)")
+            XCTAssertLessThanOrEqual(l.lastLineMaxY, buttons.minY, label)
+        }
+    }
+
+    /// A long day in pinned mode: the preview scrolls, the block stays put.
+    func testDefaultSizeLongDayStaysPinned() throws {
+        let label = "large long"
+        let l = try layOut(size: .large, width: 375, height: 657, notes: longDay, isPublicDay: false, warnings: false, failure: nil)
+        XCTAssertEqual(l.box.mode, .pinnedMode, label)
+        XCTAssertTrue(l.screen.contains(try l.frame(.secondLine, label)), label)
+        XCTAssertTrue(l.screen.contains(try l.frame(.buttons, label)), label)
+    }
+
+    /// AX5, a 60-note day, every warning and the failure: one scroll, in
+    /// order, the buttons after the last line and not on the first screen.
+    func testAX5LongDayWithEveryWarningFallsBackToOneScroll() throws {
+        for (width, height) in [(375.0, 657.0), (402, 814)] as [(CGFloat, CGFloat)] {
+            for isPublicDay in [false, true] {
+                let label = "AX5 \(Int(width))x\(Int(height)) public=\(isPublicDay)"
+                let l = try layOut(size: .accessibility5, width: width, height: height, notes: longDay,
+                                   isPublicDay: isPublicDay, warnings: true, failure: .unconfirmed)
+                XCTAssertEqual(l.box.mode, .scrollMode, label)
+                let preview = try l.frame(.preview, label), second = try l.frame(.secondLine, label)
+                let failure = try l.frame(.failure, label), buttons = try l.frame(.buttons, label)
+                XCTAssertLessThanOrEqual(preview.maxY, second.minY, "second line under the preview: \(label)")
+                XCTAssertLessThanOrEqual(try l.frame(.alreadyTried, label).maxY, buttons.minY, label)
+                XCTAssertLessThanOrEqual(l.lastLineMaxY, buttons.minY, "buttons after every line: \(label)")
+                XCTAssertLessThanOrEqual(failure.maxY, buttons.minY, "Try again after its explanation: \(label)")
+                XCTAssertGreaterThan(buttons.minY, l.screen.maxY, "buttons need a scroll past the lines: \(label)")
+            }
+        }
+    }
+
+    /// AX5 with nothing extra still doesn't fit half the sheet: one scroll.
+    func testAX5MinimalFallsBackToo() throws {
+        let label = "AX5 minimal"
+        let l = try layOut(size: .accessibility5, width: 375, height: 657, notes: "Coffee.", isPublicDay: true, warnings: false, failure: nil)
+        XCTAssertEqual(l.box.mode, .scrollMode, label)
+        XCTAssertLessThanOrEqual(l.lastLineMaxY, try l.frame(.buttons, label).minY, label)
+    }
+
+    /// The failure state when pinned: Try again comes after its explanation.
+    func testFailureInPinnedModeComesBeforeTryAgain() throws {
+        let label = "large failure"
+        let l = try layOut(size: .large, width: 402, height: 814, notes: "Coffee.", isPublicDay: false, warnings: false, failure: .notPosted)
+        XCTAssertEqual(l.box.mode, .pinnedMode, label)
+        let failure = try l.frame(.failure, label), buttons = try l.frame(.buttons, label)
+        XCTAssertTrue(l.screen.contains(failure), label)
+        XCTAssertLessThanOrEqual(failure.maxY, buttons.minY, label)
+    }
+
+    func testPinsOnlyWhenTheBlockFitsHalfTheSheet() {
+        XCTAssertTrue(ShareSheet.pins(block: 300, sheet: 600))
+        XCTAssertFalse(ShareSheet.pins(block: 301, sheet: 600))
+        XCTAssertFalse(ShareSheet.pins(block: 0, sheet: 600), "not measured yet: one scroll")
+        XCTAssertFalse(ShareSheet.pins(block: 100, sheet: 0))
     }
 }

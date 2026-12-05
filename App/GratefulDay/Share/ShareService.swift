@@ -91,7 +91,11 @@ final class ShareService {
         guard event.pubkey == preview.owner else { return .notPosted }
         // Kept before anything is sent. If it can't be kept, nothing is sent:
         // a retry must never be able to sign a second note.
-        let record = ShareRecords.Pending(event: event, date: preview.dateString, state: .notPosted, mayHaveBeenPosted: false)
+        // Audit F2: an earlier note for this day that may have been posted
+        // keeps "may have been posted" true for the day, whatever this one does.
+        let earlierMaybePosted = pending(owner: preview.owner, date: preview.dateString)?.maybePosted ?? false
+        let record = ShareRecords.Pending(event: event, date: preview.dateString, state: .notPosted,
+                                          mayHaveBeenPosted: earlierMaybePosted)
         do {
             try records.update { $0.setPending(record) }
             version += 1
