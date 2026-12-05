@@ -37,6 +37,8 @@ struct TodayView: View {
     @State private var sharePreview: SharePreview?
     @State private var shareFailure: ShareOutcome?
     @State private var shareTask: Task<Void, Never>?
+    /// Reading Preferences (device-local, never published).
+    @AppStorage(DailyReaders.weightsKey) private var storedReaderWeights = ""
 
     var body: some View {
         NavigationStack {
@@ -381,13 +383,15 @@ struct TodayView: View {
         day = TodayDayRefresh.refresh(current: day, editor: editor, now: .now, timeZone: .current)
     }
 
-    /// The Today card's pages, in fixed order: Wisdom, then Affirmation.
+    /// The Today card's pages, in fixed order: Wisdom, Affirmation, Readers.
     private var cardPages: [TodayCardPage] {
         TodayCardPage.pages(
             wisdom: DailyWisdom.item(for: day).map { wisdom in
                 AnyView(WisdomCard(item: wisdom, isPinned: pinnedDay == day.dateString) { pinnedDay = day.dateString })
             },
-            affirmation: DailyAffirmation.text(for: day).map { AnyView(AffirmationPage(text: $0)) })
+            affirmation: DailyAffirmation.text(for: day).map { AnyView(AffirmationPage(text: $0)) },
+            readers: DailyReaders.reader(for: day, weights: DailyReaders.weights(stored: storedReaderWeights))
+                .map { AnyView(ReaderPage(item: $0)) })
     }
 
     private func cardSelection(pageIds: [String]) -> Binding<String?> {

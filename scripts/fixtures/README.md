@@ -16,6 +16,8 @@ export GD_WEB_COMMIT=$(git rev-parse --short HEAD)   # recorded in the affirmati
 npx vite-node $G/scripts/fixtures/gen.ts $G/Sources/GratefulDayCore/Resources/affirmations.json affirmations
 TZ=America/Chicago npx vite-node $G/scripts/fixtures/gen.ts $F/affirmation_samples.json affirmation-samples
 npx vite-node $G/scripts/fixtures/gen.ts $G/App/GratefulDayTests/readers_guard.json readers-guard   # hashes only, no text
+npx vite-node $G/scripts/fixtures/gen.ts $G/Sources/GratefulDayCore/Resources/readers.json readers   # Daily Readers: verified passages only
+TZ=America/Chicago npx vite-node $G/scripts/fixtures/gen.ts $F/reader_samples.json readers-samples
 node $G/scripts/fixtures/ids.mjs $G/Tests/NostrCoreTests/Resources/nostr_tools_cases.json
 ```
 

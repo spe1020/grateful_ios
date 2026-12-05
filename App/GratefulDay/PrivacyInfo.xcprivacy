@@ -41,8 +41,11 @@
 	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
-		<!-- Non-sensitive app settings and flags (e.g. reminder, removal-incomplete,
-		     selected Today card page): read and written by this app only. -->
+		<!-- App settings and flags (e.g. reminder, removal-incomplete, selected
+		     Today card page), read and written by this app only. Also the
+		     Reading Preferences tradition weights ("readers.weights"), which can
+		     reveal religion: device-only, never published or synced, and removed
+		     with "Remove account and local data". -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>

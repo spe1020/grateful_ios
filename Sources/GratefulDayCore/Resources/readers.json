@@ -1,0 +1,3759 @@
+{
+ "_about": "Daily Readers exported from spe1020/gratefulday @ 1f121d8 (src/lib/data/teachings.json via src/lib/teachingUtils.ts). Public-domain passages, copied exactly, with their recorded sources. Flagged items carry no text. Selection: teachingUtils.ts getTeachingForDay (ported in Readers.swift). passagesSha256 = SHA-256 of the verified passages in file order joined with \"\n\" (UTF-8).",
+ "version": 1,
+ "sourceCommit": "1f121d8",
+ "traditions": [
+  "Christian",
+  "Stoic",
+  "Buddhist",
+  "Taoist",
+  "Jewish",
+  "Islamic"
+ ],
+ "passagesSha256": "15fe71768aee6c91abc2faf6fe4ae56d06bf0c0843d268700b77030a1dad6582",
+ "items": [
+  {
+   "id": 1,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "for by grace you have been saved through faith, and that not of yourselves; it is the gift of God,",
+   "attribution": "Ephesians 2:8 (World English Bible, 2026)",
+   "source": {
+    "work": "Ephesians",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "2:8",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/EPH02.htm"
+   }
+  },
+  {
+   "id": 2,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Remember the sabbath day, to keep it holy. Six days shalt thou labour, and do all thy work: But the seventh day is the sabbath of the LORD thy God: in it thou shalt not do any work, thou, nor thy son, nor thy daughter, thy manservant, nor thy maidservant, nor thy cattle, nor thy stranger that is within thy gates:",
+   "attribution": "Exodus 20:8–10 (King James Version, 1769)",
+   "source": {
+    "work": "Exodus",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "20:8–10",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/EXO20.htm"
+   }
+  },
+  {
+   "id": 3,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Now faith is assurance of things hoped for, proof of things not seen.",
+   "attribution": "Hebrews 11:1 (World English Bible, 2026)",
+   "source": {
+    "work": "Hebrews",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "11:1",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/HEB11.htm"
+   }
+  },
+  {
+   "id": 4,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Now may the God of hope fill you with all joy and peace in believing, that you may abound in hope in the power of the Holy Spirit.",
+   "attribution": "Romans 15:13 (World English Bible, 2026)",
+   "source": {
+    "work": "Romans",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "15:13",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/ROM15.htm"
+   }
+  },
+  {
+   "id": 5,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Blessed are the merciful, for they shall obtain mercy.",
+   "attribution": "Matthew 5:7 (World English Bible, 2026)",
+   "source": {
+    "work": "Matthew",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "5:7",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/MAT05.htm"
+   }
+  },
+  {
+   "id": 6,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "We know that all things work together for good for those who love God, for those who are called according to his purpose.",
+   "attribution": "Romans 8:28 (World English Bible, 2026)",
+   "source": {
+    "work": "Romans",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "8:28",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/ROM08.htm"
+   }
+  },
+  {
+   "id": 7,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "But he gives more grace. Therefore it says, “God resists the proud, but gives grace to the humble.”",
+   "attribution": "James 4:6 (World English Bible, 2026)",
+   "source": {
+    "work": "James",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "4:6",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/JAS04.htm"
+   }
+  },
+  {
+   "id": 8,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Then he said unto them, Go your way, eat the fat, and drink the sweet, and send portions unto them for whom nothing is prepared: for this day is holy unto our Lord: neither be ye sorry; for the joy of the LORD is your strength.",
+   "attribution": "Nehemiah 8:10 (King James Version, 1769)",
+   "source": {
+    "work": "Nehemiah",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "8:10",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/NEH08.htm"
+   }
+  },
+  {
+   "id": 9,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Not that I speak because of lack, for I have learned in whatever state I am, to be content in it. I know how to be humbled, and I also know how to abound. In any and all circumstances I have learned the secret both to be filled and to be hungry, both to abound and to be in need.",
+   "attribution": "Philippians 4:11–12 (World English Bible, 2026)",
+   "source": {
+    "work": "Philippians",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "4:11–12",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/PHP04.htm"
+   }
+  },
+  {
+   "id": 10,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "As each has received a gift, employ it in serving one another, as good managers of the grace of God in its various forms.",
+   "attribution": "1 Peter 4:10 (World English Bible, 2026)",
+   "source": {
+    "work": "1 Peter",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "4:10",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/1PE04.htm"
+   }
+  },
+  {
+   "id": 11,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Let endurance have its perfect work, that you may be perfect and complete, lacking in nothing.",
+   "attribution": "James 1:4 (World English Bible, 2026)",
+   "source": {
+    "work": "James",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "1:4",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/JAS01.htm"
+   }
+  },
+  {
+   "id": 12,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "O come, let us worship and bow down: let us kneel before the LORD our maker.",
+   "attribution": "Psalm 95:6 (King James Version, 1769)",
+   "source": {
+    "work": "Psalm",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "95:6",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/PSA095.htm"
+   }
+  },
+  {
+   "id": 13,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "In nothing be anxious, but in everything, by prayer and petition with thanksgiving, let your requests be made known to God.",
+   "attribution": "Philippians 4:6 (World English Bible, 2026)",
+   "source": {
+    "work": "Philippians",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "4:6",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/PHP04.htm"
+   }
+  },
+  {
+   "id": 14,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "bearing with one another, and forgiving each other, if any man has a complaint against any; even as Christ forgave you, so you also do.",
+   "attribution": "Colossians 3:13 (World English Bible, 2026)",
+   "source": {
+    "work": "Colossians",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "3:13",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/COL03.htm"
+   }
+  },
+  {
+   "id": 15,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.",
+   "attribution": "Proverbs 3:5–6 (King James Version, 1769)",
+   "source": {
+    "work": "Proverbs",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "3:5–6",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/PRO03.htm"
+   }
+  },
+  {
+   "id": 16,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "It is of the LORD’s mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.",
+   "attribution": "Lamentations 3:22–23 (King James Version, 1769)",
+   "source": {
+    "work": "Lamentations",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "3:22–23",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/LAM03.htm"
+   }
+  },
+  {
+   "id": 17,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "And the peace of God, which surpasses all understanding, will guard your hearts and your thoughts in Christ Jesus.",
+   "attribution": "Philippians 4:7 (World English Bible, 2026)",
+   "source": {
+    "work": "Philippians",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "4:7",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/PHP04.htm"
+   }
+  },
+  {
+   "id": 18,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "We love him, because he first loved us.",
+   "attribution": "1 John 4:19 (World English Bible, 2026)",
+   "source": {
+    "work": "1 John",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "4:19",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/1JN04.htm"
+   }
+  },
+  {
+   "id": 19,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Better than a thousand meaningless sayings is a single meaningful saying, hearing which brings you peace.",
+   "attribution": "Dhammapada 100 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "100",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp100-115, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp100-115/sujato?lang=en"
+   }
+  },
+  {
+   "id": 20,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 21,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "These two individuals are rare in the world. What two? One who takes the initiative, and one who is grateful and thankful. These are the two individuals who are rare in the world.",
+   "attribution": "Aṅguttara Nikāya 2.119 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Aṅguttara Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "2.119",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (an2.118-129, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/an2.118-129/sujato?lang=en"
+   }
+  },
+  {
+   "id": 22,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "The tit, building its nest in the mighty forest, occupies but a single twig. The tapir slakes its thirst from the river, but drinks enough only to fill its belly.",
+   "attribution": "Zhuangzi, Zhuangzi 1 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "1",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 23,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 24,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "Therefore the sage manages affairs without doing anything, and conveys his instructions without the use of speech.",
+   "attribution": "Laozi, Tao Te Ching 2 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "2",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 25,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 26,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "To the gods I am indebted for having good grandfathers, good parents, a good sister, good teachers, good associates, good kinsmen and friends, nearly everything good.",
+   "attribution": "Marcus Aurelius, Meditations I.17 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "I.17",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 27,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Think not so much of what thou hast not as of what thou hast: but of the things which thou hast select the best, and then reflect how eagerly they would have been sought, if thou hadst them not.",
+   "attribution": "Marcus Aurelius, Meditations VII.27 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "VII.27",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 28,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "But you ought when you are alone to call this condition by the name of tranquillity and freedom, and to think yourself like to the gods; and when you are with many, you ought not to call it crowd, nor trouble, nor uneasiness, but festival and assembly, and so accept all contentedly.",
+   "attribution": "Epictetus, Discourses I.12 (George Long, 1877)",
+   "source": {
+    "work": "Discourses",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "I.12",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 29,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 30,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Every moment think steadily as a Roman and a man to do what thou hast in hand with perfect and simple dignity, and feeling of affection, and freedom, and justice, and to give thyself relief from all other thoughts.",
+   "attribution": "Marcus Aurelius, Meditations II.5 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "II.5",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 31,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Let each man give according as he has determined in his heart, not grudgingly or under compulsion, for God loves a cheerful giver.",
+   "attribution": "2 Corinthians 9:7 (World English Bible, 2026)",
+   "source": {
+    "work": "2 Corinthians",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "9:7",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/2CO09.htm"
+   }
+  },
+  {
+   "id": 32,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "“Come to me, all you who labor and are heavily burdened, and I will give you rest.",
+   "attribution": "Matthew 11:28 (World English Bible, 2026)",
+   "source": {
+    "work": "Matthew",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "11:28",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/MAT11.htm"
+   }
+  },
+  {
+   "id": 33,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Set your mind on the things that are above, not on the things that are on the earth.",
+   "attribution": "Colossians 3:2 (World English Bible, 2026)",
+   "source": {
+    "work": "Colossians",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "3:2",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/COL03.htm"
+   }
+  },
+  {
+   "id": 34,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 35,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "For never is hatred laid to rest by hate, it’s laid to rest by love: this is an ancient teaching.",
+   "attribution": "Dhammapada 5 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "5",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp1-20, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp1-20/sujato?lang=en"
+   }
+  },
+  {
+   "id": 36,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "“Mendicants, these two extremes should not be cultivated by one gone forth.",
+   "attribution": "Saṃyutta Nikāya 56.11 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Saṃyutta Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "56.11",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (sn56.11, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/sn56.11/sujato?lang=en"
+   }
+  },
+  {
+   "id": 37,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "May they be happy and safe! May all beings be happy!",
+   "attribution": "Sutta Nipāta 1.8 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Sutta Nipāta",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "1.8",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (snp1.8, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/snp1.8/sujato?lang=en"
+   }
+  },
+  {
+   "id": 38,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "One who sees the teaching sees me. One who sees me sees the teaching.",
+   "attribution": "Saṃyutta Nikāya 22.87 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Saṃyutta Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "22.87",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (sn22.87, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/sn22.87/sujato?lang=en"
+   }
+  },
+  {
+   "id": 39,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 40,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "When this doesn’t exist, this doesn’t come to be; due to the cessation of this, this ceases. That is:",
+   "attribution": "Saṃyutta Nikāya 12.21 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Saṃyutta Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "12.21",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (sn12.21, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/sn12.21/sujato?lang=en"
+   }
+  },
+  {
+   "id": 41,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Patient acceptance is the ultimate fervor. Extinguishment is the ultimate, say the Buddhas. No true renunciate injures another, nor does an ascetic hurt another.",
+   "attribution": "Dhammapada 184 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "184",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp179-196, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp179-196/sujato?lang=en"
+   }
+  },
+  {
+   "id": 42,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Parents are very helpful to their children: they raise them, nurture them, and show them the world.",
+   "attribution": "Aṅguttara Nikāya 2.33 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Aṅguttara Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "2.33",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (an2.32-41, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/an2.32-41/sujato?lang=en"
+   }
+  },
+  {
+   "id": 43,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "A bee takes the nectar and moves on, doing no damage to the flower’s beauty and fragrance; and that’s how a sage should walk in the village.",
+   "attribution": "Dhammapada 49 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "49",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp44-59, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp44-59/sujato?lang=en"
+   }
+  },
+  {
+   "id": 44,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 45,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Mendicants, if sentient beings only knew, as I do, the fruit of giving and sharing, they would not eat without first giving, and the stain of stinginess would not occupy their minds. They would not eat without sharing even their last mouthful, their last morsel, so long as there was someone to receive it.",
+   "attribution": "Itivuttaka 26 (Bhikkhu Sujato, 2020)",
+   "source": {
+    "work": "Itivuttaka",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "26",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (iti26, 2020)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2020,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/iti26/sujato?lang=en"
+   }
+  },
+  {
+   "id": 46,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Loving just one creature with a hateless heart makes you a good person. Sympathetic for all creatures, a noble one creates abundant merit.",
+   "attribution": "Itivuttaka 27 (Bhikkhu Sujato, 2020)",
+   "source": {
+    "work": "Itivuttaka",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "27",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (iti27, 2020)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2020,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/iti27/sujato?lang=en"
+   }
+  },
+  {
+   "id": 47,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Feeling is not-self … Perception is not-self … Choices are not-self …",
+   "attribution": "Saṃyutta Nikāya 22.59 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Saṃyutta Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "22.59",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (sn22.59, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/sn22.59/sujato?lang=en"
+   }
+  },
+  {
+   "id": 48,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Health is the ultimate blessing; contentment, the ultimate wealth; trust is the ultimate family; extinguishment, the ultimate happiness.",
+   "attribution": "Dhammapada 204 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "204",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp197-208, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp197-208/sujato?lang=en"
+   }
+  },
+  {
+   "id": 49,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Defeat anger with kindness, villainy with virtue, stinginess with giving, and lies with truth.",
+   "attribution": "Dhammapada 223 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "223",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp221-234, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp221-234/sujato?lang=en"
+   }
+  },
+  {
+   "id": 50,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Let go of the past, let go of the future, let go of the present, having gone beyond rebirth. With your heart freed in every respect, you’ll not come again to rebirth and old age.",
+   "attribution": "Dhammapada 348 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "348",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp334-359, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp334-359/sujato?lang=en"
+   }
+  },
+  {
+   "id": 51,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "The Tao that can be trodden is not the enduring and unchanging Tao.",
+   "attribution": "Laozi, Tao Te Ching 1 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "1",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 52,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 53,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "The highest excellence is like (that of) water. The excellence of water appears in its benefiting all things, and in its occupying, without striving (to the contrary), the low place which all men dislike.",
+   "attribution": "Laozi, Tao Te Ching 8 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "8",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 54,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "I have heard say that those who are contented do not entangle themselves in the pursuit of gain. That those who have really obtained do not fear the contingency of loss.",
+   "attribution": "Zhuangzi, Zhuangzi 28 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "28",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 55,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "There is no guilt greater than to sanction ambition; no calamity greater than to be discontented with one's lot; no fault greater than the wish to be getting.",
+   "attribution": "Laozi, Tao Te Ching 46 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "46",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 56,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "The soft overcomes the hard; and the weak the strong.",
+   "attribution": "Laozi, Tao Te Ching 36 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "36",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 57,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 58,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "The valley spirit dies not, aye the same;",
+   "attribution": "Laozi, Tao Te Ching 6 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "6",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 59,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "But I have three precious things which I prize and hold fast. The first is gentleness; the second is economy; and the third is shrinking from taking precedence of others.",
+   "attribution": "Laozi, Tao Te Ching 67 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "67",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 60,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "The tree which fills the arms grew from the tiniest sprout; the tower of nine storeys rose from a (small) heap of earth; the journey of a thousand li commenced with a single step.",
+   "attribution": "Laozi, Tao Te Ching 64 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "64",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 61,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "Man takes his law from the Earth; the Earth takes its law from Heaven; Heaven takes its law from the Tao.",
+   "attribution": "Laozi, Tao Te Ching 25 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "25",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 62,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "(It is the way of the Tao) to act without (thinking of) acting; to conduct affairs without (feeling the) trouble of them; to taste without discerning any flavour; to consider what is small as great, and a few as many; and to recompense injury with kindness.",
+   "attribution": "Laozi, Tao Te Ching 63 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "63",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 63,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "I obtained life because it was my time: I am now parting with it in accordance with the same law. Content with the natural sequence of these states, joy and sorrow touch me not.",
+   "attribution": "Zhuangzi, Zhuangzi 6 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "6",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 64,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 65,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "He who knows other men is discerning; he who knows himself is intelligent.",
+   "attribution": "Laozi, Tao Te Ching 33 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "33",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 66,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "The sage does not accumulate (for himself). The more that he expends for others, the more does he possess of his own; the more that he gives to others, the more does he have himself.",
+   "attribution": "Laozi, Tao Te Ching 81 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "81",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 67,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 68,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "To have attained to the human form must be always a source of joy.",
+   "attribution": "Zhuangzi, Zhuangzi 6 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "6",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 69,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 70,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Begin the morning by saying to thyself, I shall meet with the busybody, the ungrateful, arrogant, deceitful, envious, unsocial.",
+   "attribution": "Marcus Aurelius, Meditations II.1 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "II.1",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 71,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 72,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Remember that in life you ought to behave as at a banquet. Suppose that something is carried round and is opposite to you. Stretch out your hand and take a portion with decency. Suppose that it passes by you. Do not detain it.",
+   "attribution": "Epictetus, Enchiridion 15 (George Long, 1877)",
+   "source": {
+    "work": "Enchiridion",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "15",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 73,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "When thou wishest to delight thyself, think of the virtues of those who live with thee; for instance, the activity of one, and the modesty of another, and the liberality of a third, and some other good quality of a fourth.",
+   "attribution": "Marcus Aurelius, Meditations VI.48 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "VI.48",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 74,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "For this is your duty, to act well the part that is given to you; but to select the part, belongs to another.",
+   "attribution": "Epictetus, Enchiridion 17 (George Long, 1877)",
+   "source": {
+    "work": "Enchiridion",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "17",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 75,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "It is peculiar to man to love even those who do wrong.",
+   "attribution": "Marcus Aurelius, Meditations VII.22 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "VII.22",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 76,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Be like the promontory against which the waves continually break, but it stands firm and tames the fury of the water around it.",
+   "attribution": "Marcus Aurelius, Meditations IV.49 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "IV.49",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 77,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Seek not that the things which happen should happen as you wish; but wish the things which happen to be as they are, and you will have a tranquil flow of life.",
+   "attribution": "Epictetus, Enchiridion 8 (George Long, 1877)",
+   "source": {
+    "work": "Enchiridion",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "8",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 78,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 79,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Pass then through this little space of time conformably to nature, and end thy journey in content, as an olive falls off when it is ripe, blessing nature who produced it, and thanking the tree on which it grew.",
+   "attribution": "Marcus Aurelius, Meditations IV.48 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "IV.48",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 80,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "When thou hast done a good act and another has received it, why dost thou still look for a third thing besides these, as fools do, either to have the reputation of having done a good act or to obtain a return?",
+   "attribution": "Marcus Aurelius, Meditations VII.73 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "VII.73",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 81,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Take pleasure in one thing and rest in it, in passing from one social act to another social act, thinking of God.",
+   "attribution": "Marcus Aurelius, Meditations VI.7 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "VI.7",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 82,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "No longer talk at all about the kind of man that a good man ought to be, but be such.",
+   "attribution": "Marcus Aurelius, Meditations X.16 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "X.16",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 83,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 84,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "All things are implicated with one another, and the bond is holy; and there is hardly anything unconnected with any other thing.",
+   "attribution": "Marcus Aurelius, Meditations VII.9 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "VII.9",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 85,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "And when your Lord proclaimed: If ye give thanks, I will give you more; but if ye are thankless, lo! my punishment is dire.",
+   "attribution": "Quran 14:7 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "14:7",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (George Allen & Unwin, London, 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/dli.csl.3756"
+   }
+  },
+  {
+   "id": 86,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "O ye who believe! Seek help in stedfastness and prayer. Lo! Allah is with the stedfast.",
+   "attribution": "Quran 2:153 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "2:153",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 87,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "It was by the mercy of Allah that thou wast lenient with them (O Muhammad), for if thou hadst been stern and fierce of heart they would have dispersed from round about thee. So pardon them and ask forgiveness for them and consult with them upon the conduct of affairs. And when thou art resolved, then put thy trust in Allah. Lo! Allah loveth those who put their trust (in Him).",
+   "attribution": "Quran 3:159 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "3:159",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 88,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "In the name of Allah, the Beneficent, the Merciful.",
+   "attribution": "Quran 1:1 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "1:1",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 89,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "Therefore remember Me, I will remember you. Give thanks to Me, and reject not Me.",
+   "attribution": "Quran 2:152 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "2:152",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 90,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "Praise be to Allah, Lord of the Worlds,",
+   "attribution": "Quran 1:2 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "1:2",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 91,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "And verily We gave Luqmân wisdom, saying: Give thanks unto Allah; and whosoever giveth thanks, he giveth thanks for (the good of) his soul. And whosoever refuseth—Lo! Allah is Absolute, Owner of Praise.",
+   "attribution": "Quran 31:12 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "31:12",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 92,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "The likeness of those who spend their wealth in Allah’s way is as the likeness of a grain which groweth seven ears, in every ear a hundred grains. Allah giveth increase manifold to whom He will. Allah is All-Embracing, All-Knowing.",
+   "attribution": "Quran 2:261 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "2:261",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 93,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "The (faithful) slaves of the Beneficent are they who walk upon the earth modestly, and when the foolish ones address them answer: Peace;",
+   "attribution": "Quran 25:63 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "25:63",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 94,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "And there is not a beast in the earth but the sustenance thereof dependeth on Allah. He knoweth its habitation and its repository. All is in a clear record.",
+   "attribution": "Quran 11:6 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "11:6",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 95,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "And let not those who possess dignity and ease among you swear not to give to the near of kin and to the needy, and to fugitives for the cause of Allah. Let them forgive and show indulgence. Yearn ye not that Allah may forgive you? Allah is Forgiving, Merciful.",
+   "attribution": "Quran 24:22 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "24:22",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (George Allen & Unwin, London, 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/dli.csl.3756"
+   }
+  },
+  {
+   "id": 96,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "He is Allah, than whom there is no other God, the Sovereign Lord, the Holy One, Peace, the Keeper of Faith, the Guardian, the Majestic, the Compeller, the Superb. Glorified be Allah from all that they ascribe as partner (unto Him).",
+   "attribution": "Quran 59:23 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "59:23",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 97,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "So tread thou the straight path as thou art commanded, and those who turn (unto Allah) with thee, and transgress not. Lo! He is Seer of what ye do.",
+   "attribution": "Quran 11:112 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "11:112",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 98,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "And of them (also) is he who saith: “Our Lord! Give unto us in the world that which is good and in the Hereafter that which is good, and guard us from the doom of Fire.”",
+   "attribution": "Quran 2:201 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "2:201",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 99,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "Allah’s are the fairest names. Invoke Him by them. And leave the company of those who blaspheme His names. They will be requited what they do.",
+   "attribution": "Quran 7:180 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "7:180",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 100,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 101,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "Thy Lord hath decreed, that ye worship none save Him, and (that ye show) kindness to parents. If one of them or both of them attain old age with thee, say not “Fie” unto them nor repulse them, but speak unto them a gracious word.",
+   "attribution": "Quran 17:23 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "17:23",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 102,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 103,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "And some part of the night awake for it, a largess for thee. It may be that thy Lord will raise thee to a praised estate.",
+   "attribution": "Quran 17:79 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "17:79",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 104,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "Spend your wealth for the cause of Allah, and be not cast by your own hands to ruin; and do good. Lo! Allah loveth the beneficent.",
+   "attribution": "Quran 2:195 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "2:195",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 105,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "Say: O My slaves who have been prodigal to their own hurt! Despair not of the mercy of Allah, Who forgiveth all sins. Lo! He is the Forgiving, the Merciful.",
+   "attribution": "Quran 39:53 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "39:53",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 106,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 107,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Remember the sabbath day, to keep it holy.",
+   "attribution": "Exodus 20:8 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Exodus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "20:8",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Exodus.20.8?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 108,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "For I have said: 'For ever is mercy built; In the very heavens Thou dost establish Thy faithfulness.",
+   "attribution": "Psalm 89:3 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Psalm",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "89:3",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Psalms.89.3?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 109,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Thou shalt surely give him, and thy heart shall not be grieved when thou givest unto him; because that for this thing the LORD thy God will bless thee in all thy work, and in all that thou puttest thy hand unto.",
+   "attribution": "Deuteronomy 15:10 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Deuteronomy",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "15:10",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Deuteronomy.15.10?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 110,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 111,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 112,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "And thou shalt eat and be satisfied, and bless the LORD thy God for the good land which He hath given thee.",
+   "attribution": "Deuteronomy 8:10 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Deuteronomy",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "8:10",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Deuteronomy.8.10?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 113,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 114,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 115,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "In the day that I am afraid, I will put my trust in Thee.",
+   "attribution": "Psalm 56:4 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Psalm",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "56:4",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Psalms.56.4?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 116,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "And she conceived again, and bore a son; and she said: ‘This time will I praise the LORD.’ Therefore she called his name Judah; and she left off bearing.",
+   "attribution": "Genesis 29:35 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Genesis",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "29:35",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Genesis.29.35?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 117,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 118,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 119,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 120,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "The LORD lift up His countenance upon thee, and give thee peace.",
+   "attribution": "Numbers 6:26 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Numbers",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "6:26",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Numbers.6.26?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 121,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 122,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "I will sing of the mercies of the LORD for ever; To all generations will I make known Thy faithfulness with my mouth.",
+   "attribution": "Psalm 89:2 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Psalm",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "89:2",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Psalms.89.2?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 123,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Wait on the LORD; Be strong, and let thy heart take courage; Yea, wait thou for the LORD.",
+   "attribution": "Psalm 27:14 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Psalm",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "27:14",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Psalms.27.14?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 124,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 125,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "And the LORD passed by before him, and proclaimed: ‘The LORD, the LORD, God, merciful and gracious, long-suffering, and abundant in goodness and truth;",
+   "attribution": "Exodus 34:6 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Exodus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "34:6",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Exodus.34.6?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 126,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you a future and a hope.",
+   "attribution": "Jeremiah 29:11 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Jeremiah",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "29:11",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Jeremiah.29.11?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 127,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "The Word became flesh and lived among us. We saw his glory, such glory as of the only born Son of the Father, full of grace and truth.",
+   "attribution": "John 1:14 (World English Bible, 2026)",
+   "source": {
+    "work": "John",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "1:14",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/JHN01.htm"
+   }
+  },
+  {
+   "id": 128,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "But God commends his own love toward us, in that while we were yet sinners, Christ died for us.",
+   "attribution": "Romans 5:8 (World English Bible, 2026)",
+   "source": {
+    "work": "Romans",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "5:8",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/ROM05.htm"
+   }
+  },
+  {
+   "id": 129,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "But now Christ has been raised from the dead. He became the first fruit of those who are asleep.",
+   "attribution": "1 Corinthians 15:20 (World English Bible, 2026)",
+   "source": {
+    "work": "1 Corinthians",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "15:20",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/1CO15.htm"
+   }
+  },
+  {
+   "id": 130,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Now you are the body of Christ, and members individually.",
+   "attribution": "1 Corinthians 12:27 (World English Bible, 2026)",
+   "source": {
+    "work": "1 Corinthians",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "12:27",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/1CO12.htm"
+   }
+  },
+  {
+   "id": 131,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "He answered, “You shall love the Lord your God with all your heart, with all your soul, with all your strength, and with all your mind; and your neighbor as yourself.”",
+   "attribution": "Luke 10:27 (World English Bible, 2026)",
+   "source": {
+    "work": "Luke",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "10:27",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/LUK10.htm"
+   }
+  },
+  {
+   "id": 132,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.",
+   "attribution": "Joshua 1:9 (King James Version, 1769)",
+   "source": {
+    "work": "Joshua",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "1:9",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/JOS01.htm"
+   }
+  },
+  {
+   "id": 133,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Take my yoke upon you and learn from me, for I am gentle and humble in heart; and you will find rest for your souls.",
+   "attribution": "Matthew 11:29 (World English Bible, 2026)",
+   "source": {
+    "work": "Matthew",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "11:29",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/MAT11.htm"
+   }
+  },
+  {
+   "id": 134,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Don’t forget to show hospitality to strangers, for in doing so, some have entertained angels without knowing it.",
+   "attribution": "Hebrews 13:2 (World English Bible, 2026)",
+   "source": {
+    "work": "Hebrews",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "13:2",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/HEB13.htm"
+   }
+  },
+  {
+   "id": 135,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "But the fruit of the Spirit is love, joy, peace, patience, kindness, goodness, faith, gentleness, and self-control. Against such things there is no law.",
+   "attribution": "Galatians 5:22–23 (World English Bible, 2026)",
+   "source": {
+    "work": "Galatians",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "5:22–23",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/GAL05.htm"
+   }
+  },
+  {
+   "id": 136,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "If we confess our sins, he is faithful and righteous to forgive us the sins and to cleanse us from all unrighteousness.",
+   "attribution": "1 John 1:9 (World English Bible, 2026)",
+   "source": {
+    "work": "1 John",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "1:9",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/1JN01.htm"
+   }
+  },
+  {
+   "id": 137,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "How long wilt thou forget me, O LORD? for ever? how long wilt thou hide thy face from me?",
+   "attribution": "Psalm 13:1 (King James Version, 1769)",
+   "source": {
+    "work": "Psalm",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "13:1",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/PSA013.htm"
+   }
+  },
+  {
+   "id": 138,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "But you, when you fast, anoint your head and wash your face, so that you are not seen by men to be fasting, but by your Father who is in secret; and your Father, who sees in secret, will reward you.",
+   "attribution": "Matthew 6:17–18 (World English Bible, 2026)",
+   "source": {
+    "work": "Matthew",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "6:17–18",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/MAT06.htm"
+   }
+  },
+  {
+   "id": 139,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "And after the earthquake a fire; but the LORD was not in the fire: and after the fire a still small voice.",
+   "attribution": "1 Kings 19:12 (King James Version, 1769)",
+   "source": {
+    "work": "1 Kings",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "19:12",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/1KI19.htm"
+   }
+  },
+  {
+   "id": 140,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "Give us this day our daily bread.",
+   "attribution": "Matthew 6:11 (King James Version, 1769)",
+   "source": {
+    "work": "Matthew",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "6:11",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/MAT06.htm"
+   }
+  },
+  {
+   "id": 141,
+   "tradition": "Christian",
+   "status": "flagged"
+  },
+  {
+   "id": 142,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "The LORD is my shepherd; I shall not want. He maketh me to lie down in green pastures: he leadeth me beside the still waters.",
+   "attribution": "Psalm 23:1–2 (King James Version, 1769)",
+   "source": {
+    "work": "Psalm",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "23:1–2",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/PSA023.htm"
+   }
+  },
+  {
+   "id": 143,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "I will pray to the Father, and he will give you another Counselor, that he may be with you forever: the Spirit of truth, whom the world can’t receive, for it doesn’t see him and doesn’t know him. You know him, for he lives with you and will be in you. I will not leave you orphans. I will come to you.",
+   "attribution": "John 14:16–18 (World English Bible, 2026)",
+   "source": {
+    "work": "John",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "14:16–18",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/JHN14.htm"
+   }
+  },
+  {
+   "id": 144,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "And God saw every thing that he had made, and, behold, it was very good. And the evening and the morning were the sixth day.",
+   "attribution": "Genesis 1:31 (King James Version, 1769)",
+   "source": {
+    "work": "Genesis",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "1:31",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/GEN01.htm"
+   }
+  },
+  {
+   "id": 145,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "The LORD is nigh unto all them that call upon him, to all that call upon him in truth.",
+   "attribution": "Psalm 145:18 (King James Version, 1769)",
+   "source": {
+    "work": "Psalm",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "145:18",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/PSA145.htm"
+   }
+  },
+  {
+   "id": 146,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "But if any of you lacks wisdom, let him ask of God, who gives to all liberally and without reproach, and it will be given to him.",
+   "attribution": "James 1:5 (World English Bible, 2026)",
+   "source": {
+    "work": "James",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "1:5",
+    "edition": "World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30)",
+    "translator": "World English Bible",
+    "year": 2026,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/engwebp/JAS01.htm"
+   }
+  },
+  {
+   "id": 147,
+   "tradition": "Christian",
+   "status": "verified",
+   "passage": "And one cried unto another, and said, Holy, holy, holy, is the LORD of hosts: the whole earth is full of his glory.",
+   "attribution": "Isaiah 6:3 (King James Version, 1769)",
+   "source": {
+    "work": "Isaiah",
+    "author": "Christian",
+    "tradition": "Christian",
+    "reference": "6:3",
+    "edition": "King James Version (1769 Oxford standard text, eBible.org kjv)",
+    "translator": "King James Version",
+    "year": 1769,
+    "rightsBasis": "public-domain-us",
+    "url": "https://ebible.org/kjv/ISA06.htm"
+   }
+  },
+  {
+   "id": 148,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "And I will establish My covenant between Me and thee and thy seed after thee throughout their generations for an everlasting covenant, to be a God unto thee and to thy seed after thee.",
+   "attribution": "Genesis 17:7 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Genesis",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "17:7",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Genesis.17.7?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 149,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "In the beginning God created the heaven and the earth.",
+   "attribution": "Genesis 1:1 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Genesis",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "1:1",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Genesis.1.1?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 150,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "And Moses said unto the people: ‘Remember this day, in which ye came out from Egypt, out of the house of bondage; for by strength of hand the LORD brought you out from this place; there shall no leavened bread be eaten.",
+   "attribution": "Exodus 13:3 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Exodus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "13:3",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Exodus.13.3?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 151,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "HEAR, O ISRAEL: THE LORD OUR GOD, THE LORD IS ONE. And thou shalt love the LORD thy God with all thy heart, and with all thy soul, and with all thy might.",
+   "attribution": "Deuteronomy 6:4–5 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Deuteronomy",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "6:4–5",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Deuteronomy.6.4-5?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 152,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Her ways are ways of pleasantness, And all her paths are peace. She is a tree of life to them that lay hold upon her, And happy is every one that holdest her fast.",
+   "attribution": "Proverbs 3:17–18 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Proverbs",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "3:17–18",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Proverbs.3.17-18?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 153,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Truth springeth out of the earth; And righteousness hath looked down from heaven.",
+   "attribution": "Psalm 85:12 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Psalm",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "85:12",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Psalms.85.12?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 154,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Thou shalt rise up before the hoary head, and honour the face of the old man, and thou shalt fear thy God: I am the LORD.",
+   "attribution": "Leviticus 19:32 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Leviticus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "19:32",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Leviticus.19.32?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 155,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "And rend your heart, and not your garments, And turn unto the LORD your God; For He is gracious and compassionate, long-suffering, and abundant in mercy, And repenteth Him of the evil.",
+   "attribution": "Joel 2:13 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Joel",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "2:13",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Joel.2.13?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 156,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Thou shalt not take vengeance, nor bear any grudge against the children of thy people, but thou shalt love thy neighbour as thyself: I am the LORD.",
+   "attribution": "Leviticus 19:18 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Leviticus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "19:18",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Leviticus.19.18?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 157,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Keep thy tongue from evil, And thy lips from speaking guile.",
+   "attribution": "Psalm 34:14 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Psalm",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "34:14",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Psalms.34.14?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 158,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "And the LORD appeared unto him by the terebinths of Mamre, as he sat in the tent door in the heat of the day;",
+   "attribution": "Genesis 18:1 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Genesis",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "18:1",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Genesis.18.1?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 159,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 160,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "The spirit of man is the lamp of the LORD, searching all the inward parts.",
+   "attribution": "Proverbs 20:27 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Proverbs",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "20:27",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Proverbs.20.27?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 161,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "These are the appointed seasons of the LORD, even holy convocations, which ye shall proclaim in their appointed season.",
+   "attribution": "Leviticus 23:4 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Leviticus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "23:4",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Leviticus.23.4?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 162,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "And He said: ‘Certainly I will be with thee; and this shall be the token unto thee, that I have sent thee: when thou hast brought forth the people out of Egypt, ye shall serve God upon this mountain.’",
+   "attribution": "Exodus 3:12 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Exodus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "3:12",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Exodus.3.12?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 163,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Wherefore say unto the children of Israel: I am the LORD, and I will bring you out from under the burdens of the Egyptians, and I will deliver you from their bondage, and I will redeem you with an outstretched arm, and with great judgments;",
+   "attribution": "Exodus 6:6 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Exodus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "6:6",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Exodus.6.6?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 164,
+   "tradition": "Jewish",
+   "status": "flagged"
+  },
+  {
+   "id": 165,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Speak unto all the congregation of the children of Israel, and say unto them: Ye shall be holy; for I the LORD your God am holy.",
+   "attribution": "Leviticus 19:2 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Leviticus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "19:2",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Leviticus.19.2?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 166,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "And let them make Me a sanctuary, that I may dwell among them.",
+   "attribution": "Exodus 25:8 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Exodus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "25:8",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Exodus.25.8?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 167,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "Our Redeemer, the LORD of hosts is His name, The Holy One of Israel.",
+   "attribution": "Isaiah 47:4 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Isaiah",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "47:4",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Isaiah.47.4?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 168,
+   "tradition": "Jewish",
+   "status": "verified",
+   "passage": "And God said unto Moses: ‘I AM THAT I AM’; and He said: ‘Thus shalt thou say unto the children of Israel: I AM hath sent me unto you.’",
+   "attribution": "Exodus 3:14 (Jewish Publication Society, 1917)",
+   "source": {
+    "work": "Exodus",
+    "author": "Jewish",
+    "tradition": "Jewish",
+    "reference": "3:14",
+    "edition": "The Holy Scriptures According to the Masoretic Text: A New Translation (Jewish Publication Society, 1917), via Sefaria",
+    "translator": "Jewish Publication Society (1917)",
+    "year": 1917,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.sefaria.org/api/v3/texts/Exodus.3.14?version=english%7CThe%20Holy%20Scriptures%3A%20A%20New%20Translation%20%28JPS%201917%29"
+   }
+  },
+  {
+   "id": 169,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "Say: He is Allah, the One! Allah, the eternally Besought of all!",
+   "attribution": "Quran 112:1–2 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "112:1–2",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 170,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "So set thy purpose (O Muhammad) for religion as a man by nature upright—the nature (framed) of Allah, in which He hath created man. There is no altering (the laws of) Allah’s creation. That is the right religion, but most men know not—",
+   "attribution": "Quran 30:30 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "30:30",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (George Allen & Unwin, London, 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/dli.csl.3756"
+   }
+  },
+  {
+   "id": 171,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 172,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 173,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 174,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "O ye who believe! Be ye staunch in justice, witnesses for Allah, even though it be against yourselves or (your) parents or (your) kindred, whether (the case be of) a rich man or a poor man, for Allah is nearer unto both (than ye are). So follow not passion lest ye lapse (from truth) and if ye lapse or fall away, then lo! Allah is ever Informed of what ye do.",
+   "attribution": "Quran 4:135 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "4:135",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 175,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 176,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 177,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "The believers are naught else than brothers. Therefore make peace between your brethren and observe your duty to Allah that haply ye may obtain mercy.",
+   "attribution": "Quran 49:10 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "49:10",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 178,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 179,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 180,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "When ye are greeted with a greeting, greet ye with a better than it or return it. Lo! Allah taketh count of all things.",
+   "attribution": "Quran 4:86 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "4:86",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 181,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "Establish worship at the going down of the sun until the dark of night, and (the recital of) the Qur’ân at dawn. Lo! (the recital of) the Qur’ân at dawn is ever witnessed.",
+   "attribution": "Quran 17:78 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "17:78",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 182,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "But lo! with hardship goeth ease, Lo! with hardship goeth ease;",
+   "attribution": "Quran 94:5–6 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "94:5–6",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 183,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 184,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 185,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "Ask pardon of your Lord and then turn unto Him (repentant). Lo! my Lord is Merciful, Loving.",
+   "attribution": "Quran 11:90 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "11:90",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 186,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "O Moses! Lo! it is I, Allah, the Mighty, the Wise.",
+   "attribution": "Quran 27:9 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "27:9",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 187,
+   "tradition": "Islamic",
+   "status": "flagged"
+  },
+  {
+   "id": 188,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "Should He not know what He created? And He is the Subtile, the Aware.",
+   "attribution": "Quran 67:14 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "67:14",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 189,
+   "tradition": "Islamic",
+   "status": "verified",
+   "passage": "And if ye would count the favour of Allah ye cannot reckon it. Lo! Allah is indeed Forgiving, Merciful.",
+   "attribution": "Quran 16:18 (Marmaduke Pickthall, 1930)",
+   "source": {
+    "work": "Quran",
+    "author": "Islamic",
+    "tradition": "Islamic",
+    "reference": "16:18",
+    "edition": "The Meaning of the Glorious Koran, an explanatory translation by Marmaduke Pickthall (Alfred A. Knopf, New York (printed in England), 1930)",
+    "translator": "Marmaduke Pickthall",
+    "year": 1930,
+    "rightsBasis": "public-domain-us",
+    "url": "https://archive.org/details/MN40248ucmf_9"
+   }
+  },
+  {
+   "id": 190,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "‘This noble truth of the origin of suffering has been given up.’ Such was the vision that arose in me … ‘This is the noble truth of the cessation of suffering.’ Such was the vision that arose in me … ‘This noble truth of the cessation of suffering should be realized.’ Such was the vision that arose in me …",
+   "attribution": "Saṃyutta Nikāya 56.11 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Saṃyutta Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "56.11",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (sn56.11, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/sn56.11/sujato?lang=en"
+   }
+  },
+  {
+   "id": 191,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "It is simply this noble eightfold path, that is: right view, right purpose, right speech, right action, right livelihood, right effort, right mindfulness, and right immersion.",
+   "attribution": "Saṃyutta Nikāya 56.11 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Saṃyutta Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "56.11",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (sn56.11, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/sn56.11/sujato?lang=en"
+   }
+  },
+  {
+   "id": 192,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Intention is the leader of things; intention is first, they’re made by intention. If with corrupt intent you speak or act, suffering follows you, like a wheel, the ox’s foot. Intention is the leader of things; intention is first, they’re made by intention. If with pure intent you speak or act, happiness follows you like a shadow that never leaves.",
+   "attribution": "Dhammapada 1–2 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "1–2",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp1-20, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp1-20/sujato?lang=en"
+   }
+  },
+  {
+   "id": 193,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "I take refuge in the Buddha, I take refuge in the Teaching, I take refuge in the Saṅgha.",
+   "attribution": "Khuddakapāṭha 1 (Bhikkhu Sujato, 2020)",
+   "source": {
+    "work": "Khuddakapāṭha",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "1",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (kp1, 2020)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2020,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/kp1/sujato?lang=en"
+   }
+  },
+  {
+   "id": 194,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "A noble disciple understands fuel, its origin, its cessation, and the practice that leads to its cessation.",
+   "attribution": "Majjhima Nikāya 9 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Majjhima Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "9",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (mn9, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/mn9/sujato?lang=en"
+   }
+  },
+  {
+   "id": 195,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 196,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 197,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Not to do any evil; to embrace the good; to purify one’s mind: this is the instruction of the Buddhas.",
+   "attribution": "Dhammapada 183 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "183",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp179-196, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp179-196/sujato?lang=en"
+   }
+  },
+  {
+   "id": 198,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "The true person is grateful and thankful, for the virtuous only know how to be grateful and thankful. It is totally the level of a true person to be grateful and thankful.",
+   "attribution": "Aṅguttara Nikāya 2.32 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Aṅguttara Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "2.32",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (an2.32-41, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/an2.32-41/sujato?lang=en"
+   }
+  },
+  {
+   "id": 199,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Respect and placidity, contentment and gratitude, and timely listening to the teaching: this is the highest blessing.",
+   "attribution": "Khuddakapāṭha 5 (Bhikkhu Sujato, 2020)",
+   "source": {
+    "work": "Khuddakapāṭha",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "5",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (kp5, 2020)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2020,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/kp5/sujato?lang=en"
+   }
+  },
+  {
+   "id": 200,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "The fool who thinks they’re a fool is wise at least to that extent. But the true fool is said to be one who imagines that they are wise.",
+   "attribution": "Dhammapada 63 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "63",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp60-75, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp60-75/sujato?lang=en"
+   }
+  },
+  {
+   "id": 201,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Let us live so very happily, content among the greedy. Among greedy humans, let us live content.",
+   "attribution": "Dhammapada 199 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "199",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp197-208, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp197-208/sujato?lang=en"
+   }
+  },
+  {
+   "id": 202,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "But when you know for yourselves: ‘These things are unskillful, blameworthy, criticized by sensible people, and when you undertake them, they lead to harm and suffering’, then you should give them up. What do you think, Kālāmas?",
+   "attribution": "Aṅguttara Nikāya 3.65 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Aṅguttara Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "3.65",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (an3.65, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/an3.65/sujato?lang=en"
+   }
+  },
+  {
+   "id": 203,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 204,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Even as a mother would protect with her life her child, her only child, so too for all creatures unfold a boundless heart.",
+   "attribution": "Sutta Nipāta 1.8 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Sutta Nipāta",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "1.8",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (snp1.8, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/snp1.8/sujato?lang=en"
+   }
+  },
+  {
+   "id": 205,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 206,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 207,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 208,
+   "tradition": "Buddhist",
+   "status": "flagged"
+  },
+  {
+   "id": 209,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "Good friends, companions, and associates are the whole of the spiritual life.",
+   "attribution": "Saṃyutta Nikāya 3.18 (Bhikkhu Sujato, 2018)",
+   "source": {
+    "work": "Saṃyutta Nikāya",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "3.18",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (sn3.18, 2018)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2018,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/sn3.18/sujato?lang=en"
+   }
+  },
+  {
+   "id": 210,
+   "tradition": "Buddhist",
+   "status": "verified",
+   "passage": "The gift of the teaching surmounts all other gifts; the taste of the teaching surmounts all other tastes; the joy of the teaching surmounts all other joys; the ending of craving surmounts all suffering.",
+   "attribution": "Dhammapada 354 (Bhikkhu Sujato, 2021)",
+   "source": {
+    "work": "Dhammapada",
+    "author": "Buddhist",
+    "tradition": "Buddhist",
+    "reference": "354",
+    "edition": "SuttaCentral, translated by Bhikkhu Sujato (dhp334-359, 2021)",
+    "translator": "Bhikkhu Sujato",
+    "year": 2021,
+    "rightsBasis": "cc0",
+    "url": "https://suttacentral.net/api/bilarasuttas/dhp334-359/sujato?lang=en"
+   }
+  },
+  {
+   "id": 211,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "The Tao produced One; One produced Two; Two produced Three; Three produced All things.",
+   "attribution": "Laozi, Tao Te Ching 42 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "42",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 212,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "The universe and I came into being together; and I, and everything therein, are ONE.",
+   "attribution": "Zhuangzi, Zhuangzi 2 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "2",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 213,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "Their work was done and their undertakings were successful, while the people all said, 'We are as we are, of ourselves!'",
+   "attribution": "Laozi, Tao Te Ching 17 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "17",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 214,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "The universe is very beautiful, yet it says nothing. The four seasons abide by a fixed law, yet they are not heard. All creation is based upon absolute principles, yet nothing speaks.",
+   "attribution": "Zhuangzi, Zhuangzi 22 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "22",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 215,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 216,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "It is because he is thus free from striving that therefore no one in the world is able to strive with him.",
+   "attribution": "Laozi, Tao Te Ching 22 (James Legge, 1891)",
+   "source": {
+    "work": "Tao Te Ching",
+    "author": "Laozi",
+    "tradition": "Taoist",
+    "reference": "22",
+    "edition": "The Tao Teh King, translated by James Legge (Sacred Books of the East vol. 39, 1891), Project Gutenberg #216",
+    "translator": "James Legge",
+    "year": 1891,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/216"
+   }
+  },
+  {
+   "id": 217,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "They were contented with what food and raiment they could get. They lived simple and peaceful lives.",
+   "attribution": "Zhuangzi, Zhuangzi 10 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "10",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 218,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 219,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 220,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 221,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 222,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 223,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "You hear not with the ears, but with the mind; not with the mind, but with your soul.",
+   "attribution": "Zhuangzi, Zhuangzi 4 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "4",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 224,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "For the perfect man employs his mind as a mirror. It grasps nothing: it refuses nothing. It receives, but does not keep.",
+   "attribution": "Zhuangzi, Zhuangzi 7 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "7",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 225,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "And if water thus derives lucidity from stillness, how much more the faculties of the mind? The mind of the Sage being in repose becomes the mirror of the universe, the speculum of all creation.",
+   "attribution": "Zhuangzi, Zhuangzi 13 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "13",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 226,
+   "tradition": "Taoist",
+   "status": "flagged"
+  },
+  {
+   "id": 227,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "See how the minnows are darting about! That is the pleasure of fishes.",
+   "attribution": "Zhuangzi, Zhuangzi 17 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "17",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 228,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "All men know the use of useful things; but they do not know the use of useless things.",
+   "attribution": "Zhuangzi, Zhuangzi 4 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "4",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 229,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "For at the joints there are always interstices, and the edge of a chopper being without thickness, it remains only to insert that which is without thickness into such an interstice. By these means the interstice will be enlarged, and the blade will find plenty of room.",
+   "attribution": "Zhuangzi, Zhuangzi 3 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "3",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 230,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "“Happiness,” said Complacency, “is to be found in contentment. Too much is always a curse, most of all in wealth.”",
+   "attribution": "Zhuangzi, Zhuangzi 29 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "29",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 231,
+   "tradition": "Taoist",
+   "status": "verified",
+   "passage": "In winter I wear fur clothes. In summer I wear grass-cloth. In spring I plough and sow, toiling with my body. In autumn I gather in the harvest, and devote myself to rest and enjoyment. At dawn I go to work; at sunset I leave off. Contented with my lot I pass through life with a light heart.",
+   "attribution": "Zhuangzi, Zhuangzi 28 (Herbert A. Giles, 1889)",
+   "source": {
+    "work": "Zhuangzi",
+    "author": "Zhuangzi",
+    "tradition": "Taoist",
+    "reference": "28",
+    "edition": "Chuang Tzu: Mystic, Moralist, and Social Reformer, translated by Herbert A. Giles (1889), Project Gutenberg #59709",
+    "translator": "Herbert A. Giles",
+    "year": 1889,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/59709"
+   }
+  },
+  {
+   "id": 232,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Look within. Within is the fountain of good, and it will ever bubble up, if thou wilt ever dig.",
+   "attribution": "Marcus Aurelius, Meditations VII.59 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "VII.59",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 233,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "You can be invincible, if you enter into no contest in which it is not in your power to conquer.",
+   "attribution": "Epictetus, Enchiridion 19 (George Long, 1877)",
+   "source": {
+    "work": "Enchiridion",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "19",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 234,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Such as are thy habitual thoughts, such also will be the character of thy mind; for the soul is dyed by the thoughts.",
+   "attribution": "Marcus Aurelius, Meditations V.16 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "V.16",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 235,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Live with the gods. And he does live with the gods who constantly shows to them that his own soul is satisfied with that which is assigned to him, and that it does all that the daemon wishes, which Zeus hath given to every man for his guardian and guide, a portion of himself.",
+   "attribution": "Marcus Aurelius, Meditations V.27 (George Long, 1862)",
+   "source": {
+    "work": "Meditations",
+    "author": "Marcus Aurelius",
+    "tradition": "Stoic",
+    "reference": "V.27",
+    "edition": "The Thoughts of the Emperor Marcus Aurelius Antoninus, translated by George Long (1862), Project Gutenberg #15877",
+    "translator": "George Long",
+    "year": 1862,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/15877"
+   }
+  },
+  {
+   "id": 236,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "From everything, which is or happens in the world, it is easy to praise Providence, if a man possesses these two qualities: the faculty of seeing what belongs and happens to all persons and things, and a grateful disposition.",
+   "attribution": "Epictetus, Discourses I.6 (George Long, 1877)",
+   "source": {
+    "work": "Discourses",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "I.6",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 237,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 238,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "But the solemnity is ended; go away like a grateful and modest man; make room for others; others also must be born, as you were, and, being born, they must have a place, and houses, and necessary things.",
+   "attribution": "Epictetus, Discourses IV.1 (George Long, 1877)",
+   "source": {
+    "work": "Discourses",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "IV.1",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 239,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "That thou hast given me life, I thank thee for what thou hast given. So long as I have used the things which are thine I am content.",
+   "attribution": "Epictetus, Discourses IV.10 (George Long, 1877)",
+   "source": {
+    "work": "Discourses",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "IV.10",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 240,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 241,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 242,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Disease is an impediment to the body, but not to the will, unless the will itself chooses. Lameness is an impediment to the leg, but not to the will.",
+   "attribution": "Epictetus, Enchiridion 9 (George Long, 1877)",
+   "source": {
+    "work": "Enchiridion",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "9",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 243,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Never say about anything, I have lost it, but say I have restored it.",
+   "attribution": "Epictetus, Enchiridion 11 (George Long, 1877)",
+   "source": {
+    "work": "Enchiridion",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "11",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 244,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Everything has two handles, the one by which it may be borne, the other by which it may not.",
+   "attribution": "Epictetus, Enchiridion 43 (George Long, 1877)",
+   "source": {
+    "work": "Enchiridion",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "43",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 245,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "On the occasion of every accident (event) that befalls you, remember to turn to yourself and inquire what power you have for turning it to use.",
+   "attribution": "Epictetus, Enchiridion 10 (George Long, 1877)",
+   "source": {
+    "work": "Enchiridion",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "10",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 246,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "When some one asked, How may a man eat acceptably to the gods, he answered: If he can eat justly and contentedly, and with equanimity, and temperately, and orderly, will it not be also acceptable to the gods?",
+   "attribution": "Epictetus, Discourses I.13 (George Long, 1877)",
+   "source": {
+    "work": "Discourses",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "I.13",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 247,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 248,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "When a man is proud because he can understand and explain the writings of Chrysippus, say to yourself, If Chrysippus had not written obscurely, this man would have had nothing to be proud of.",
+   "attribution": "Epictetus, Enchiridion 49 (George Long, 1877)",
+   "source": {
+    "work": "Enchiridion",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "49",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 249,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 250,
+   "tradition": "Stoic",
+   "status": "verified",
+   "passage": "Know you not how small a part you are compared with the whole.",
+   "attribution": "Epictetus, Discourses I.12 (George Long, 1877)",
+   "source": {
+    "work": "Discourses",
+    "author": "Epictetus",
+    "tradition": "Stoic",
+    "reference": "I.12",
+    "edition": "A Selection from the Discourses of Epictetus with the Encheiridion, translated by George Long (1877), Project Gutenberg #10661",
+    "translator": "George Long",
+    "year": 1877,
+    "rightsBasis": "public-domain-us",
+    "url": "https://www.gutenberg.org/ebooks/10661"
+   }
+  },
+  {
+   "id": 251,
+   "tradition": "Stoic",
+   "status": "flagged"
+  },
+  {
+   "id": 252,
+   "tradition": "Stoic",
+   "status": "flagged"
+  }
+ ]
+}
