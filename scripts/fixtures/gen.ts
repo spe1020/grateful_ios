@@ -11,6 +11,7 @@ import { WISDOM_START_DATE, WISDOM_EXPANDED_START_DATE, WISDOM_ROTATION, getWisd
 import { DAILY_WISDOM } from '@/lib/data/dailyWisdom';
 import { DAILY_AFFIRMATIONS } from '@/lib/data/dailyAffirmations';
 import TEACHINGS from '@/lib/data/teachings.json';
+import { getTeachings, getTeachingForDay, isVerified, formatReaderAttribution, TEACHING_TRADITIONS, DEFAULT_TEACHING_PREFERENCES } from '@/lib/teachingUtils';
 
 const out = process.argv[2];
 const mode = process.argv[3] ?? 'events';
@@ -153,4 +154,42 @@ if (mode === 'events') {
     d.setDate(d.getDate() + 1);
   }
   writeFileSync(out, JSON.stringify({ _about: 'getAffirmationForDay(getDayOfYear(d), d.getFullYear()) at ' + (process.env.GD_WEB_COMMIT ?? 'unset') + ' for every local date 2026-01-01..2028-12-31, as an index into affirmations.json items. Generated in TZ=' + (process.env.TZ ?? 'unset') + '.', rows }) + '\n');
+} else if (mode === 'readers') {
+  // Daily Readers (P275 §b). Every item in file order, because the rotation
+  // indexes the whole per-tradition pool. A flagged item ships as id,
+  // tradition and status only: no title, reference or text of any kind.
+  const commit = process.env.GD_WEB_COMMIT;
+  if (!commit) throw new Error('set GD_WEB_COMMIT to the gratefulday commit');
+  const all = getTeachings();
+  const items = all.map((t) => isVerified(t)
+    ? { id: t.id, tradition: t.tradition, status: 'verified', passage: t.scriptureQuote, attribution: formatReaderAttribution(t), source: t.quoteSource }
+    : { id: t.id, tradition: t.tradition, status: 'flagged' });
+  const passages = all.filter(isVerified).map((t) => t.scriptureQuote as string);
+  writeFileSync(out, JSON.stringify({
+    _about: 'Daily Readers exported from spe1020/gratefulday @ ' + commit + ' (src/lib/data/teachings.json via src/lib/teachingUtils.ts). Public-domain passages, copied exactly, with their recorded sources. Flagged items carry no text. Selection: teachingUtils.ts getTeachingForDay (ported in Readers.swift). passagesSha256 = SHA-256 of the verified passages in file order joined with "\n" (UTF-8).',
+    version: 1,
+    sourceCommit: commit,
+    traditions: TEACHING_TRADITIONS,
+    passagesSha256: createHash('sha256').update(passages.join('\n'), 'utf8').digest('hex'),
+    items,
+  }, null, 1) + '\n');
+} else if (mode === 'readers-samples') {
+  // getTeachingForDay(dayOfYear, preferences, 0, year) exactly as
+  // CalendarView.tsx passes it, for every local date 2026-01-01..2028-12-31
+  // and four weight sets.
+  const sets: Record<string, Record<string, number>> = {
+    default: { ...DEFAULT_TEACHING_PREFERENCES },
+    weighted: { Christian: 100, Stoic: 40, Buddhist: 0, Taoist: 65, Jewish: 5, Islamic: 80 },
+    equalNonDefault: { Christian: 30, Stoic: 30, Buddhist: 30, Taoist: 0, Jewish: 30, Islamic: 30 },
+    allZero: { Christian: 0, Stoic: 0, Buddhist: 0, Taoist: 0, Jewish: 0, Islamic: 0 },
+  };
+  const rows: Record<string, unknown>[] = [];
+  const d = new Date(2026, 0, 1);
+  while (d < new Date(2029, 0, 1)) {
+    const row: Record<string, unknown> = { date: formatDateString(d) };
+    for (const [name, prefs] of Object.entries(sets)) row[name] = getTeachingForDay(getDayOfYear(d), prefs, 0, d.getFullYear())?.id ?? null;
+    rows.push(row);
+    d.setDate(d.getDate() + 1);
+  }
+  writeFileSync(out, JSON.stringify({ _about: 'getTeachingForDay(getDayOfYear(d), weights, 0, d.getFullYear()) at ' + (process.env.GD_WEB_COMMIT ?? 'unset') + ' for every local date 2026-01-01..2028-12-31, as the shown item id per weight set. Generated in TZ=' + (process.env.TZ ?? 'unset') + '.', sets, rows }) + '\n');
 }

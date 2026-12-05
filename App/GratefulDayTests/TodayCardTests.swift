@@ -72,13 +72,16 @@ final class TodayCardTests: XCTestCase {
         }
     }
 
-    /// Spec 1–3 / AC 1: the page list is Wisdom then Affirmation, and no
-    /// Daily Readers page exists even when the type list names it.
-    func testPagesAreWisdomThenAffirmationAndNeverReaders() {
+    /// Spec 1–3 / AC 1 and Readers B1: Wisdom, Affirmation, then Daily
+    /// Readers when there's a Reader; a missing page leaves no gap.
+    func testPagesAreWisdomAffirmationThenReaders() {
         XCTAssertEqual(TodayCardKind.allCases, [.wisdom, .affirmation, .readers])
         let both = TodayCardPage.pages(wisdom: AnyView(EmptyView()), affirmation: AnyView(EmptyView()))
         XCTAssertEqual(both.map(\.kind), [.wisdom, .affirmation])
         XCTAssertEqual(both.map(\.label), ["Daily Wisdom", "Daily Affirmation"])
+        let three = TodayCardPage.pages(wisdom: AnyView(EmptyView()), affirmation: AnyView(EmptyView()), readers: AnyView(EmptyView()))
+        XCTAssertEqual(three.map(\.kind), [.wisdom, .affirmation, .readers])
+        XCTAssertEqual(three.map(\.label), ["Daily Wisdom", "Daily Affirmation", "Daily Readers"])
         XCTAssertEqual(TodayCardPage.pages(wisdom: nil, affirmation: AnyView(EmptyView())).map(\.kind), [.affirmation],
                        "a missing page leaves no gap")
         XCTAssertTrue(TodayCardPage.pages(wisdom: nil, affirmation: nil).isEmpty)
@@ -147,11 +150,52 @@ final class TodayCardTests: XCTestCase {
         "d4e0a0910ee6c0d1": "Dhammapada 63, F. Max Müller, wisdom.json provenance",
     ]
 
-    static func readersMatches(in text: String, guard g: Guard) -> [String] {
+    /// The reviewed Readers export (Audit M1 on #60). The exemption below is
+    /// granted only while the bundled values hash to this pin, so a change to
+    /// any exempt passage or attribution fails closed until someone edits
+    /// these constants in a reviewed commit. Re-pin only from a fresh export
+    /// of an approved gratefulday commit (scripts/fixtures/README.md).
+    static let pinnedReadersCommit = "1f121d8"
+    static let pinnedPassagesSha256 = "15fe71768aee6c91abc2faf6fe4ae56d06bf0c0843d268700b77030a1dad6582"
+    /// SHA-256 of the distinct exempt values (passages and attributions),
+    /// sorted by UTF-8 bytes and joined with "\n".
+    static let pinnedExemptSetSha256 = "5e51265bdcf1a77eed23daab24c88b706194b8afff58c81bd63ab24971bf355c"
+
+    static func exemptSetSha256(_ values: Set<String>) -> String {
+        let joined = values.sorted { Array($0.utf8).lexicographicallyPrecedes(Array($1.utf8)) }.joined(separator: "\n")
+        return SHA256.hash(data: Data(joined.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Daily Readers' verified passages and attribution lines, exactly as
+    /// bundled. They may share words with the old teachings (some verses were
+    /// right), and are approved by provenance (gate D, P275 §b). Only an exact
+    /// whole value is exempt; anything else in any file, including other
+    /// fields of readers.json, is still scanned. Empty (no exemption) unless
+    /// the bundled values match the reviewed pin.
+    static let verifiedReaders: Set<String> = {
+        let values = Set((DailyReaders.library?.items ?? []).filter(\.isVerified).flatMap { [$0.passage, $0.attribution].compactMap { $0 } })
+        return exemptSetSha256(values) == pinnedExemptSetSha256 ? values : []
+    }()
+
+    /// Audit M1: the bundled export is the reviewed one. A planted passage
+    /// with a recomputed `passagesSha256` fails here, and loses its exemption.
+    func testReadersExportMatchesTheReviewedPin() throws {
+        let lib = try XCTUnwrap(DailyReaders.library)
+        XCTAssertEqual(lib.sourceCommit, Self.pinnedReadersCommit)
+        XCTAssertEqual(lib.passagesSha256, Self.pinnedPassagesSha256)
+        let values = Set(lib.items.filter(\.isVerified).flatMap { [$0.passage, $0.attribution].compactMap { $0 } })
+        XCTAssertEqual(Self.exemptSetSha256(values), Self.pinnedExemptSetSha256)
+        XCTAssertEqual(Self.verifiedReaders, values, "the exemption is in force only at the pin")
+        var planted = values; planted.insert("a planted passage")
+        XCTAssertNotEqual(Self.exemptSetSha256(planted), Self.pinnedExemptSetSha256)
+    }
+
+    static func readersMatches(in text: String, guard g: Guard, approved: Set<String> = verifiedReaders) -> [String] {
         let whole = Set(g.whole), grams = Set(g.grams)
         let values = (try? JSONSerialization.jsonObject(with: Data(text.utf8), options: [.fragmentsAllowed]))
             .map(strings(in:)) ?? [text]
         return values.filter { v in
+            guard !approved.contains(v) else { return false }
             let n = norm(v)
             guard !n.isEmpty, approvedOverlaps[h(n)] == nil else { return false }
             let w = n.split(separator: " ")
@@ -197,5 +241,28 @@ final class TodayCardTests: XCTestCase {
         let json = #"{"items": ["fine", "A  PLANTED line, of eight -- or more words; for the guard test!"]}"#
         XCTAssertEqual(Self.readersMatches(in: json, guard: planted).count, 1)
         XCTAssertEqual(Self.readersMatches(in: json, guard: g), [])
+    }
+
+    /// Gate D: only the exact verified Reader values are exempt. Some
+    /// bundled passages do share words with the old teachings; without the
+    /// exemption the guard flags them, and a passage changed by one word
+    /// is flagged again.
+    func testOnlyExactVerifiedReadersAreExempt() throws {
+        let g = try readersGuard()
+        let lib = try XCTUnwrap(DailyReaders.library)
+        let overlapping = lib.items.compactMap(\.passage).filter { !Self.readersMatches(in: $0, guard: g, approved: []).isEmpty }
+        XCTAssertFalse(overlapping.isEmpty, "some verified passages overlap the old teachings")
+        var editedStillFlagged = 0
+        for passage in overlapping {
+            XCTAssertEqual(Self.readersMatches(in: passage, guard: g), [], "an exact verified passage is approved")
+            // Long overlaps (8-word runs) still match after an edit; the
+            // exemption must not cover the edited value.
+            let edited = "Indeed " + passage
+            if !Self.readersMatches(in: edited, guard: g, approved: []).isEmpty {
+                XCTAssertEqual(Self.readersMatches(in: edited, guard: g), [edited], "an edited passage isn't exempt")
+                editedStillFlagged += 1
+            }
+        }
+        XCTAssertGreaterThan(editedStillFlagged, 0)
     }
 }

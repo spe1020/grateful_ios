@@ -8,6 +8,7 @@ enum TodayCardCopy {
     static let title: String? = nil
     static let wisdomLabel = "Daily Wisdom"
     static let affirmationLabel = "Daily Affirmation"
+    static let readersLabel = ReadersCopy.label
     /// VoiceOver: the page control.
     static let pagesLabel = "Card page"
     static func pageValue(_ label: String, position: Int, count: Int) -> String {
@@ -26,9 +27,9 @@ enum DailyAffirmation {
     }
 }
 
-/// The card's content types, in their fixed order (spec §0–1). `readers`
-/// (Daily Readers) is named only: nothing in the app builds its page until
-/// its content is approved (spec AC 20), so it never shows as an empty page.
+/// The card's content types, in their fixed order (spec §0–1). Daily
+/// Readers is the third page (P275 §b item 1) whenever there's a verified
+/// Reader for the day, so it never shows as an empty page.
 enum TodayCardKind: String, CaseIterable {
     case wisdom, affirmation, readers
 }
@@ -42,11 +43,12 @@ struct TodayCardPage: Identifiable {
     var id: String { kind.rawValue }
 
     /// Today's pages, in `TodayCardKind` order, for the kinds that have
-    /// content today. Only Wisdom and Affirmation have a source.
-    static func pages(wisdom: AnyView?, affirmation: AnyView?) -> [TodayCardPage] {
+    /// content today.
+    static func pages(wisdom: AnyView?, affirmation: AnyView?, readers: AnyView? = nil) -> [TodayCardPage] {
         var pages: [TodayCardPage] = []
         if let wisdom { pages.append(TodayCardPage(kind: .wisdom, label: TodayCardCopy.wisdomLabel, content: wisdom)) }
         if let affirmation { pages.append(TodayCardPage(kind: .affirmation, label: TodayCardCopy.affirmationLabel, content: affirmation)) }
+        if let readers { pages.append(TodayCardPage(kind: .readers, label: TodayCardCopy.readersLabel, content: readers)) }
         return pages
     }
 }
