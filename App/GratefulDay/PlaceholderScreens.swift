@@ -18,6 +18,7 @@ struct SettingsPlaceholderView: View {
                         ? reminder.time.formatted(date: .omitted, time: .shortened) : "Off")
                 }
                 .accessibilityIdentifier("settings.reminder")
+                ReadingPreferencesSection()
             }
             .navigationTitle("Settings")
         }

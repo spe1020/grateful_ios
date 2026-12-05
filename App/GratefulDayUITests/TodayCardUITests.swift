@@ -185,4 +185,27 @@ final class TodayCardUITests: XCTestCase {
         TodayCardUITests.showWisdom(app)
         XCTAssertTrue(onWisdom(app))
     }
+
+    /// Readers B1/B5 and spec items 3, 6 and 8: Settings shows one slider per
+    /// tradition, read by name with 0 as "Off"; a change moves the pick, and
+    /// Reset returns every slider to 80.
+    func testReadingPreferencesInSettings() {
+        let app = launch()
+        app.tabBars.buttons["Settings"].tap()
+        let stoic = app.sliders["readers.weight.Stoic"]
+        for _ in 0..<6 where !stoic.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(stoic.waitForExistence(timeout: 5))
+        for t in ["Christian", "Stoic", "Buddhist", "Taoist", "Jewish", "Islamic"] {
+            XCTAssertTrue(app.sliders["readers.weight.\(t)"].exists, t)
+            XCTAssertEqual(app.sliders["readers.weight.\(t)"].label, t)
+        }
+        XCTAssertEqual(stoic.value as? String, "80")
+        stoic.adjust(toNormalizedSliderPosition: 0)
+        XCTAssertEqual(stoic.value as? String, "Off")
+        let reset = app.buttons["readers.reset"]
+        for _ in 0..<4 where !reset.isHittable { app.swipeUp(velocity: .slow) }
+        reset.tap()
+        XCTAssertEqual(app.sliders["readers.weight.Stoic"].value as? String, "80")
+        app.tabBars.buttons["Today"].tap()
+    }
 }
