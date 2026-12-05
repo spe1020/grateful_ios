@@ -81,6 +81,79 @@ final class DailyReadersTests: XCTestCase {
         let json = AppSettings(privacyDefault: true, celebratedMilestones: [7]).serialized()
         for t in ["Stoic", "Christian", "readers", "weights"] { XCTAssertFalse(json.contains(t), t) }
     }
+
+    /// P310/P315: a touch drag is held and saved once, when the touch ends;
+    /// a change with no touch tracking (VoiceOver) is saved at once; with no
+    /// drag held the saved weight shows. Tracking comes from UIKit, so no
+    /// order of SwiftUI editing callbacks can leave a change unsaved.
+    func testWeightDraftSavesOnReleaseAndVoiceOverAtOnce() {
+        var draft = WeightDraft()
+        XCTAssertEqual(draft.shown(saved: 80), 80)
+        // VoiceOver: no touch, each step saves.
+        XCTAssertEqual(draft.changed(75, tracking: false), 75)
+        XCTAssertEqual(draft.shown(saved: 75), 75)
+        // Drag: nothing saved until the touch ends, and a stale saved value isn't shown.
+        XCTAssertNil(draft.changed(40, tracking: true))
+        XCTAssertNil(draft.changed(4.6, tracking: true))
+        XCTAssertEqual(draft.shown(saved: 40), 5, "the drag, not a late render's value")
+        XCTAssertNil(draft.changed(0, tracking: true))
+        XCTAssertEqual(draft.shown(saved: 80), 0)
+        XCTAssertEqual(draft.touchEnded(), 0)
+        // After the touch ends, outside changes (Reset, relaunch) show.
+        XCTAssertEqual(draft.shown(saved: 80), 80)
+        // A touch that never moves the thumb saves nothing.
+        XCTAssertNil(draft.touchEnded())
+        // A change with no touch after a drag saves and drops the held value.
+        XCTAssertNil(draft.changed(30, tracking: true))
+        XCTAssertEqual(draft.changed(50, tracking: false), 50)
+        XCTAssertEqual(draft, WeightDraft())
+        XCTAssertNil(draft.touchEnded())
+    }
+
+    /// P310: in the real Settings section, a VoiceOver decrement on a
+    /// slider is saved at once, and a change made elsewhere shows on it.
+    /// The slider is a UISlider. VoiceOver's decrement sets the value and
+    /// sends `.valueChanged` with no touch; this does the same, as a direct
+    /// `accessibilityDecrement()` call would skip the tracking check.
+    /// On iOS 26.5 this failed with the SwiftUI Slider (P313: editing-began,
+    /// never editing-ended), so it runs on CI's 26.5 and local 27.
+    func testVoiceOverAdjustmentIsSaved() throws {
+        let lib = try XCTUnwrap(DailyReaders.library)
+        XCTAssertEqual(lib.traditions.prefix(2), ["Christian", "Stoic"])
+        defaults.set(DailyReaders.stored(lib.defaultWeights), forKey: DailyReaders.weightsKey)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 2000))
+        window.rootViewController = UIHostingController(rootView: List { ReadingPreferencesSection() }.defaultAppStorage(defaults))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        func settle() {
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            window.layoutIfNeeded()
+        }
+        func sliders() -> [UISlider] {
+            func all(_ v: UIView) -> [UISlider] { (v as? UISlider).map { [$0] } ?? v.subviews.flatMap(all) }
+            return all(window).sorted { $0.convert($0.bounds, to: window).minY < $1.convert($1.bounds, to: window).minY }
+        }
+        settle()
+        XCTAssertEqual(sliders().count, lib.traditions.count)
+        // SwiftUI maps the 0–100 range to the UISlider's 0–1.
+        func weight(_ slider: UISlider) -> Int { Int((slider.value * 100).rounded()) }
+        let stoic = sliders()[1]
+        XCTAssertEqual(weight(stoic), 80)
+        XCTAssertFalse(stoic.isTracking)
+        stoic.setValue(0.7, animated: false)
+        stoic.sendActions(for: .valueChanged)
+        settle()
+        let saved = DailyReaders.weights(stored: defaults.string(forKey: DailyReaders.weightsKey) ?? "")
+        XCTAssertEqual(saved["Stoic"], 70, "saved without a drag")
+        XCTAssertEqual(saved.filter { $0.key != "Stoic" }.values.sorted(), Array(repeating: 80, count: 5))
+        XCTAssertEqual(weight(sliders()[1]), saved["Stoic"])
+        // A change from elsewhere (Reset, another screen) shows on the slider.
+        defaults.set(#"{"Stoic":0}"#, forKey: DailyReaders.weightsKey)
+        settle()
+        XCTAssertEqual(weight(sliders()[1]), 0)
+        XCTAssertEqual(weight(sliders()[0]), 80)
+    }
 }
 
 /// Spec item 8: every verified passage and its attribution get their full

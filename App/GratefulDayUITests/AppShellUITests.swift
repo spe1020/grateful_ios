@@ -51,7 +51,7 @@ final class AppShellUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["privacy.statement"].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
 
-        app.tabBars.buttons["Settings"].tap()
+        app.openTab("Settings")
         app.buttons["settings.privacy"].tap()
         XCTAssertTrue(app.staticTexts["privacy.statement"].waitForExistence(timeout: 5))
     }
@@ -224,7 +224,7 @@ final class AppShellUITests: XCTestCase {
         try app.performAccessibilityAudit { issue in
             Self.isBehindTabBar(issue, app)
         }
-        app.tabBars.buttons["Calendar"].tap()
+        app.openTab("Calendar")
         XCTAssertTrue(app.staticTexts["calendar.month"].waitForExistence(timeout: 10))
         try app.performAccessibilityAudit { issue in
             Self.isBehindTabBar(issue, app)
@@ -245,7 +245,7 @@ final class AppShellUITests: XCTestCase {
         Self.dismissKeyboard(app)
         Thread.sleep(forTimeInterval: 1)
 
-        app.tabBars.buttons["Calendar"].tap()
+        app.openTab("Calendar")
         let todayCell = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS 'Today' AND label CONTAINS 'Reflection written'")).firstMatch
         XCTAssertTrue(todayCell.waitForExistence(timeout: 10))
@@ -320,7 +320,7 @@ final class AppShellUITests: XCTestCase {
         Self.dismissKeyboard(app)
         Thread.sleep(forTimeInterval: 1)
 
-        app.tabBars.buttons["Settings"].tap()
+        app.openTab("Settings")
         XCTAssertTrue(app.buttons["settings.account"].waitForExistence(timeout: 10), "Settings is showing")
         app.buttons["settings.account"].tap()
         if app.buttons["account.signOut"].waitForExistence(timeout: 3) {
@@ -344,7 +344,7 @@ final class AppShellUITests: XCTestCase {
         app.buttons["signOut.confirm"].tap()
         XCTAssertTrue(app.buttons["account.usedBefore"].waitForExistence(timeout: 5), "signed out")
 
-        app.tabBars.buttons["Today"].tap()
+        app.openTab("Today")
         XCTAssertEqual(app.textViews["today.editor"].value as? String, "Kept after sign-out", "the journal stays")
         clear(app)
     }
@@ -472,7 +472,7 @@ final class AppShellUITests: XCTestCase {
         let app = Self.app()
         app.launch()
         XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Settings"].tap()
+        app.openTab("Settings")
         XCTAssertTrue(app.buttons["settings.account"].waitForExistence(timeout: 10))
         app.buttons["settings.account"].tap()
         if app.buttons["account.signOut"].waitForExistence(timeout: 3) {
@@ -542,7 +542,7 @@ final class AppShellUITests: XCTestCase {
         let app = Self.app(relays: "-uiTestEmptyRelays")
         app.launch()
         XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Settings"].tap()
+        app.openTab("Settings")
         app.buttons["settings.account"].tap()
         if app.buttons["account.signOut"].waitForExistence(timeout: 3) {
             // Left over from an earlier run: sign out first.
@@ -551,7 +551,7 @@ final class AppShellUITests: XCTestCase {
             XCTAssertTrue(app.buttons["account.usedBefore"].waitForExistence(timeout: 5))
             app.terminate()
             app.launch()
-            app.tabBars.buttons["Settings"].tap()
+            app.openTab("Settings")
             app.buttons["settings.account"].tap()
         }
         XCTAssertTrue(app.buttons["account.create"].waitForExistence(timeout: 5))

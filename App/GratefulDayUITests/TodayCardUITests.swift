@@ -191,7 +191,7 @@ final class TodayCardUITests: XCTestCase {
     /// Reset returns every slider to 80.
     func testReadingPreferencesInSettings() {
         let app = launch()
-        app.tabBars.buttons["Settings"].tap()
+        app.openTab("Settings")
         let stoic = app.sliders["readers.weight.Stoic"]
         for _ in 0..<6 where !stoic.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(stoic.waitForExistence(timeout: 5))
@@ -202,10 +202,14 @@ final class TodayCardUITests: XCTestCase {
         XCTAssertEqual(stoic.value as? String, "80")
         stoic.adjust(toNormalizedSliderPosition: 0)
         XCTAssertEqual(stoic.value as? String, "Off")
+        // P310: it stays where the finger lifted. On CI run 47561490258 a
+        // late render put 40 back after the slider had reached 5.
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(stoic.value as? String, "Off", "still Off a moment later")
         let reset = app.buttons["readers.reset"]
         for _ in 0..<4 where !reset.isHittable { app.swipeUp(velocity: .slow) }
         reset.tap()
         XCTAssertEqual(app.sliders["readers.weight.Stoic"].value as? String, "80")
-        app.tabBars.buttons["Today"].tap()
+        app.openTab("Today")
     }
 }
