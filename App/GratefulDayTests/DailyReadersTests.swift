@@ -82,39 +82,41 @@ final class DailyReadersTests: XCTestCase {
         for t in ["Stoic", "Christian", "readers", "weights"] { XCTAssertFalse(json.contains(t), t) }
     }
 
-    /// P310: a drag is held and saved once, on release; a change with no drag
-    /// (VoiceOver) is saved at once; with no drag the saved weight shows.
+    /// P310/P315: a touch drag is held and saved once, when the touch ends;
+    /// a change with no touch tracking (VoiceOver) is saved at once; with no
+    /// drag held the saved weight shows. Tracking comes from UIKit, so no
+    /// order of SwiftUI editing callbacks can leave a change unsaved.
     func testWeightDraftSavesOnReleaseAndVoiceOverAtOnce() {
         var draft = WeightDraft()
         XCTAssertEqual(draft.shown(saved: 80), 80)
-        // VoiceOver: no editing callbacks, each step saves.
-        XCTAssertEqual(draft.set(75), 75)
+        // VoiceOver: no touch, each step saves.
+        XCTAssertEqual(draft.changed(75, tracking: false), 75)
         XCTAssertEqual(draft.shown(saved: 75), 75)
-        // Drag: nothing saved until release, and a stale saved value isn't shown.
-        XCTAssertNil(draft.editingChanged(true))
-        XCTAssertNil(draft.set(40))
-        XCTAssertNil(draft.set(4.6))
+        // Drag: nothing saved until the touch ends, and a stale saved value isn't shown.
+        XCTAssertNil(draft.changed(40, tracking: true))
+        XCTAssertNil(draft.changed(4.6, tracking: true))
         XCTAssertEqual(draft.shown(saved: 40), 5, "the drag, not a late render's value")
-        XCTAssertNil(draft.set(0))
+        XCTAssertNil(draft.changed(0, tracking: true))
         XCTAssertEqual(draft.shown(saved: 80), 0)
-        XCTAssertEqual(draft.editingChanged(false), 0)
-        // After release, outside changes (Reset, relaunch) show.
+        XCTAssertEqual(draft.touchEnded(), 0)
+        // After the touch ends, outside changes (Reset, relaunch) show.
         XCTAssertEqual(draft.shown(saved: 80), 80)
         // A touch that never moves the thumb saves nothing.
-        XCTAssertNil(draft.editingChanged(true))
-        XCTAssertNil(draft.editingChanged(false))
+        XCTAssertNil(draft.touchEnded())
+        // A change with no touch after a drag saves and drops the held value.
+        XCTAssertNil(draft.changed(30, tracking: true))
+        XCTAssertEqual(draft.changed(50, tracking: false), 50)
         XCTAssertEqual(draft, WeightDraft())
+        XCTAssertNil(draft.touchEnded())
     }
 
     /// P310: in the real Settings section, a VoiceOver decrement on a
     /// slider is saved at once, and a change made elsewhere shows on it.
-    /// SwiftUI's Slider is a UISlider here. VoiceOver's decrement sets the
-    /// value and sends `.valueChanged` with no touch; this does the same.
-    /// (`accessibilityDecrement()` itself is a no-op in a unit test, where
-    /// UIKit's accessibility support isn't loaded.) SwiftUI wraps such a
-    /// change in editing began and ended (checked with a print on this
-    /// iOS), so it's saved at once either way; the WeightDraft test above
-    /// covers a change that comes with no editing events.
+    /// The slider is a UISlider. VoiceOver's decrement sets the value and
+    /// sends `.valueChanged` with no touch; this does the same, as a direct
+    /// `accessibilityDecrement()` call would skip the tracking check.
+    /// On iOS 26.5 this failed with the SwiftUI Slider (P313: editing-began,
+    /// never editing-ended), so it runs on CI's 26.5 and local 27.
     func testVoiceOverAdjustmentIsSaved() throws {
         let lib = try XCTUnwrap(DailyReaders.library)
         XCTAssertEqual(lib.traditions.prefix(2), ["Christian", "Stoic"])
@@ -140,16 +142,8 @@ final class DailyReadersTests: XCTestCase {
         XCTAssertEqual(weight(stoic), 80)
         XCTAssertFalse(stoic.isTracking)
         stoic.setValue(0.7, animated: false)
-        print("P313-TEMP sendActions start")
         stoic.sendActions(for: .valueChanged)
-        print("P313-TEMP sendActions returned")
         settle()
-        // P313-TEMP: when (if ever) the save lands after the change.
-        let start = Date()
-        for wait in [0.0, 0.3, 0.6, 1.0, 2.0] {
-            RunLoop.main.run(until: Date().addingTimeInterval(wait))
-            print("P313-TEMP +\(Int(Date().timeIntervalSince(start) * 1000))ms stored=\(defaults.string(forKey: DailyReaders.weightsKey) ?? "nil") slider=\(sliders()[1].value) tracking=\(sliders()[1].isTracking)")
-        }
         let saved = DailyReaders.weights(stored: defaults.string(forKey: DailyReaders.weightsKey) ?? "")
         XCTAssertEqual(saved["Stoic"], 70, "saved without a drag")
         XCTAssertEqual(saved.filter { $0.key != "Stoic" }.values.sorted(), Array(repeating: 80, count: 5))
@@ -157,7 +151,6 @@ final class DailyReadersTests: XCTestCase {
         // A change from elsewhere (Reset, another screen) shows on the slider.
         defaults.set(#"{"Stoic":0}"#, forKey: DailyReaders.weightsKey)
         settle()
-        print("P313-TEMP after outside change slider=\(sliders()[1].value)")
         XCTAssertEqual(weight(sliders()[1]), 0)
         XCTAssertEqual(weight(sliders()[0]), 80)
     }
