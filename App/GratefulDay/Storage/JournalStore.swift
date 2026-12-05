@@ -129,6 +129,8 @@ final class JournalStore {
         // here until a clean, reopened store, "Nothing has been deleted"
         // would be untrue (Seth, Audit #13 review).
         removalIncomplete = true
+        // Reading Preferences are local data too (Readers spec item 7).
+        DailyReaders.clear(defaults)
         // Release the open container before deleting its files (Audit M5a
         // L1): nothing may save into a file that's about to be removed.
         if let context = container?.mainContext, context.hasChanges { context.rollback() }

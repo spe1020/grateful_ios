@@ -31,6 +31,8 @@ struct TodayView: View {
     @State private var conflictLineDismissed = false
     /// The Today card's page, "YYYY-MM-DD|pageId" (device-local, not synced).
     @AppStorage(TodayCardSelection.defaultsKey) private var storedCardPage = ""
+    /// Reading Preferences (device-local, never published).
+    @AppStorage(DailyReaders.weightsKey) private var storedReaderWeights = ""
 
     var body: some View {
         NavigationStack {
@@ -262,7 +264,7 @@ struct TodayView: View {
                 AnyView(WisdomCard(item: wisdom, isPinned: pinnedDay == day.dateString) { pinnedDay = day.dateString })
             },
             affirmation: DailyAffirmation.text(for: day).map { AnyView(AffirmationPage(text: $0)) },
-            readers: DailyReaders.reader(for: day)
+            readers: DailyReaders.reader(for: day, weights: DailyReaders.weights(stored: storedReaderWeights))
                 .map { AnyView(ReaderPage(item: $0)) })
     }
 
