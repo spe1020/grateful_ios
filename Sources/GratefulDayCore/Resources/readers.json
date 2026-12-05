@@ -1,7 +1,7 @@
 {
- "_about": "Daily Readers exported from spe1020/gratefulday @ a96591a (src/lib/data/teachings.json via src/lib/teachingUtils.ts). Public-domain passages, copied exactly, with their recorded sources. Flagged items carry no text. Selection: teachingUtils.ts getTeachingForDay (ported in Readers.swift). passagesSha256 = SHA-256 of the verified passages in file order joined with \"\n\" (UTF-8).",
+ "_about": "Daily Readers exported from spe1020/gratefulday @ 1f121d8 (src/lib/data/teachings.json via src/lib/teachingUtils.ts). Public-domain passages, copied exactly, with their recorded sources. Flagged items carry no text. Selection: teachingUtils.ts getTeachingForDay (ported in Readers.swift). passagesSha256 = SHA-256 of the verified passages in file order joined with \"\n\" (UTF-8).",
  "version": 1,
- "sourceCommit": "a96591a",
+ "sourceCommit": "1f121d8",
  "traditions": [
   "Christian",
   "Stoic",

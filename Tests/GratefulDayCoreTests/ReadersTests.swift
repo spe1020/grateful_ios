@@ -86,7 +86,7 @@ final class ReadersTests: XCTestCase {
         XCTAssertEqual(hex, lib.passagesSha256)
         // Pinned to the reviewed export (Audit M1 on #60): a changed passage
         // can't pass by recomputing the hash stored in the same file.
-        XCTAssertEqual(lib.sourceCommit, "a96591a")
+        XCTAssertEqual(lib.sourceCommit, "1f121d8")
         XCTAssertEqual(hex, "15fe71768aee6c91abc2faf6fe4ae56d06bf0c0843d268700b77030a1dad6582")
         for t in lib.traditions {
             XCTAssertGreaterThanOrEqual(lib.items.filter { $0.tradition == t && $0.isVerified }.count, 30, t)
