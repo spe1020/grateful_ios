@@ -91,8 +91,47 @@ struct ReaderPage: View {
     }
 }
 
+/// One tradition's slider value between the saved weight and the finger
+/// (P310). A drag is held here and saved once, on release: saving every step
+/// re-rendered Settings and Today, and on a slow CI runner the slider ended
+/// on an earlier value after the finger had lifted (run 47561490258: 5, then
+/// back to 40), most likely a late render pushing it back in. A change with no drag in progress, such
+/// as a VoiceOver increment, is saved at once. With no drag, the slider shows
+/// the saved weight, so a change from elsewhere (Reset, relaunch) shows.
+struct WeightDraft: Equatable {
+    private(set) var isEditing = false
+    private(set) var dragged: Int?
+
+    /// The value to show: the drag while one is in progress, else the saved weight.
+    func shown(saved: Int) -> Int {
+        isEditing ? (dragged ?? saved) : saved
+    }
+
+    /// A new slider value. Returns the weight to save now, or nil during a drag.
+    mutating func set(_ value: Double) -> Int? {
+        let weight = DailyReaders.clamp(Int(value.rounded()))
+        guard isEditing else { return weight }
+        dragged = weight
+        return nil
+    }
+
+    /// The slider's editing state changed. On release, returns the dragged
+    /// weight to save (nil if the finger never moved it).
+    mutating func editingChanged(_ editing: Bool) -> Int? {
+        if editing {
+            isEditing = true
+            return nil
+        }
+        let weight = dragged
+        isEditing = false
+        dragged = nil
+        return weight
+    }
+}
+
 /// Settings → Reading Preferences: one slider per tradition, in web's order,
-/// 0–100 in steps of 5, and Reset. Changes apply to Today at once.
+/// 0–100 in steps of 5, and Reset. Changes apply to Today at once (on release
+/// for a drag).
 struct ReadingPreferencesSection: View {
     @AppStorage(DailyReaders.weightsKey) private var stored = ""
 
@@ -101,22 +140,12 @@ struct ReadingPreferencesSection: View {
             let weights = DailyReaders.weights(stored: stored)
             Section {
                 ForEach(library.traditions, id: \.self) { tradition in
-                    let value = weights[tradition] ?? ReaderLibrary.defaultWeight
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(tradition)
-                            Spacer()
-                            Text(DailyReaders.spokenValue(value))
-                                .monospacedDigit()
-                                .foregroundStyle(GDColor.mutedForeground)
-                        }
-                        .accessibilityHidden(true)
-                        Slider(value: binding(tradition, weights),
-                               in: Double(ReaderLibrary.weightRange.lowerBound)...Double(ReaderLibrary.weightRange.upperBound),
-                               step: Double(ReaderLibrary.weightStep))
-                            .accessibilityLabel(tradition)
-                            .accessibilityValue(DailyReaders.spokenValue(value))
-                            .accessibilityIdentifier("readers.weight.\(tradition)")
+                    WeightSlider(tradition: tradition,
+                                 saved: weights[tradition] ?? ReaderLibrary.defaultWeight) { weight in
+                        // Read the latest storage, not this render's copy.
+                        var next = DailyReaders.weights(stored: stored)
+                        next[tradition] = weight
+                        stored = DailyReaders.stored(next)
                     }
                 }
                 Button(ReadersCopy.reset) {
@@ -130,14 +159,33 @@ struct ReadingPreferencesSection: View {
             }
         }
     }
+}
 
-    private func binding(_ tradition: String, _ weights: [String: Int]) -> Binding<Double> {
-        Binding(
-            get: { Double(weights[tradition] ?? ReaderLibrary.defaultWeight) },
-            set: { value in
-                var next = weights
-                next[tradition] = DailyReaders.clamp(Int(value.rounded()))
-                stored = DailyReaders.stored(next)
-            })
+private struct WeightSlider: View {
+    let tradition: String
+    let saved: Int
+    let save: (Int) -> Void
+    @State private var draft = WeightDraft()
+
+    var body: some View {
+        let value = draft.shown(saved: saved)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(tradition)
+                Spacer()
+                Text(DailyReaders.spokenValue(value))
+                    .monospacedDigit()
+                    .foregroundStyle(GDColor.mutedForeground)
+            }
+            .accessibilityHidden(true)
+            Slider(value: Binding(get: { Double(value) },
+                                  set: { if let weight = draft.set($0) { save(weight) } }),
+                   in: Double(ReaderLibrary.weightRange.lowerBound)...Double(ReaderLibrary.weightRange.upperBound),
+                   step: Double(ReaderLibrary.weightStep),
+                   onEditingChanged: { if let weight = draft.editingChanged($0) { save(weight) } })
+                .accessibilityLabel(tradition)
+                .accessibilityValue(DailyReaders.spokenValue(value))
+                .accessibilityIdentifier("readers.weight.\(tradition)")
+        }
     }
 }

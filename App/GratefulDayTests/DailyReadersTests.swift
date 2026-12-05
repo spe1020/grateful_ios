@@ -81,6 +81,77 @@ final class DailyReadersTests: XCTestCase {
         let json = AppSettings(privacyDefault: true, celebratedMilestones: [7]).serialized()
         for t in ["Stoic", "Christian", "readers", "weights"] { XCTAssertFalse(json.contains(t), t) }
     }
+
+    /// P310: a drag is held and saved once, on release; a change with no drag
+    /// (VoiceOver) is saved at once; with no drag the saved weight shows.
+    func testWeightDraftSavesOnReleaseAndVoiceOverAtOnce() {
+        var draft = WeightDraft()
+        XCTAssertEqual(draft.shown(saved: 80), 80)
+        // VoiceOver: no editing callbacks, each step saves.
+        XCTAssertEqual(draft.set(75), 75)
+        XCTAssertEqual(draft.shown(saved: 75), 75)
+        // Drag: nothing saved until release, and a stale saved value isn't shown.
+        XCTAssertNil(draft.editingChanged(true))
+        XCTAssertNil(draft.set(40))
+        XCTAssertNil(draft.set(4.6))
+        XCTAssertEqual(draft.shown(saved: 40), 5, "the drag, not a late render's value")
+        XCTAssertNil(draft.set(0))
+        XCTAssertEqual(draft.shown(saved: 80), 0)
+        XCTAssertEqual(draft.editingChanged(false), 0)
+        // After release, outside changes (Reset, relaunch) show.
+        XCTAssertEqual(draft.shown(saved: 80), 80)
+        // A touch that never moves the thumb saves nothing.
+        XCTAssertNil(draft.editingChanged(true))
+        XCTAssertNil(draft.editingChanged(false))
+        XCTAssertEqual(draft, WeightDraft())
+    }
+
+    /// P310: in the real Settings section, a VoiceOver decrement on a
+    /// slider is saved at once, and a change made elsewhere shows on it.
+    /// SwiftUI's Slider is a UISlider here. VoiceOver's decrement sets the
+    /// value and sends `.valueChanged` with no touch; this does the same.
+    /// (`accessibilityDecrement()` itself is a no-op in a unit test, where
+    /// UIKit's accessibility support isn't loaded.) SwiftUI wraps such a
+    /// change in editing began and ended (checked with a print on this
+    /// iOS), so it's saved at once either way; the WeightDraft test above
+    /// covers a change that comes with no editing events.
+    func testVoiceOverAdjustmentIsSaved() throws {
+        let lib = try XCTUnwrap(DailyReaders.library)
+        XCTAssertEqual(lib.traditions.prefix(2), ["Christian", "Stoic"])
+        defaults.set(DailyReaders.stored(lib.defaultWeights), forKey: DailyReaders.weightsKey)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 2000))
+        window.rootViewController = UIHostingController(rootView: List { ReadingPreferencesSection() }.defaultAppStorage(defaults))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        func settle() {
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            window.layoutIfNeeded()
+        }
+        func sliders() -> [UISlider] {
+            func all(_ v: UIView) -> [UISlider] { (v as? UISlider).map { [$0] } ?? v.subviews.flatMap(all) }
+            return all(window).sorted { $0.convert($0.bounds, to: window).minY < $1.convert($1.bounds, to: window).minY }
+        }
+        settle()
+        XCTAssertEqual(sliders().count, lib.traditions.count)
+        // SwiftUI maps the 0–100 range to the UISlider's 0–1.
+        func weight(_ slider: UISlider) -> Int { Int((slider.value * 100).rounded()) }
+        let stoic = sliders()[1]
+        XCTAssertEqual(weight(stoic), 80)
+        XCTAssertFalse(stoic.isTracking)
+        stoic.setValue(0.7, animated: false)
+        stoic.sendActions(for: .valueChanged)
+        settle()
+        let saved = DailyReaders.weights(stored: defaults.string(forKey: DailyReaders.weightsKey) ?? "")
+        XCTAssertEqual(saved["Stoic"], 70, "saved without a drag")
+        XCTAssertEqual(saved.filter { $0.key != "Stoic" }.values.sorted(), Array(repeating: 80, count: 5))
+        XCTAssertEqual(weight(sliders()[1]), saved["Stoic"])
+        // A change from elsewhere (Reset, another screen) shows on the slider.
+        defaults.set(#"{"Stoic":0}"#, forKey: DailyReaders.weightsKey)
+        settle()
+        XCTAssertEqual(weight(sliders()[1]), 0)
+        XCTAssertEqual(weight(sliders()[0]), 80)
+    }
 }
 
 /// Spec item 8: every verified passage and its attribution get their full
