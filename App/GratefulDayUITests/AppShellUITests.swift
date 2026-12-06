@@ -165,6 +165,22 @@ final class AppShellUITests: XCTestCase {
         XCTAssertFalse(Self.footerContrastSkips(label: label, frame: issueFrame, barTop: nil), "no readable tab bar")
     }
 
+    /// P348: the `wisdom.question` Dynamic Type skip applies only to that
+    /// audit type and only inside the group's frame, and fails closed. The
+    /// issue frame is run 47694249562's; the group frame is illustrative.
+    func testWisdomQuestionDynamicTypeSkipProbesBothSides() {
+        let question = CGRect(x: 32, y: 258.33, width: 338, height: 90)
+        let issue = CGRect(x: 32, y: 258.33333333333326, width: 115, height: 18)
+        XCTAssertTrue(Self.wisdomQuestionDynamicTypeSkips(type: .dynamicType, frame: issue, questionFrame: question), "the reported label, inside the group")
+        XCTAssertFalse(Self.wisdomQuestionDynamicTypeSkips(type: .dynamicType, frame: issue.offsetBy(dx: 0, dy: 200), questionFrame: question), "the same issue outside the group")
+        XCTAssertFalse(Self.wisdomQuestionDynamicTypeSkips(type: .dynamicType, frame: issue.offsetBy(dx: 0, dy: 80), questionFrame: question), "straddling the group's edge")
+        XCTAssertFalse(Self.wisdomQuestionDynamicTypeSkips(type: .contrast, frame: issue, questionFrame: question), "contrast is never skipped here")
+        XCTAssertFalse(Self.wisdomQuestionDynamicTypeSkips(type: .textClipped, frame: issue, questionFrame: question), "nor clipped text")
+        XCTAssertFalse(Self.wisdomQuestionDynamicTypeSkips(type: .dynamicType, frame: .zero, questionFrame: question), "no readable frame")
+        XCTAssertFalse(Self.wisdomQuestionDynamicTypeSkips(type: .dynamicType, frame: issue, questionFrame: nil), "no group on screen")
+        XCTAssertFalse(Self.wisdomQuestionDynamicTypeSkips(type: .dynamicType, frame: issue, questionFrame: .zero), "no readable group frame")
+    }
+
     /// Audit M1 L2: system accessibility audit on Today (clipped text,
     /// contrast, missing labels, small hit targets).
     /// P330/P334: it starts from the same Today whatever ran before it,
@@ -310,15 +326,17 @@ final class AppShellUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         // One plain audit of every type. The only exemptions are P60/P62's
-        // contrast skip inside the wisdom card and P333's footer contrast
+        // contrast skip inside the wisdom card, P333's footer contrast
         // skip while the audit has scrolled the footer into the tab bar,
-        // which can never apply at the position the test settled.
+        // which can never apply at the position the test settled, and
+        // P348's Dynamic Type skip inside `wisdom.question`.
         XCTAssertFalse(Self.footerContrastSkips(label: footer.label, frame: footer.frame, barTop: Self.drawnTabBarTop(app)),
                        "the footer skip does not apply at the settled position")
         try app.performAccessibilityAudit { issue in
             Self.log(issue)
             return Self.isWisdomCardContrastFalsePositive(issue, app)
                 || Self.isFooterUnderTabBarContrast(issue, app)
+                || Self.isWisdomQuestionDynamicTypeFalsePositive(issue, app)
         }
     }
 
@@ -591,6 +609,27 @@ final class AppShellUITests: XCTestCase {
     static func footerContrastSkips(label: String, frame: CGRect, barTop: CGFloat?) -> Bool {
         guard label == footerLabel, let barTop, !frame.isEmpty else { return false }
         return frame.maxY > barTop
+    }
+
+    /// P348: the audit has reported "Dynamic Type font sizes are partially
+    /// unsupported" for "Carry it with you" (run 47694249562, id "", 18 pt),
+    /// a `.subheadline` text that scales, inside the `.combine` group
+    /// `wisdom.question`, the same id-less child pattern as P60–P62. Only the
+    /// Dynamic Type type is skipped, only for a frame inside that group's
+    /// frame, and anything unreadable fails closed.
+    static func wisdomQuestionDynamicTypeSkips(type: XCUIAccessibilityAuditType, frame: CGRect, questionFrame: CGRect?) -> Bool {
+        guard type == .dynamicType, let questionFrame, !questionFrame.isEmpty, !frame.isEmpty else { return false }
+        return questionFrame.contains(frame)
+    }
+
+    @MainActor
+    private static func isWisdomQuestionDynamicTypeFalsePositive(_ issue: XCUIAccessibilityAuditIssue, _ app: XCUIApplication) -> Bool {
+        guard issue.auditType == .dynamicType, let element = issue.element else { return false }
+        let question = app.descendants(matching: .any)["wisdom.question"].firstMatch
+        let questionFrame = question.exists ? question.frame : nil
+        guard wisdomQuestionDynamicTypeSkips(type: issue.auditType, frame: element.frame, questionFrame: questionFrame) else { return false }
+        print("A11Y-AUDIT-SKIPPED P348 type=\(issue.auditType.rawValue) id=\"\(element.identifier)\" label=\"\(element.label)\" frame=\(element.frame) question=\(questionFrame.map { "\($0)" } ?? "nil")")
+        return true
     }
 
     @MainActor
