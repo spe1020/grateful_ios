@@ -36,7 +36,7 @@ final class ShareUITests: XCTestCase {
         app.buttons["backup.no"].tap()
         app.buttons["Continue without backup"].tap()
         if app.buttons["disclosure.notNow"].waitForExistence(timeout: 10) { app.buttons["disclosure.notNow"].tap() }
-        app.tabBars.buttons["Today"].tap()
+        app.openTab("Today")
 
         let share = app.buttons["today.share"]
         XCTAssertTrue(share.waitForExistence(timeout: 10), "Share for an account with text")
@@ -77,7 +77,7 @@ final class ShareUITests: XCTestCase {
 
     /// The Settings tab keeps its pushed Account screen across tab switches.
     private func openAccount(_ app: XCUIApplication) {
-        app.tabBars.buttons["Settings"].tap()
+        app.openTab("Settings")
         let row = app.buttons["settings.account"]
         if row.waitForExistence(timeout: 2) { row.tap() }
     }
@@ -89,7 +89,7 @@ final class ShareUITests: XCTestCase {
             app.buttons["signOut.confirm"].tap()
             XCTAssertTrue(app.buttons["account.usedBefore"].waitForExistence(timeout: 5))
         }
-        app.tabBars.buttons["Today"].tap()
+        app.openTab("Today")
     }
 
     private func clear(_ app: XCUIApplication) {
