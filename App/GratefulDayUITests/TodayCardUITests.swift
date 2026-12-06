@@ -62,13 +62,21 @@ final class TodayCardUITests: XCTestCase {
         app.textViews["today.editor"].frame.minY - app.staticTexts["today.date"].frame.minY
     }
 
+    /// Scrolls the dots into view first: a coordinate tap lands wherever the
+    /// dots are, even under the tab bar. On 12/6 the card's content made
+    /// Today taller, the dots sat at y 790–812 behind the tab bar, and the
+    /// tap opened Calendar instead (P321, run 47584464905).
     private func tapDot(_ index: Int, of count: Int, _ app: XCUIApplication) {
+        Self.scrollToDots(app)
         app.descendants(matching: .any)["todayCard.dots"]
             .coordinate(withNormalizedOffset: CGVector(dx: (CGFloat(index) + 0.5) / CGFloat(count), dy: 0.5)).tap()
     }
 
-    /// The card is taller than the screen at the largest sizes.
-    private func scrollToDots(_ app: XCUIApplication) {
+    /// Brings the dots well inside the window, clear of the tab bar. How far
+    /// down they sit depends on the day's content and the text size.
+    private func scrollToDots(_ app: XCUIApplication) { Self.scrollToDots(app) }
+
+    private static func scrollToDots(_ app: XCUIApplication) {
         let dots = app.descendants(matching: .any)["todayCard.dots"]
         for _ in 0..<8 where !app.windows.firstMatch.frame.insetBy(dx: 0, dy: 100).contains(dots.frame) {
             if dots.frame.minY < app.windows.firstMatch.frame.midY { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
@@ -79,6 +87,7 @@ final class TodayCardUITests: XCTestCase {
     static func showWisdom(_ app: XCUIApplication) {
         let dots = app.descendants(matching: .any)["todayCard.dots"]
         guard dots.exists, (dots.value as? String)?.hasPrefix("Daily Wisdom") != true else { return }
+        scrollToDots(app)
         dots.coordinate(withNormalizedOffset: CGVector(dx: 0.5 / 3, dy: 0.5)).tap()
     }
 
