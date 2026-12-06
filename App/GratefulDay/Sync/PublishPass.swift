@@ -35,6 +35,8 @@ struct PublishPass {
 
     struct Summary: Equatable {
         var signed = 0, sent = 0, synced = 0, deferred = 0, conflicts = 0, waitingOnDeletion = 0
+        /// S13: days not signed because their text holds a secret key.
+        var heldForKey = 0
     }
 
     private var outbox: Outbox { Outbox(context: context, owner: owner) }
@@ -116,6 +118,16 @@ struct PublishPass {
                 // hold. The day stays here, unsent, rather than stopping the
                 // whole pass (M6; copy for this case is open with Prep).
                 guard EntryNotes.join(notes).utf8.count <= DailyEntry.maxContentBytes else { continue }
+                // S13: a day whose text holds a secret key stays on this
+                // iPhone, private or public, until the key is removed. Day
+                // events only: a deletion (kind 5, above) is never held.
+                // The log line holds no content, position or length.
+                guard !SecretKeyGuard.containsKey(entry.notesText, ownerPubkey: owner),
+                      !SecretKeyGuard.containsKey(EntryNotes.join(notes), ownerPubkey: owner) else {
+                    SyncLog.note("held", "contains a key")
+                    summary.heldForKey += 1
+                    continue
+                }
                 let template = entry.isPrivate
                     ? try DailyEntry.privateTemplate(day: day, notes: notes, privateKey: secret)
                     : try DailyEntry.template(day: day, notes: notes)
