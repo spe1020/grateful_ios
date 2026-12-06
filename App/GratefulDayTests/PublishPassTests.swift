@@ -310,6 +310,72 @@ final class PublishPassTests: XCTestCase {
         XCTAssertEqual(try row("2026-11-20").remoteEventID, ids.last)
     }
 
+    // MARK: - S13: a secret key in the text holds the day
+
+    /// S13 criterion 4: a private day holding any valid nsec is kept here and
+    /// never signed or sent; once the key is removed it syncs as usual. The
+    /// log says the day was held, with nothing of the key.
+    func testPrivateDayWithASecretKeyIsHeldUntilTheKeyIsRemoved() async throws {
+        let throwaway = try NostrKeys.nsec(try NostrKeys.generatePrivateKey())
+        try entry("2026-11-20", "morning walk \(throwaway)")
+        await MainActor.run { SyncLog.clearRecent() }
+        let w = relays("a", "b")
+        let s = try await pass(w, write: w.map(\.url)).run()
+        XCTAssertEqual(s?.signed, 0)
+        XCTAssertEqual(s?.heldForKey, 1)
+        XCTAssertTrue(w.allSatisfy { $0.publishedFrames.isEmpty }, "nothing signed or sent")
+        XCTAssertNil(try outbox().liveRow(dateString: "2026-11-20"))
+        XCTAssertTrue(try row("2026-11-20").notesText == "morning walk \(throwaway)", "kept on this iPhone")
+        XCTAssertEqual(try row("2026-11-20").syncState, .localOnly)
+        await Task.yield()
+        let lines = SyncLog.recent
+        XCTAssertTrue(lines.contains("held: contains a key"))
+        XCTAssertFalse(lines.contains { $0.contains(String(throwaway.dropFirst(5).prefix(8))) }, "no part of the key")
+
+        try edit("2026-11-20", "morning walk ", at: t0.addingTimeInterval(60))
+        let after = try await pass(w, write: w.map(\.url), at: t0.addingTimeInterval(120)).run()
+        XCTAssertEqual(after?.signed, 1)
+        XCTAssertEqual(after?.synced, 1)
+        XCTAssertEqual(try NIP44.decryptFromSelf(try XCTUnwrap(sent(w[0]).first).content, privateKey: secret),
+                       "morning walk")
+    }
+
+    /// S13 criterion 4, public day: this account's own key as hex is held
+    /// too; another account's hex key isn't a key to this check.
+    func testPublicDayWithTheJournalKeyAsHexIsHeld() async throws {
+        let row = try entry("2026-11-20", "note to self \(NostrKeys.hex(secret).uppercased())")
+        row.isPrivate = false
+        try context.save()
+        let w = relays("a", "b")
+        let s = try await pass(w, write: w.map(\.url)).run()
+        XCTAssertEqual(s?.heldForKey, 1)
+        XCTAssertTrue(w.allSatisfy { $0.publishedFrames.isEmpty })
+
+        try edit("2026-11-20", "an id \(NostrKeys.hex(otherSecret))", at: t0.addingTimeInterval(60))
+        let after = try await pass(w, write: w.map(\.url), at: t0.addingTimeInterval(120)).run()
+        XCTAssertEqual(after?.heldForKey, 0)
+        XCTAssertEqual(after?.synced, 1, "another 64-hex value doesn't hold the day")
+        XCTAssertEqual(try XCTUnwrap(sent(w[0]).first).kind, DailyEntry.kind)
+    }
+
+    /// S13 (Audit S2): the hold covers day events only. Deleting a synced day
+    /// whose last local text held a key still sends its kind 5.
+    func testDeletingADayHeldForAKeyStillSendsItsDeletion() async throws {
+        let base = try remote("2026-11-20", "fine", at: 100)
+        try entry("2026-11-20", "fine", base: base)
+        try edit("2026-11-20", "oops \(try NostrKeys.nsec(secret))", at: t0)
+        let w = relays("a", "b", events: [base])
+        let held = try await pass(w, write: w.map(\.url)).run()
+        XCTAssertEqual(held?.heldForKey, 1)
+        XCTAssertTrue(w.allSatisfy { $0.publishedFrames.isEmpty })
+
+        try delete("2026-11-20", at: t0.addingTimeInterval(60))
+        _ = try await pass(w, write: w.map(\.url), at: t0.addingTimeInterval(120)).run()
+        let k5 = try XCTUnwrap(sent(w[0]).first)
+        XCTAssertEqual(k5.kind, 5)
+        XCTAssertTrue(k5.tags.contains(["e", base.id]))
+    }
+
     // MARK: - Tombstones (I4, G15)
 
     /// A local delete of a synced day sends a kind 5 covering that version.

@@ -122,6 +122,18 @@ final class TodayEditorModel {
         return true
     }
 
+    /// S13: the warning for the current text, or nil when it holds no key.
+    func keyFinding(ownerPubkey: String?) -> SecretKeyGuard.Finding? {
+        SecretKeyGuard.finding(in: draft.text, ownerPubkey: ownerPubkey)
+    }
+
+    /// S13 "Remove it": deletes every detected key and leaves the rest of
+    /// the text exactly as it was. Saved like any other edit.
+    @discardableResult
+    func removeKeys(ownerPubkey: String?) -> Bool {
+        edit(SecretKeyGuard.removingKeys(from: draft.text, ownerPubkey: ownerPubkey))
+    }
+
     /// Save now (leaving the foreground, locking, midnight). Returns whether
     /// everything typed is on disk.
     ///
