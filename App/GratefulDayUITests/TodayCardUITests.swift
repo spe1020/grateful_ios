@@ -202,7 +202,11 @@ final class TodayCardUITests: XCTestCase {
         let app = launch()
         app.openTab("Settings")
         let stoic = app.sliders["readers.weight.Stoic"]
-        for _ in 0..<6 where !stoic.isHittable { app.swipeUp(velocity: .slow) }
+        // Swipe until the whole slider group is on screen: List builds rows
+        // lazily, so the last tradition doesn't exist until it scrolls in
+        // (the Privacy Policy row, P319, pushed it past a Stoic-only stop).
+        let islamic = app.sliders["readers.weight.Islamic"]
+        for _ in 0..<6 where !(stoic.isHittable && islamic.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(stoic.waitForExistence(timeout: 5))
         for t in ["Christian", "Stoic", "Buddhist", "Taoist", "Jewish", "Islamic"] {
             XCTAssertTrue(app.sliders["readers.weight.\(t)"].exists, t)
