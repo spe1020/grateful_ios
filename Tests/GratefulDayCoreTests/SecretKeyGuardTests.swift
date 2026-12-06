@@ -66,6 +66,33 @@ final class SecretKeyGuardTests: XCTestCase {
         XCTAssertEqual(SecretKeyGuard.finding(in: "abc" + key + "qqq", ownerPubkey: nil), .secretKey)
     }
 
+    // MARK: Audit L1 on #67: a mark right after the key
+
+    /// A combining acute (U+0301) or a variation selector (U+FE0F) right
+    /// after a key joins its last character into one grapheme. Matching is
+    /// by Unicode scalar, so the key is still found, and Remove it deletes
+    /// exactly the key's scalars: the mark stays.
+    func testKeyFollowedByACombiningMarkOrVariationSelectorIsFound() throws {
+        let key = try nsec(other)
+        let hex = NostrKeys.hex(mine)
+        for mark in ["\u{0301}", "\u{FE0F}"] {
+            let a = "before \(key)\(mark) after"
+            XCTAssertEqual(SecretKeyGuard.finding(in: a, ownerPubkey: minePub), .secretKey)
+            XCTAssertEqual(SecretKeyGuard.finding(in: key.uppercased() + mark, ownerPubkey: nil), .secretKey)
+            // Compared without printing: a failure message must never hold a key.
+            XCTAssertTrue(Array(SecretKeyGuard.removingKeys(from: a, ownerPubkey: minePub).unicodeScalars)
+                          == Array("before \(mark) after".unicodeScalars), "only the key's scalars are removed")
+
+            let b = "key \(hex)\(mark)."
+            XCTAssertEqual(SecretKeyGuard.finding(in: b, ownerPubkey: minePub), .journalKey)
+            XCTAssertTrue(Array(SecretKeyGuard.removingKeys(from: b, ownerPubkey: minePub).unicodeScalars)
+                          == Array("key \(mark).".unicodeScalars), "only the hex key's scalars are removed")
+
+            // A mark before the key, or on the first character, doesn't hide it either.
+            XCTAssertEqual(SecretKeyGuard.finding(in: "é\(mark)\(key)", ownerPubkey: nil), .secretKey)
+        }
+    }
+
     // MARK: 3. hex counts only as the account's own key
 
     func testOwnHexKeyIsTheJournalKeyInEitherCase() {
@@ -109,11 +136,11 @@ final class SecretKeyGuardTests: XCTestCase {
         let a = try nsec(other), b = try nsec(mine), hex = NostrKeys.hex(mine)
         let text = "Café ☕️ — \(a)!\nnostr:\(b)xyz\n\(hex) end  "
         let cleaned = SecretKeyGuard.removingKeys(from: text, ownerPubkey: minePub)
-        XCTAssertEqual(cleaned, "Café ☕️ — !\nnostr:xyz\n end  ")
+        XCTAssertTrue(cleaned == "Café ☕️ — !\nnostr:xyz\n end  ", "only the keys are removed")
         XCTAssertNil(SecretKeyGuard.finding(in: cleaned, ownerPubkey: minePub))
         // Without an account, the hex stays (it isn't detected).
-        XCTAssertEqual(SecretKeyGuard.removingKeys(from: text, ownerPubkey: nil),
-                       "Café ☕️ — !\nnostr:xyz\n\(hex) end  ")
+        XCTAssertTrue(SecretKeyGuard.removingKeys(from: text, ownerPubkey: nil) == "Café ☕️ — !\nnostr:xyz\n\(hex) end  ",
+                      "without an account the hex stays")
         XCTAssertEqual(SecretKeyGuard.removingKeys(from: "no keys here", ownerPubkey: minePub), "no keys here")
     }
 }

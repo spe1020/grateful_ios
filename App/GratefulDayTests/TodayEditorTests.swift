@@ -52,7 +52,7 @@ final class TodayEditorTests: XCTestCase {
         XCTAssertEqual(model.keyFinding(ownerPubkey: nil), .secretKey, "guest: still an nsec")
         XCTAssertTrue(model.flush())
         let reloaded = TodayEditorModel(repository: repo, day: day("2026-11-21"))
-        XCTAssertEqual(reloaded.text, "Grateful for\n\(key) the sun", "kept on this iPhone, key included")
+        XCTAssertTrue(reloaded.text == "Grateful for\n\(key) the sun", "kept on this iPhone, key included")
         XCTAssertEqual(reloaded.keyFinding(ownerPubkey: owner), .journalKey, "and the warning is back on open")
 
         XCTAssertTrue(reloaded.removeKeys(ownerPubkey: owner))

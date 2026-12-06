@@ -325,7 +325,7 @@ final class PublishPassTests: XCTestCase {
         XCTAssertEqual(s?.heldForKey, 1)
         XCTAssertTrue(w.allSatisfy { $0.publishedFrames.isEmpty }, "nothing signed or sent")
         XCTAssertNil(try outbox().liveRow(dateString: "2026-11-20"))
-        XCTAssertEqual(try row("2026-11-20").notesText, "morning walk \(throwaway)", "kept on this iPhone")
+        XCTAssertTrue(try row("2026-11-20").notesText == "morning walk \(throwaway)", "kept on this iPhone")
         XCTAssertEqual(try row("2026-11-20").syncState, .localOnly)
         await Task.yield()
         let lines = SyncLog.recent
