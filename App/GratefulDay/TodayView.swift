@@ -126,12 +126,23 @@ struct TodayView: View {
                                 .accessibilityIdentifier("today.earlierVersion")
                         }
                         if let other = try? repo.otherAccountText(for: day.dateString) {
-                            Button(AccountCopy.alsoWroteToday) { showingOtherAccount = true }
-                                .font(GDFont.sectionLabel)
-                                .accessibilityIdentifier("today.otherAccount")
-                                .sheet(isPresented: $showingOtherAccount) {
-                                    NavigationStack { OtherAccountEntryView(dateString: day.dateString, text: other) }
-                                }
+                            // P311: a 44 pt tap target (the bare text button was 18 pt),
+                            // and foreground text like the conflict line above: the
+                            // accent tint failed the audit's contrast check.
+                            Button { showingOtherAccount = true } label: {
+                                Text(AccountCopy.alsoWroteToday)
+                                    .font(GDFont.sectionLabel)
+                                    .foregroundStyle(GDColor.foreground)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("today.otherAccount")
+                            .sheet(isPresented: $showingOtherAccount) {
+                                NavigationStack { OtherAccountEntryView(dateString: day.dateString, text: other) }
+                            }
                         }
                     }
 
