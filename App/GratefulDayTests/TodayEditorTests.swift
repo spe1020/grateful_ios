@@ -1,6 +1,7 @@
 import XCTest
 import SwiftData
 import GratefulDayCore
+import NostrCore
 @testable import GratefulDay
 
 /// M3a: Today's editor.
@@ -35,6 +36,30 @@ final class TodayEditorTests: XCTestCase {
         model.edit("one\n\ntwo")
         XCTAssertTrue(model.flush())
         XCTAssertEqual(try repo.text(for: day("2026-11-21")), "one\n\ntwo")
+    }
+
+    /// S13 criteria 4 and 6: a draft holding a key is saved here as usual
+    /// (it survives a reload), the warning follows the text, and Remove it
+    /// takes out only the key, which is then saved.
+    func testKeyWarningFollowsTheTextAndRemoveKeepsTheRest() throws {
+        let secret = try NostrKeys.generatePrivateKey()
+        let owner = NostrKeys.hex(try NostrKeys.publicKey(for: secret))
+        let key = try NostrKeys.nsec(secret)
+        let model = TodayEditorModel(repository: repo, day: day("2026-11-21"))
+        XCTAssertNil(model.keyFinding(ownerPubkey: owner))
+        model.edit("Grateful for\n\(key) the sun")
+        XCTAssertEqual(model.keyFinding(ownerPubkey: owner), .journalKey)
+        XCTAssertEqual(model.keyFinding(ownerPubkey: nil), .secretKey, "guest: still an nsec")
+        XCTAssertTrue(model.flush())
+        let reloaded = TodayEditorModel(repository: repo, day: day("2026-11-21"))
+        XCTAssertEqual(reloaded.text, "Grateful for\n\(key) the sun", "kept on this iPhone, key included")
+        XCTAssertEqual(reloaded.keyFinding(ownerPubkey: owner), .journalKey, "and the warning is back on open")
+
+        XCTAssertTrue(reloaded.removeKeys(ownerPubkey: owner))
+        XCTAssertEqual(reloaded.text, "Grateful for\n the sun")
+        XCTAssertNil(reloaded.keyFinding(ownerPubkey: owner))
+        XCTAssertTrue(reloaded.flush())
+        XCTAssertEqual(try repo.text(for: day("2026-11-21")), "Grateful for\n the sun")
     }
 
     func testLoadsExistingText() throws {

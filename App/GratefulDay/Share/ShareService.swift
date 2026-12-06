@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import NostrCore
+import GratefulDayCore
 
 /// "Share publicly…": signs the previewed note once, keeps it as a pending
 /// record, and sends it to the account's write relays (spec r2 §4–5, P300).
@@ -80,6 +81,9 @@ final class ShareService {
         isSending = true
         defer { isSending = false }
         guard isCurrent(), !Task.isCancelled else { return .notPosted }
+        // S13: never sign a note that holds a secret key. The check runs on
+        // the exact content that would be signed. Nothing about it is logged.
+        guard !SecretKeyGuard.containsKey(preview.content, ownerPubkey: preview.owner) else { return .notPosted }
         let event: NostrEvent
         do {
             event = try ShareNote.template(dayOfYear: preview.dayOfYear, content: preview.content)
