@@ -148,11 +148,15 @@ final class AppShellUITests: XCTestCase {
     /// P311: Today's "You also wrote today under another account" row has a
     /// 44 pt tap target and passes the same audit. CI's fresh simulator never
     /// shows the row, so this makes it: connect a new key, write today, sign
-    /// out (the reflection stays, under that account). Afterwards it removes
-    /// the local data through Account → Remove, so no other-account row is
-    /// left for later runs on a shared simulator.
+    /// out (the reflection stays, under that account). It removes nothing
+    /// afterwards (P320: Account → Remove would wipe the whole journal store),
+    /// and it works whether or not an earlier run left such a row. Simulator
+    /// only, so it can never touch a real journal on a device.
     @MainActor
     func testOtherAccountRowPassesTheAudit() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Simulator only: it writes and signs out of a throwaway account (P320).")
+        #endif
         Self.waitOutMidnight()
         let app = Self.app()
         app.launch()
@@ -192,20 +196,6 @@ final class AppShellUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the other account's reflection shows as a row")
         XCTAssertGreaterThanOrEqual(row.frame.height, 44, "tap target")
         try auditToday(app)
-
-        // Remove this iPhone's local data, so the row doesn't outlive the test.
-        openAccount(app)
-        XCTAssertTrue(app.buttons["account.remove"].waitForExistence(timeout: 5))
-        app.buttons["account.remove"].tap()
-        XCTAssertTrue(app.buttons["remove.step1"].waitForExistence(timeout: 5))
-        app.buttons["remove.step1"].tap()
-        // The confirmation dialog can expose its button twice.
-        let confirm = app.buttons["remove.step2"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        confirm.tap()
-        app.openTab("Today")
-        XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["today.otherAccount"].waitForExistence(timeout: 2), "removed")
     }
 
     /// The Settings tab keeps its pushed Account screen across tab switches.
