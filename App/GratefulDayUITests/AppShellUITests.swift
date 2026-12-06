@@ -136,12 +136,49 @@ final class AppShellUITests: XCTestCase {
         XCTAssertFalse(Self.footerClearsTabBarEdge(footerMaxY: 747.5, barTop: 795), "half a point inside the margin")
     }
 
+    /// P333: the at-rest guard passes the at-rest end every run logged
+    /// (footer maxY 671, buttons at 795) and fails a footer reaching the
+    /// buttons, so a real layout regression can't hide behind the footer
+    /// skip. Pure arithmetic; nothing is launched.
+    func testFooterAtRestGuardProbesBothSides() {
+        XCTAssertTrue(Self.footerClearAtRest(footerMaxY: 671, barTop: 795), "the at-rest end, runs 47597799475 / 47598273344")
+        XCTAssertTrue(Self.footerClearAtRest(footerMaxY: 795, barTop: 795), "touching the bar's top")
+        XCTAssertFalse(Self.footerClearAtRest(footerMaxY: 795.5, barTop: 795), "half a point under the bar")
+        XCTAssertFalse(Self.footerClearAtRest(footerMaxY: 794.7, barTop: 791), "the audit-time frame against the bar's frame")
+    }
+
+    /// P330/P333: the footer contrast skip applies only to the footer's own
+    /// label, only while its reported frame reaches below the drawn tab bar's
+    /// top, and fails closed on anything unreadable. The frames are the ones
+    /// logged by runs 47597799475 and 47598273344 (issue at y 750.7, 44 tall,
+    /// bar at 791) and by #66's passing run 47597896434 (settled at 667).
+    func testFooterContrastSkipProbesBothSides() {
+        let label = Self.footerLabel
+        let issueFrame = CGRect(x: 16, y: 750.6666666666666, width: 158.66666666666666, height: 44)
+        XCTAssertTrue(Self.footerContrastSkips(label: label, frame: issueFrame, barTop: 791), "the misfire frame, 3.7 pt into the bar")
+        XCTAssertFalse(Self.footerContrastSkips(label: label, frame: CGRect(x: 16, y: 667, width: 158.67, height: 44), barTop: 791), "the settled position")
+        XCTAssertFalse(Self.footerContrastSkips(label: label, frame: CGRect(x: 16, y: 627, width: 158.67, height: 44), barTop: 791), "the at-rest end")
+        XCTAssertFalse(Self.footerContrastSkips(label: label, frame: CGRect(x: 16, y: 747, width: 158.67, height: 44), barTop: 791), "exactly touching the bar")
+        XCTAssertTrue(Self.footerContrastSkips(label: label, frame: CGRect(x: 16, y: 747.5, width: 158.67, height: 44), barTop: 791), "half a point into the bar")
+        XCTAssertFalse(Self.footerContrastSkips(label: "You also wrote today under another account.", frame: issueFrame, barTop: 791), "any other element")
+        XCTAssertFalse(Self.footerContrastSkips(label: label, frame: .zero, barTop: 791), "no readable frame")
+        XCTAssertFalse(Self.footerContrastSkips(label: label, frame: issueFrame, barTop: nil), "no readable tab bar")
+    }
+
     /// Audit M1 L2: system accessibility audit on Today (clipped text,
     /// contrast, missing labels, small hit targets).
+    /// P330/P334: it starts from the same Today whatever ran before it,
+    /// with an empty journal in a new folder and a guest account
+    /// (`-uiTestFreshStore`, Debug only), so no other test's other-account
+    /// row or saved text changes the layout it audits.
     @MainActor
     func testTodayPassesAccessibilityAudit() throws {
         let app = Self.app()
+        app.launchArguments.append("-uiTestFreshStore")
         app.launch()
+        XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["today.otherAccount"].exists, "fresh store: no other-account row")
+        XCTAssertFalse(app.buttons["today.delete"].exists, "fresh store: nothing written today")
         try auditToday(app)
     }
 
@@ -230,7 +267,7 @@ final class AppShellUITests: XCTestCase {
         atRest.name = "Today at rest at the end"
         atRest.lifetime = .keepAlways
         add(atRest)
-        guard footer.frame.maxY <= barTop else {
+        guard Self.footerClearAtRest(footerMaxY: footer.frame.maxY, barTop: barTop) else {
             XCTFail("app layout: at the at-rest end of Today the footer (maxY \(footer.frame.maxY)) is under the tab bar (top \(barTop))")
             return
         }
@@ -272,11 +309,16 @@ final class AppShellUITests: XCTestCase {
         shot.name = "Today at the audited position"
         shot.lifetime = .keepAlways
         add(shot)
-        // One plain audit of every type. The only exemption is P60/P62's
-        // contrast skip inside the wisdom card.
+        // One plain audit of every type. The only exemptions are P60/P62's
+        // contrast skip inside the wisdom card and P333's footer contrast
+        // skip while the audit has scrolled the footer into the tab bar,
+        // which can never apply at the position the test settled.
+        XCTAssertFalse(Self.footerContrastSkips(label: footer.label, frame: footer.frame, barTop: Self.drawnTabBarTop(app)),
+                       "the footer skip does not apply at the settled position")
         try app.performAccessibilityAudit { issue in
             Self.log(issue)
             return Self.isWisdomCardContrastFalsePositive(issue, app)
+                || Self.isFooterUnderTabBarContrast(issue, app)
         }
     }
 
@@ -517,6 +559,47 @@ final class AppShellUITests: XCTestCase {
             if now == last { return }
             last = now
         }
+    }
+
+    /// The privacy footer's visible text on Today.
+    static let footerLabel = "On this iPhone only"
+
+    /// P333 guard: at the at-rest end of Today, the footer's whole frame is
+    /// above the tab bar's buttons (P59).
+    static func footerClearAtRest(footerMaxY: CGFloat, barTop: CGFloat) -> Bool {
+        footerMaxY <= barTop
+    }
+
+    /// The drawn top of the floating tab bar, from its frame (791 in every
+    /// run above; its buttons start 4 pt lower, at 795). Nil when the frame
+    /// can't be read, so the skip fails closed.
+    @MainActor
+    static func drawnTabBarTop(_ app: XCUIApplication) -> CGFloat? {
+        let bar = app.tabBars.firstMatch
+        guard bar.exists, !bar.frame.isEmpty else { return nil }
+        return bar.frame.minY
+    }
+
+    /// P330/P333 (Chief): the audit sometimes scrolls Today itself after the
+    /// test has settled it. In runs 47597799475 and 47598273344 the footer
+    /// was settled at y 667–711 and the contrast issue reported it at
+    /// 750.7–794.7, 3.7 pt into the tab bar, where the audit measures it
+    /// against the bar's edge. #66's run 47597896434 audited the identical
+    /// settled layout and raised nothing. Only a contrast issue whose
+    /// element is the footer, read with a non-empty frame reaching below the
+    /// drawn bar's top, is skipped; everything else fails.
+    static func footerContrastSkips(label: String, frame: CGRect, barTop: CGFloat?) -> Bool {
+        guard label == footerLabel, let barTop, !frame.isEmpty else { return false }
+        return frame.maxY > barTop
+    }
+
+    @MainActor
+    private static func isFooterUnderTabBarContrast(_ issue: XCUIAccessibilityAuditIssue, _ app: XCUIApplication) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.element else { return false }
+        let barTop = drawnTabBarTop(app)
+        guard footerContrastSkips(label: element.label, frame: element.frame, barTop: barTop) else { return false }
+        print("A11Y-AUDIT-SKIPPED P333 type=\(issue.auditType.rawValue) label=\"\(element.label)\" frame=\(element.frame) barTop=\(barTop.map { "\($0)" } ?? "nil")")
+        return true
     }
 
     /// At the largest text sizes, scrolled content passes under the
