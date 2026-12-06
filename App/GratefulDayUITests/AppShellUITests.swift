@@ -142,6 +142,83 @@ final class AppShellUITests: XCTestCase {
     func testTodayPassesAccessibilityAudit() throws {
         let app = Self.app()
         app.launch()
+        try auditToday(app)
+    }
+
+    /// P311: Today's "You also wrote today under another account" row has a
+    /// 44 pt tap target and passes the same audit. CI's fresh simulator never
+    /// shows the row, so this makes it: connect a new key, write today, sign
+    /// out (the reflection stays, under that account). Afterwards it removes
+    /// the local data through Account → Remove, so no other-account row is
+    /// left for later runs on a shared simulator.
+    @MainActor
+    func testOtherAccountRowPassesTheAudit() throws {
+        Self.waitOutMidnight()
+        let app = Self.app()
+        app.launch()
+        let editor = app.textViews["today.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        openAccount(app)
+        if app.buttons["account.signOut"].waitForExistence(timeout: 3) {
+            // Left over from an earlier run: sign out first.
+            app.buttons["account.signOut"].tap()
+            app.buttons["signOut.confirm"].tap()
+        }
+        XCTAssertTrue(app.buttons["account.create"].waitForExistence(timeout: 5))
+        app.buttons["account.create"].tap()
+        app.buttons["Make a new key"].tap()
+        XCTAssertTrue(app.buttons["backup.no"].waitForExistence(timeout: 5))
+        app.buttons["backup.no"].tap()
+        app.buttons["Continue without backup"].tap()
+        if app.buttons["disclosure.notNow"].waitForExistence(timeout: 5) { app.buttons["disclosure.notNow"].tap() }
+        XCTAssertTrue(app.buttons["account.signOut"].waitForExistence(timeout: 5), "connected")
+
+        app.openTab("Today")
+        clear(app)
+        editor.tap()
+        editor.typeText("Written under the first account")
+        Self.dismissKeyboard(app)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(app.buttons["today.delete"].exists, "saved")
+
+        openAccount(app)
+        XCTAssertTrue(app.buttons["account.signOut"].waitForExistence(timeout: 5))
+        app.buttons["account.signOut"].tap()
+        app.buttons["signOut.confirm"].tap()
+        XCTAssertTrue(app.buttons["account.usedBefore"].waitForExistence(timeout: 5), "signed out")
+
+        app.openTab("Today")
+        let row = app.buttons["today.otherAccount"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the other account's reflection shows as a row")
+        XCTAssertGreaterThanOrEqual(row.frame.height, 44, "tap target")
+        try auditToday(app)
+
+        // Remove this iPhone's local data, so the row doesn't outlive the test.
+        openAccount(app)
+        XCTAssertTrue(app.buttons["account.remove"].waitForExistence(timeout: 5))
+        app.buttons["account.remove"].tap()
+        XCTAssertTrue(app.buttons["remove.step1"].waitForExistence(timeout: 5))
+        app.buttons["remove.step1"].tap()
+        // The confirmation dialog can expose its button twice.
+        let confirm = app.buttons["remove.step2"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        app.openTab("Today")
+        XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["today.otherAccount"].waitForExistence(timeout: 2), "removed")
+    }
+
+    /// The Settings tab keeps its pushed Account screen across tab switches.
+    private func openAccount(_ app: XCUIApplication) {
+        app.openTab("Settings")
+        let row = app.buttons["settings.account"]
+        if row.waitForExistence(timeout: 2) { row.tap() }
+    }
+
+    /// Audit M1 L2 and P59/P140/P146: Today's system audit, run at the
+    /// settled end position described below.
+    @MainActor
+    private func auditToday(_ app: XCUIApplication) throws {
         XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
         // P59: the audit runs with Today scrolled to its end (its only
         // exemption is P60/P62's, below),
