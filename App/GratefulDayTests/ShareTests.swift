@@ -457,7 +457,7 @@ final class ShareRecordStoreTests: XCTestCase {
         XCTAssertNil(left.shared(owner: mine, date: "2026-12-04"))
         XCTAssertNotNil(left.newestPending(owner: KeyVault.pubkeyHex(for: other)!))
 
-        XCTAssertEqual(account.removeAccountAndData(context: store.container!.mainContext, store: store), .removed)
+        XCTAssertEqual(account.removeAccountAndData(context: store.container!.mainContext, store: store), .removed(backupsDeleted: 0))
         XCTAssertFalse(FileManager.default.fileExists(atPath: records.fileURL.path))
     }
 }

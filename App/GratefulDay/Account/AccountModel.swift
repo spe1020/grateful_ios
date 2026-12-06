@@ -209,11 +209,6 @@ final class AccountModel {
         do { _ = try vault.saveBackup(secret) } catch { throw .keychain }
     }
 
-    func deleteBackups(for pubkey: String) -> Bool {
-        guard case .backups(let list) = vault.listBackups() else { return false }
-        return list.filter { $0.pubkey == pubkey }.allSatisfy { vault.deleteBackup($0) }
-    }
-
     // MARK: Sign out and remove (design §6, Chief P16)
 
     /// What the sign-out warning counts: this account's reflections not yet
@@ -271,15 +266,28 @@ final class AccountModel {
         return .signedOut
     }
 
+    /// Delete account (P338, r2 with Audit D1–D4). Every failure says what
+    /// was deleted, so backup counts carry across [Try again]: once any
+    /// backup is gone, no message may say nothing was deleted (D3).
     enum RemoveResult: Equatable {
-        case removed
-        /// The key delete call failed; nothing has been deleted.
-        case keyDeleteFailed
+        /// Everything is deleted. `backupsDeleted` counts the whole removal.
+        case removed(backupsDeleted: Int)
+        /// The backup list couldn't be read and the person hasn't chosen to
+        /// delete without it (D1, D4). Nothing was deleted by this call.
+        case backupsUnavailable
+        /// Some backups couldn't be deleted, so the key and journal weren't
+        /// touched (D2). Counts are for the whole removal, retries included.
+        case backupsNotDeleted(deleted: Int, total: Int)
+        /// The key delete call failed. `backupsDeleted` counts the whole removal.
+        case keyDeleteFailed(backupsDeleted: Int)
         /// The key delete succeeded but couldn't be confirmed; the journal
         /// wasn't touched (Audit #13 L1).
-        case keyDeleteUnconfirmed
-        case journalNotRemoved
-        case blocked
+        case keyDeleteUnconfirmed(backupsDeleted: Int)
+        /// The key (and any backups) are gone, the journal isn't.
+        case journalNotRemoved(backupsDeleted: Int)
+        /// Not allowed now, or the journal can't be read. Nothing was
+        /// deleted by this call.
+        case blocked(backupsDeleted: Int)
     }
 
     /// Every account the current state names.
@@ -291,39 +299,72 @@ final class AccountModel {
         }
     }
 
-    /// "Remove account and local data": delete the key (confirmed, abort on
-    /// failure), then the journal store. The iCloud backup is a separate
-    /// question afterwards (`deleteBackups`), default keep.
-    func removeAccountAndData(context: ModelContext, store: JournalStore) -> RemoveResult {
+    /// Backups this removal already deleted, for the accounts it was
+    /// deleting. Kept in memory for this launch, so a failure after
+    /// [Try again] still counts them. Cleared when a different account's
+    /// removal starts or the removal finishes.
+    private var deletedBackups: (pubkeys: Set<String>, count: Int) = ([], 0)
+
+    /// "Delete account" (r2): delete every iCloud Keychain backup this iPhone
+    /// can see of the account's key, then the key (confirmed), then the
+    /// journal store. Each step runs only if the one before it finished.
+    /// No relay request is sent. With `withoutBackupCheck`, a backup list
+    /// that can't be read is skipped (the person chose "Delete anyway").
+    func removeAccountAndData(context: ModelContext, store: JournalStore, withoutBackupCheck: Bool = false) -> RemoveResult {
+        let pubkeys = statePubkeys
+        if deletedBackups.pubkeys != pubkeys { deletedBackups = (pubkeys, 0) }
         switch state {
         case .connected, .signedOut, .keyMissing, .mismatch: break
-        default: return .blocked
+        default: return .blocked(backupsDeleted: deletedBackups.count)
         }
         guard readableMarker(context, connectedPubkey: activeOwner) != nil, unsyncedCount(context: context) != nil
-        else { return .blocked }
+        else { return .blocked(backupsDeleted: deletedBackups.count) }
+
+        // 1. Backups: all of them are attempted, never stopping at the
+        // first failure (D2). A list that can't be read stops here unless
+        // the person chose to go on without it (D1, D4).
+        switch vault.listBackups() {
+        case .unavailable:
+            guard withoutBackupCheck else { return .backupsUnavailable }
+        case .backups(let list):
+            let mine = list.filter { pubkeys.contains($0.pubkey) }
+            var failed = 0
+            for backup in mine {
+                if vault.deleteBackup(backup) { deletedBackups.count += 1 } else { failed += 1 }
+            }
+            if failed > 0 {
+                StorageLog.error("Delete account: a key backup couldn't be deleted")
+                return .backupsNotDeleted(deleted: deletedBackups.count, total: deletedBackups.count + failed)
+            }
+        }
+        let backupsDeleted = deletedBackups.count
+
+        // 2. The key on this iPhone, confirmed by a re-read.
         if vault.readPrimary() != .notFound {
             switch vault.deletePrimary() {
             case .deleted: break
             case .deleteFailed:
-                StorageLog.error("Remove account: removing the journal key failed")
-                return .keyDeleteFailed
+                StorageLog.error("Delete account: removing the journal key failed")
+                return .keyDeleteFailed(backupsDeleted: backupsDeleted)
             case .unconfirmed:
                 // The journal isn't touched until the delete is confirmed;
                 // state is kept so [Try again] can re-run it (Prep, F8).
-                StorageLog.error("Remove account: couldn't confirm the journal key was removed")
-                return .keyDeleteUnconfirmed
+                StorageLog.error("Delete account: couldn't confirm the journal key was removed")
+                return .keyDeleteUnconfirmed(backupsDeleted: backupsDeleted)
             }
         }
-        // The account's pending share goes with it, even if the journal
-        // removal below fails (removing Store/ also removes the file).
-        for owner in statePubkeys { shareRecords.forget(owner: owner) }
+        deletedBackups = ([], 0)
+
+        // 3. The journal. The account's pending share goes with it, even if
+        // the journal removal below fails (removing Store/ also removes the file).
+        for owner in pubkeys { shareRecords.forget(owner: owner) }
         guard store.removeAllData() else {
-            StorageLog.error("Remove account: removing the journal failed")
+            StorageLog.error("Delete account: removing the journal failed")
             state = .unknown
-            return .journalNotRemoved
+            return .journalNotRemoved(backupsDeleted: backupsDeleted)
         }
         state = .guest
-        return .removed
+        return .removed(backupsDeleted: backupsDeleted)
     }
 }
 

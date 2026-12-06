@@ -142,8 +142,8 @@ struct JournalUnavailableView: View {
     /// Prep (M2 copy review): says what happened to the data.
     static let failedMessage = "Your journal couldn't be opened just now. Nothing has been deleted."
 
-    /// What a failed open says. After an unfinished "Remove account and
-    /// local data" some files may already be gone, so it uses Prep's F8
+    /// What a failed open says. After an unfinished "Delete account"
+    /// some files may already be gone, so it uses the Delete account
     /// failure copy instead and never claims nothing was deleted.
     static func failedText(removalIncomplete: Bool) -> String {
         removalIncomplete ? AccountCopy.removeKeyOnly : failedMessage

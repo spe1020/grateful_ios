@@ -45,7 +45,7 @@
 		     Today card page), read and written by this app only. Also the
 		     Reading Preferences tradition weights ("readers.weights"), which can
 		     reveal religion: device-only, never published or synced, and removed
-		     with "Remove account and local data". -->
+		     with "Delete account". -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>

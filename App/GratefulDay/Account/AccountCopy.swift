@@ -77,26 +77,53 @@ enum AccountCopy {
     static let cancel = "Cancel"
     static let signOutFailed = "Couldn't sign out just now. Nothing has changed."
 
-    // F8
-    static let remove = "Remove account and local data"
-    static let removeHeading = "Remove account and local data?"
-    static let removeBody = "This removes your journal key and every reflection from this iPhone. Reflections already saved to your account stay there."
-    static func removeUnsynced(_ n: Int) -> String {
-        "\(n) \(n == 1 ? "reflection is" : "reflections are") only on this iPhone and will be permanently deleted."
+    // Delete account (P338): Prep's r2 copy with Audit D1–D4, in
+    // OUTBOX/GRATEFUL_DAY_ACCOUNT_DELETION_5_1_1_V_AND_PRIVACY_COPY_2026_12_05.md.
+    // Change only with that doc.
+    static let remove = "Delete account"
+    static let removeHeading = "Delete your account?"
+    static let removeDeletesHeading = "This deletes:"
+    static let removeDeletesKey = "Your journal key on this iPhone, and its backups in iCloud Keychain that this iPhone can see"
+    static func removeDeletesReflections(unsaved n: Int) -> String {
+        guard n > 0 else { return "Every reflection on this iPhone" }
+        return "Every reflection on this iPhone. \(n) \(n == 1 ? "hasn't" : "haven't") been saved to your account and will be lost."
     }
-    static let removeNoBackup = "There's no backup of your journal key, so the reflections saved to your account can't be opened again."
+    static let removeDeletesPreferences = "Your Reading Preferences"
+    static let removeStaysHeading = "These stay:"
+    static let removeStays = [
+        "If iCloud Keychain is off on this iPhone, a backup of your key on your other Apple devices can remain, and it could restore this account. To remove it, turn iCloud Keychain on before you delete.",
+        "Your journal on Nostr relays, which Grateful Day doesn't run. Private reflections there are encrypted, and without your journal key no one can open them.",
+        "Public days and notes you've shared. Others may have copied them, and deleting your account doesn't remove them.",
+        "If you've saved your journal key somewhere else, or use it on the web or in another app, the account still works there, with your journal.",
+    ]
+    static let removeSaveKeyFirst = "To keep your journal, save your journal key first in Account › Advanced."
+    static let removeCantUndo = "This can't be undone."
     static func removeIncludesOther(_ n: Int) -> String {
         "This includes \(n) \(n == 1 ? "reflection" : "reflections") from another account."
     }
-    static let removeButton = "Remove"
+    /// D4: some backup items couldn't be read, so they aren't deleted.
+    static func removeBackupsSkipped(_ n: Int) -> String {
+        n == 1 ? "1 key backup couldn't be checked, so it won't be deleted and could restore this account."
+            : "\(n) key backups couldn't be checked, so they won't be deleted and could restore this account."
+    }
+    /// D1/D4: the backup list can't be read at all.
+    static let removeUncheckedHeading = "Grateful Day couldn't check for backups of your journal key."
+    static let removeUncheckedBody = "Any backup stays and could restore this account. Try again, or delete without it."
+    static let removeDeleteAnyway = "Delete anyway"
+    static let removeButton = "Delete account"
     static func removeSecond(_ n: Int) -> String {
-        n > 0 ? "Permanently delete \(n) \(n == 1 ? "reflection" : "reflections") from this iPhone?" : "Remove everything from this iPhone?"
+        n > 0 ? "Permanently delete your account and \(n) \(n == 1 ? "reflection" : "reflections")?" : "Permanently delete your account?"
     }
     static let delete = "Delete"
-    static let deleteBackupHeading = "Also delete the iCloud backup of your journal key?"
-    static let deleteBackupBody = "If you delete it, you can't restore this journal key later, and reflections saved to your account can only be opened with it."
-    static let keepBackup = "Keep backup"
-    static let deleteBackup = "Delete backup"
+
+    // Delete account failures (r2 table, D2/D3). Each is shown with [Try again].
+    static let removeBackupsNoneDeleted = "Your key's backups couldn't be deleted, so nothing has been deleted."
+    static func removeBackupsSomeDeleted(_ d: Int, of t: Int) -> String {
+        "\(d) of \(t) backups of your key were deleted. Nothing else has been deleted yet."
+    }
+    static let removeKeyFailedAfterBackups = "Your key's backups were deleted, but your journal key is still on this iPhone. Your reflections haven't been deleted."
+    static let removeKeyUnconfirmedAfterBackups = "Your key's backups were deleted. We couldn't confirm your journal key was removed from this iPhone. Your reflections haven't been deleted."
+    static let removeKeyAndBackupsOnly = "Your journal key and its backups were deleted, but the reflections on this iPhone couldn't be deleted yet."
     /// Key delete not confirmed (Prep, flows doc "Key delete not confirmed",
     /// Audit #13 L1). Makes no claim about the key. Shown with [Try again].
     static let removeUnconfirmed = "We couldn't confirm that your journal key was removed from this iPhone. Your reflections haven't been deleted."
@@ -107,8 +134,11 @@ enum AccountCopy {
         n == 1 ? "One backup couldn't be read, so it isn't listed. It hasn't been deleted."
             : "\(n) backups couldn't be read, so they aren't listed. They haven't been deleted."
     }
-    static let removeNothingDone = "Couldn't remove everything just now. Nothing has been deleted."
-    static let removeKeyOnly = "Your journal key was removed, but the reflections on this iPhone couldn't be deleted yet."
+    /// True only when no backup was deleted (r2 table).
+    static let removeNothingDone = "Couldn't delete everything just now. Nothing has been deleted."
+    /// Also the relaunch text after an unfinished removal: true whether or
+    /// not backups were deleted.
+    static let removeKeyOnly = "Your journal key was deleted, but the reflections on this iPhone couldn't be deleted yet."
 
     // Days from another account
     static let fromAnotherAccount = "From another account"
