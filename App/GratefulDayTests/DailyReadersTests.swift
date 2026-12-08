@@ -110,6 +110,50 @@ final class DailyReadersTests: XCTestCase {
         XCTAssertNil(draft.touchEnded())
     }
 
+    /// P311 (Audit's note on #63): the slider's own VoiceOver increment and
+    /// decrement move one 5-point step, clamped to 0–100, and in the real
+    /// Settings section a decrement is saved.
+    func testSteppedSliderVoiceOverStepsAndSaves() throws {
+        let alone = SteppedSlider()
+        alone.minimumValue = 0
+        alone.maximumValue = 1
+        alone.value = 0.8
+        alone.accessibilityIncrement()
+        XCTAssertEqual(alone.value, 0.85, accuracy: 0.0001)
+        alone.accessibilityDecrement()
+        alone.accessibilityDecrement()
+        XCTAssertEqual(alone.value, 0.75, accuracy: 0.0001)
+        alone.value = 1
+        alone.accessibilityIncrement()
+        XCTAssertEqual(alone.value, 1, accuracy: 0.0001, "clamped at 100")
+        alone.value = 0
+        alone.accessibilityDecrement()
+        XCTAssertEqual(alone.value, 0, accuracy: 0.0001, "clamped at 0")
+
+        let lib = try XCTUnwrap(DailyReaders.library)
+        XCTAssertEqual(lib.traditions.prefix(2), ["Christian", "Stoic"])
+        defaults.set(DailyReaders.stored(lib.defaultWeights), forKey: DailyReaders.weightsKey)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 2000))
+        window.rootViewController = UIHostingController(rootView: List { ReadingPreferencesSection() }.defaultAppStorage(defaults))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        func settle() {
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            window.layoutIfNeeded()
+        }
+        func all(_ v: UIView) -> [SteppedSlider] { (v as? SteppedSlider).map { [$0] } ?? v.subviews.flatMap(all) }
+        settle()
+        let sliders = all(window).sorted { $0.convert($0.bounds, to: window).minY < $1.convert($1.bounds, to: window).minY }
+        XCTAssertEqual(sliders.count, lib.traditions.count)
+        sliders[1].accessibilityDecrement()
+        settle()
+        let saved = DailyReaders.weights(stored: defaults.string(forKey: DailyReaders.weightsKey) ?? "")
+        XCTAssertEqual(saved["Stoic"], 75, "one step down, saved")
+        XCTAssertEqual(saved.filter { $0.key != "Stoic" }.values.sorted(), Array(repeating: 80, count: 5))
+        XCTAssertEqual(sliders[1].accessibilityValue, "75")
+    }
+
     /// P310: in the real Settings section, a VoiceOver decrement on a
     /// slider is saved at once, and a change made elsewhere shows on it.
     /// The slider is a UISlider. VoiceOver's decrement sets the value and

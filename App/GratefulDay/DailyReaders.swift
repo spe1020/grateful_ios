@@ -55,7 +55,7 @@ enum DailyReaders {
         weight == 0 ? ReadersCopy.off : String(weight)
     }
 
-    /// Removes the weights ("Remove account and local data").
+    /// Removes the weights ("Delete account").
     static func clear(_ defaults: UserDefaults) {
         defaults.removeObject(forKey: weightsKey)
     }

@@ -191,6 +191,10 @@ struct ShareSheet: View {
     let onShare: () -> Void
     let onRetry: () -> Void
     let onCancel: () -> Void
+    /// S13: set while the note's content holds a secret key. Share is then
+    /// disabled, with no way to share anyway; Remove it edits the reflection.
+    var keyFinding: SecretKeyGuard.Finding? = nil
+    var onRemoveKey: () -> Void = {}
     @AccessibilityFocusState private var titleFocused: Bool
 
     @Environment(\.shareSheetLayout) private var reportLayout
@@ -298,6 +302,10 @@ struct ShareSheet: View {
                     .accessibilityIdentifier("share.failure")
                     .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.failure, $0) }
             }
+            if let keyFinding {
+                SecretKeyWarning(finding: keyFinding, inShareSheet: true, onRemove: onRemoveKey, idPrefix: "share")
+                    .id(keyFinding)
+            }
             buttons
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { reportLayout?(.buttons, $0) }
         }
@@ -321,6 +329,7 @@ struct ShareSheet: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("share.confirm")
+                .disabled(keyFinding != nil)
                 if maybePosted != nil {
                     Button(action: onRetry) {
                         Text(ShareCopy.tryAgain).frame(maxWidth: .infinity, minHeight: 44)

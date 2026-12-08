@@ -6,13 +6,15 @@ import UIKit
 /// it reads the journal from relays in the foreground (M5b-1, read only).
 @main
 struct GratefulDayApp: App {
-    @State private var store = JournalStore()
+    /// The real storage, or an isolated set for a UI test (Debug only, P334).
+    private static let storage = LaunchStorage(arguments: ProcessInfo.processInfo.arguments)
+    @State private var store = JournalStore(location: storage.location, defaults: storage.defaults)
     @State private var reminder = ReminderModel()
-    @State private var account = AccountModel()
+    @State private var account = AccountModel(vault: storage.vault, shareRecords: storage.shareRecords)
     /// UI tests choose their relays by launch argument (Debug builds only).
     @State private var sync = SyncService(transport: UITestRelays.transport(arguments: ProcessInfo.processInfo.arguments))
     /// Share publicly (spec r2): its own relay connections, never the sync pass's.
-    @State private var share = ShareService(transport: UITestRelays.transport(arguments: ProcessInfo.processInfo.arguments))
+    @State private var share = ShareService(records: storage.shareRecords, transport: UITestRelays.transport(arguments: ProcessInfo.processInfo.arguments))
     /// Spec A sheet: shown when a pass is waiting on it. Not now hides it
     /// until the next launch; it publishes nothing and loses nothing.
     @State private var disclosureCount: Int?

@@ -126,19 +126,30 @@ struct TodayView: View {
                                 .accessibilityIdentifier("today.earlierVersion")
                         }
                         if let other = try? repo.otherAccountText(for: day.dateString) {
-                            Button(AccountCopy.alsoWroteToday) { showingOtherAccount = true }
-                                .font(GDFont.sectionLabel)
-                                .accessibilityIdentifier("today.otherAccount")
-                                .sheet(isPresented: $showingOtherAccount) {
-                                    NavigationStack { OtherAccountEntryView(dateString: day.dateString, text: other) }
-                                }
+                            // P311: a 44 pt tap target (the bare text button was 18 pt),
+                            // and foreground text like the conflict line above: the
+                            // accent tint failed the audit's contrast check.
+                            Button { showingOtherAccount = true } label: {
+                                Text(AccountCopy.alsoWroteToday)
+                                    .font(GDFont.sectionLabel)
+                                    .foregroundStyle(GDColor.foreground)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("today.otherAccount")
+                            .sheet(isPresented: $showingOtherAccount) {
+                                NavigationStack { OtherAccountEntryView(dateString: day.dateString, text: other) }
+                            }
                         }
                     }
 
                     if let editor {
                         let isPublicDay = store.container.map({ JournalRepository(context: $0.mainContext, activeOwner: account.activeOwner)
                             .showsPublicLabel(day.dateString) }) == true
-                        TodayEditorSection(model: editor, shareRow: ShareRowConfig(
+                        TodayEditorSection(model: editor, ownerPubkey: account.activeOwner, shareRow: ShareRowConfig(
                             isPublicDay: isPublicDay,
                             showsButton: showsShareButton(editor),
                             isSending: share.isSending,
@@ -226,7 +237,9 @@ struct TodayView: View {
                            failure: shareFailure,
                            onShare: { confirmShare(preview) },
                            onRetry: { retryShare(owner: preview.owner, date: preview.dateString, inSheet: true) },
-                           onCancel: closeShare)
+                           onCancel: closeShare,
+                           keyFinding: SecretKeyGuard.finding(in: preview.content, ownerPubkey: preview.owner),
+                           onRemoveKey: { removeKeyFromShare(preview) })
             }
             .sheet(isPresented: $showingReminder) {
                 NavigationStack {
@@ -320,6 +333,21 @@ struct TodayView: View {
         else { return }
         shareFailure = nil
         sharePreview = preview
+    }
+
+    /// S13: Remove it in the share sheet removes the key from the
+    /// reflection itself, saves, and rebuilds the preview from the new text.
+    private func removeKeyFromShare(_ preview: SharePreview) {
+        guard let editor, account.activeOwner == preview.owner, preview.dateString == day.dateString else { return }
+        editor.removeKeys(ownerPubkey: preview.owner)
+        guard editor.flush(),
+              let updated = SharePreview.make(owner: preview.owner, day: day, notesText: editor.text,
+                                              isPublicDay: preview.isPublicDay) else {
+            closeShare()
+            return
+        }
+        shareFailure = nil
+        sharePreview = updated
     }
 
     /// Whether `preview` may still be sent: same account, same day, the sheet
@@ -422,6 +450,8 @@ struct ShareRowConfig {
 private struct TodayEditorSection: View {
     @Environment(JournalStore.self) private var store
     @Bindable var model: TodayEditorModel
+    /// The connected account, for S13's own-key check; nil for a guest.
+    let ownerPubkey: String?
     let shareRow: ShareRowConfig
     let onDeleted: () -> Void
     @State private var confirmingDelete = false
@@ -516,6 +546,11 @@ private struct TodayEditorSection: View {
                     .strokeBorder(GDColor.border, lineWidth: 1)
             )
 
+            // S13: directly below the text field, while the text holds a key.
+            if let finding = model.keyFinding(ownerPubkey: ownerPubkey) {
+                SecretKeyWarning(finding: finding, onRemove: { model.removeKeys(ownerPubkey: ownerPubkey) })
+                    .id(finding)
+            }
             if let error = model.saveError {
                 Text(error)
                     .font(GDFont.sectionLabel)

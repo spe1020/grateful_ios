@@ -223,6 +223,32 @@ final class ShareServiceTests: XCTestCase {
         XCTAssertNil(s.pending(owner: owner, date: "2026-12-05"))
     }
 
+    /// S13 criterion 5 (Audit S3): the sign in ShareService refuses a note
+    /// whose content holds a secret key, any account's nsec or this
+    /// account's own hex, even if the sheet were bypassed. Nothing is kept
+    /// or sent. After Remove it, the same day shares, and the note holds no key.
+    func testANoteHoldingASecretKeyIsNeverSigned() async throws {
+        let day = try XCTUnwrap(TodayEditorModel.parse("2026-12-05", timeZone: zone))
+        let foreign = try NostrKeys.nsec(try NostrKeys.generatePrivateKey())
+        for notes in ["Coffee. \(foreign)", "Coffee.\n\n\(NostrKeys.hex(secret))", "nostr:\(try NostrKeys.nsec(secret))"] {
+            let p = try XCTUnwrap(GratefulDay.SharePreview.make(owner: owner, day: day, notesText: notes, isPublicDay: false))
+            XCTAssertNotNil(SecretKeyGuard.finding(in: p.content, ownerPubkey: owner), "the sheet shows the warning")
+            let s = service()
+            let outcome = await s.share(p, secret: secret, isCurrent: { true })
+            XCTAssertEqual(outcome, .notPosted)
+            XCTAssertTrue(sentEvents([w1, w2, w3]).isEmpty)
+            XCTAssertNil(s.pending(owner: owner, date: "2026-12-05"), "nothing signed or kept")
+        }
+        let cleaned = SecretKeyGuard.removingKeys(from: "Coffee. \(foreign)", ownerPubkey: owner)
+        let p = try XCTUnwrap(GratefulDay.SharePreview.make(owner: owner, day: day, notesText: cleaned, isPublicDay: false))
+        XCTAssertNil(SecretKeyGuard.finding(in: p.content, ownerPubkey: owner))
+        let outcome = await service().share(p, secret: secret, isCurrent: { true })
+        XCTAssertEqual(outcome, .shared(relayCount: 3))
+        let event = try XCTUnwrap(sentEvents([w1]).first)
+        XCTAssertFalse(event.content.lowercased().contains("nsec1"))
+        XCTAssertFalse(event.content.contains(String(foreign.dropFirst(5).prefix(12))))
+    }
+
     /// The key that signs must be the account shown.
     func testAnotherAccountsKeyIsRefused() async throws {
         let s = service()
@@ -431,7 +457,7 @@ final class ShareRecordStoreTests: XCTestCase {
         XCTAssertNil(left.shared(owner: mine, date: "2026-12-04"))
         XCTAssertNotNil(left.newestPending(owner: KeyVault.pubkeyHex(for: other)!))
 
-        XCTAssertEqual(account.removeAccountAndData(context: store.container!.mainContext, store: store), .removed)
+        XCTAssertEqual(account.removeAccountAndData(context: store.container!.mainContext, store: store), .removed(backupsDeleted: 0))
         XCTAssertFalse(FileManager.default.fileExists(atPath: records.fileURL.path))
     }
 }

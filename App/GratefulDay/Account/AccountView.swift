@@ -441,35 +441,62 @@ struct SignOutView: View {
     }
 }
 
-// MARK: - F8 Remove account and local data
+// MARK: - Delete account (P338, r2 with Audit D1–D4)
 
 struct RemoveDataView: View {
     @Environment(AccountModel.self) private var account
     @Environment(JournalStore.self) private var store
     let onDone: (FlowResult) -> Void
     @State private var confirmingSecond = false
-    @State private var askingBackup = false
-    @State private var removedPubkey: String?
+    /// The person chose "Delete anyway" while backups couldn't be checked.
+    @State private var withoutBackupCheck = false
+    /// Bumped by [Try again] to re-read the backup list.
+    @State private var recheck = 0
 
     var body: some View {
         let context = store.container?.mainContext
         let repo = context.map { JournalRepository(context: $0, activeOwner: account.activeOwner) }
-        // Every reflection on this iPhone is removed and nothing syncs before
-        // M5b, so all of them count; unreadable counts block the action.
+        // Every reflection on this iPhone is deleted, any owner; unreadable
+        // counts block the action.
         let all = repo.flatMap { try? $0.allReflectionCount() }
+        let unsaved = repo.flatMap { try? $0.unsavedReflectionCount() } ?? 0
         let other = repo.flatMap { try? $0.otherAccountReflectionCount() } ?? 0
-        let pubkey = markerPubkey
-        let hasBackup = pubkey.map { account.hasBackup(for: $0) == true } ?? false
+        let _ = recheck
+        let backups = account.backups
+        let skipped = account.skippedBackups
         ScrollView {
             VStack(alignment: .leading, spacing: GDSpacing.medium) {
                 Text(AccountCopy.removeHeading).font(.title2.weight(.semibold))
-                Text(AccountCopy.removeBody)
-                if let all, all > 0 { Text(AccountCopy.removeUnsynced(all)) }
+                Text(AccountCopy.removeDeletesHeading)
+                bullets([AccountCopy.removeDeletesKey,
+                         AccountCopy.removeDeletesReflections(unsaved: unsaved),
+                         AccountCopy.removeDeletesPreferences])
                 if other > 0 { Text(AccountCopy.removeIncludesOther(other)) }
-                if !hasBackup { Text(AccountCopy.removeNoBackup) }
-                Button(AccountCopy.removeButton, role: .destructive) { confirmingSecond = true }
+                Text(AccountCopy.removeStaysHeading)
+                bullets(AccountCopy.removeStays)
+                Text(AccountCopy.removeSaveKeyFirst)
+                Text(AccountCopy.removeCantUndo)
+                if backups == .unavailable && !withoutBackupCheck {
+                    // D1/D4: never trapped. Try again, or go on without it.
+                    Text(AccountCopy.removeUncheckedHeading).font(.body.weight(.semibold))
+                        .accessibilityIdentifier("remove.unchecked")
+                    Text(AccountCopy.removeUncheckedBody)
+                    Button(AccountCopy.tryAgain) { recheck += 1 }
+                        .accessibilityIdentifier("remove.recheck")
+                    Button(AccountCopy.removeDeleteAnyway, role: .destructive) {
+                        withoutBackupCheck = true
+                        confirmingSecond = true
+                    }
                     .disabled(all == nil)
-                    .accessibilityIdentifier("remove.step1")
+                    .accessibilityIdentifier("remove.anyway")
+                } else {
+                    if backups != .unavailable && skipped > 0 {
+                        Text(AccountCopy.removeBackupsSkipped(skipped)).accessibilityIdentifier("remove.skipped")
+                    }
+                    Button(AccountCopy.removeButton, role: .destructive) { confirmingSecond = true }
+                        .disabled(all == nil)
+                        .accessibilityIdentifier("remove.step1")
+                }
                 Button(AccountCopy.cancel) { onDone(.closed) }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -478,46 +505,56 @@ struct RemoveDataView: View {
         .confirmationDialog(all.map(AccountCopy.removeSecond) ?? AccountCopy.removeNothingDone, isPresented: $confirmingSecond, titleVisibility: .visible) {
             // Never "0 reflections" when the count can't be read (Audit M5a L2).
             if all != nil {
-                Button(AccountCopy.delete, role: .destructive) { remove(hasBackup: hasBackup, pubkey: pubkey) }
+                Button(AccountCopy.delete, role: .destructive) { remove() }
                     .accessibilityIdentifier("remove.step2")
             }
             Button(AccountCopy.cancel, role: .cancel) {}
         }
-        .confirmationDialog(AccountCopy.deleteBackupHeading, isPresented: $askingBackup, titleVisibility: .visible) {
-            Button(AccountCopy.keepBackup, role: .cancel) { onDone(.closed) }
-            Button(AccountCopy.deleteBackup, role: .destructive) {
-                if let removedPubkey { _ = account.deleteBackups(for: removedPubkey) }
-                onDone(.closed)
+    }
+
+    private func bullets(_ lines: [String]) -> some View {
+        VStack(alignment: .leading, spacing: GDSpacing.small) {
+            ForEach(lines, id: \.self) { line in
+                HStack(alignment: .firstTextBaseline, spacing: GDSpacing.small) {
+                    Text("•").accessibilityHidden(true)
+                    Text(line).fixedSize(horizontal: false, vertical: true)
+                }
             }
-        } message: {
-            Text(AccountCopy.deleteBackupBody)
         }
     }
 
-    private var markerPubkey: String? {
-        switch account.state {
-        case .connected(let p), .signedOut(let p), .keyMissing(let p): return p
-        case .mismatch(_, let marker): return marker
-        default: return nil
+    private func remove() {
+        guard let context = store.container?.mainContext else {
+            onDone(.retryable(AccountCopy.removeNothingDone, .remove)); return
         }
+        let result = account.removeAccountAndData(context: context, store: store, withoutBackupCheck: withoutBackupCheck)
+        if result == .backupsUnavailable {
+            // The list became unreadable since the screen was drawn: show
+            // the couldn't-check choice instead of deleting.
+            withoutBackupCheck = false
+            recheck += 1
+            return
+        }
+        onDone(Self.outcome(result))
     }
 
-    private func remove(hasBackup: Bool, pubkey: String?) {
-        guard let context = store.container?.mainContext else { onDone(.message(AccountCopy.removeNothingDone)); return }
-        switch account.removeAccountAndData(context: context, store: store) {
-        case .removed:
-            if hasBackup, let pubkey {
-                removedPubkey = pubkey
-                askingBackup = true
-            } else {
-                onDone(.closed)
-            }
-        case .keyDeleteFailed, .blocked:
-            onDone(.message(AccountCopy.removeNothingDone))
-        case .keyDeleteUnconfirmed:
-            onDone(.retryable(AccountCopy.removeUnconfirmed, .remove))
-        case .journalNotRemoved:
-            onDone(.message(AccountCopy.removeKeyOnly))
+    /// What each result says (r2 failure table). Every failure offers
+    /// [Try again] (the journal one offers it on the journal screen), and
+    /// none says nothing was deleted once a backup is gone (D3).
+    static func outcome(_ result: AccountModel.RemoveResult) -> FlowResult {
+        switch result {
+        case .removed, .backupsUnavailable:
+            return .closed
+        case .blocked(let b):
+            return .retryable(b == 0 ? AccountCopy.removeNothingDone : AccountCopy.removeBackupsSomeDeleted(b, of: b), .remove)
+        case .backupsNotDeleted(let d, let t):
+            return .retryable(d == 0 ? AccountCopy.removeBackupsNoneDeleted : AccountCopy.removeBackupsSomeDeleted(d, of: t), .remove)
+        case .keyDeleteFailed(let b):
+            return .retryable(b == 0 ? AccountCopy.removeNothingDone : AccountCopy.removeKeyFailedAfterBackups, .remove)
+        case .keyDeleteUnconfirmed(let b):
+            return .retryable(b == 0 ? AccountCopy.removeUnconfirmed : AccountCopy.removeKeyUnconfirmedAfterBackups, .remove)
+        case .journalNotRemoved(let b):
+            return .message(b == 0 ? AccountCopy.removeKeyOnly : AccountCopy.removeKeyAndBackupsOnly)
         }
     }
 }
