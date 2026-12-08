@@ -251,6 +251,62 @@ final class AppShellUITests: XCTestCase {
         try auditToday(app)
     }
 
+    /// P338 Delete account, end to end: connect a key with an iCloud
+    /// Keychain backup, write a reflection, delete the account, and check
+    /// nothing is left to restore. Runs only under `-uiTestFreshStore`
+    /// (a new journal folder and an in-memory Keychain, so no real key,
+    /// backup or journal is ever read or deleted), and only on a simulator.
+    @MainActor
+    func testDeleteAccountDeletesTheKeyBackupAndJournal() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Simulator only: it deletes an account (P338).")
+        #endif
+        Self.waitOutMidnight()
+        let app = Self.app()
+        app.launchArguments.append("-uiTestFreshStore")
+        app.launch()
+        let editor = app.textViews["today.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        openAccount(app)
+        XCTAssertTrue(app.buttons["account.create"].waitForExistence(timeout: 5), "fresh store: a guest")
+        app.buttons["account.create"].tap()
+        app.buttons["Make a new key"].tap()
+        XCTAssertTrue(app.buttons["backup.yes"].waitForExistence(timeout: 5))
+        app.buttons["backup.yes"].tap()
+        if app.buttons["disclosure.notNow"].waitForExistence(timeout: 5) { app.buttons["disclosure.notNow"].tap() }
+        XCTAssertTrue(app.buttons["account.signOut"].waitForExistence(timeout: 5), "connected")
+
+        app.openTab("Today")
+        editor.tap()
+        editor.typeText("Delete account test")
+        Self.dismissKeyboard(app)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(app.buttons["today.delete"].exists, "saved")
+
+        openAccount(app)
+        let row = app.buttons["account.remove"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertEqual(row.label, "Delete account")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["Delete your account?"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["remove.unchecked"].exists)
+        XCTAssertFalse(app.staticTexts["remove.skipped"].exists)
+        let step1 = app.buttons["remove.step1"]
+        if !step1.isHittable { app.swipeUp() }
+        step1.tap()
+        let step2 = app.buttons["remove.step2"].firstMatch
+        XCTAssertTrue(step2.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Permanently delete your account and 1 reflection?"].exists)
+        step2.tap()
+
+        // No Keep/Delete backup question any more: straight back to a guest.
+        XCTAssertTrue(app.buttons["account.usedBefore"].waitForExistence(timeout: 5), "a guest again")
+        XCTAssertFalse(app.buttons["Keep backup"].exists)
+        app.buttons["account.usedBefore"].tap()
+        XCTAssertTrue(app.staticTexts["restore.noneYet"].waitForExistence(timeout: 5), "no backup left to restore")
+        XCTAssertFalse(app.buttons["restore.backup"].exists)
+    }
+
     /// The Settings tab keeps its pushed Account screen across tab switches.
     private func openAccount(_ app: XCUIApplication) {
         app.openTab("Settings")

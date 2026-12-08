@@ -202,8 +202,15 @@ struct JournalRepository {
         try otherAccountReflections().count
     }
 
-    /// Every reflection on this iPhone, any owner (for "Remove account and
-    /// local data", which removes them all).
+    /// Reflections on this iPhone, any owner or none, that aren't known to
+    /// match a saved version on an account (anything not `.synced`). Delete
+    /// account says these will be lost (P338).
+    func unsavedReflectionCount() throws -> Int {
+        try reflections(from: nil, through: nil).filter { $0.syncState != .synced }.count
+    }
+
+    /// Every reflection on this iPhone, any owner (for Delete account, which
+    /// deletes them all).
     func allReflectionCount() throws -> Int {
         try reflections(from: nil, through: nil).count
     }

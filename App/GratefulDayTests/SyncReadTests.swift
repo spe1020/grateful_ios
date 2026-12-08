@@ -230,11 +230,11 @@ final class StoreLifecycleTests: XCTestCase {
         try JournalRepository(context: ctx, activeOwner: pubkey).save(text: "kept", for: day)
 
         keychain.forcedRead = .locked
-        XCTAssertEqual(account.removeAccountAndData(context: ctx, store: store), .keyDeleteUnconfirmed)
+        XCTAssertEqual(account.removeAccountAndData(context: ctx, store: store), .keyDeleteUnconfirmed(backupsDeleted: 0))
         XCTAssertEqual(account.state, .connected(pubkey: pubkey), "not moved to a state that blocks the retry")
         XCTAssertEqual(try JournalRepository(context: store.container!.mainContext, activeOwner: pubkey).entry(for: day.dateString)?.notesText, "kept")
 
         keychain.forcedRead = nil
-        XCTAssertEqual(account.removeAccountAndData(context: store.container!.mainContext, store: store), .removed, "the retry confirms and only then clears")
+        XCTAssertEqual(account.removeAccountAndData(context: store.container!.mainContext, store: store), .removed(backupsDeleted: 0), "the retry confirms and only then clears")
     }
 }

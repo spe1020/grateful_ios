@@ -14,11 +14,18 @@ final class FakeKeychain: KeychainStoring {
     var addStatus: OSStatus?
     var corruptReadBack = false
     var accountsFail = false
+    /// Per-item failures (P338): deletes of these accounts fail with this
+    /// status, and reads of these accounts return this result.
+    var failDelete: [String: OSStatus] = [:]
+    var forcedReadFor: [String: KeychainRead] = [:]
+    /// Every delete call, in order, as "service|account".
+    var deleteLog: [String] = []
 
     private func k(_ s: String, _ a: String, _ sync: Bool) -> String { "\(s)|\(a)|\(sync)" }
 
     func read(service: String, account: String, synchronizable: Bool) -> KeychainRead {
         if let forcedRead { return forcedRead }
+        if let forced = forcedReadFor[account] { return forced }
         guard let item = items[k(service, account, synchronizable)] else { return .notFound }
         if corruptReadBack { return .found(Data(repeating: 7, count: 32)) }
         return .found(item.data)
@@ -33,7 +40,9 @@ final class FakeKeychain: KeychainStoring {
     }
 
     func delete(service: String, account: String, synchronizable: Bool) -> OSStatus {
+        deleteLog.append("\(service)|\(account)")
         if let deleteStatus { return deleteStatus }
+        if let failed = failDelete[account] { return failed }
         return items.removeValue(forKey: k(service, account, synchronizable)) == nil ? errSecItemNotFound : errSecSuccess
     }
 
@@ -376,29 +385,202 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(try repo.takeMilestone(), 1, "the 1st, not the 7th")
     }
 
-    // MARK: Remove account and local data (F8)
+    // MARK: Delete account (P338, r2 with Audit D1–D4)
 
-    func testRemoveDeletesKeyThenJournalAndKeepsBackupUnlessAsked() throws {
+    private func backupList() -> [KeyVault.Backup] {
+        guard case .backups(let list) = account.backups else { XCTFail("backups unreadable"); return [] }
+        return list
+    }
+
+    /// Acceptance 1: no key item or backup for that key remains, the journal
+    /// is gone, and nothing is left to restore. Backups go first, then the
+    /// key, then the journal.
+    func testDeleteAccountDeletesBackupsThenKeyThenJournal() throws {
         let pub = try account.createKey(context: context)
         try account.backUpKey()
         try insert("mine", on: "2026-11-20", owner: pub)
-        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .removed)
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .removed(backupsDeleted: 1))
         XCTAssertNil(primary)
         XCTAssertEqual(account.state, .guest)
-        XCTAssertEqual(try store.container!.mainContext.fetchCount(FetchDescriptor<JournalEntry>()), 0, "every reflection removed")
-        guard case .backups(let list) = account.backups else { return XCTFail() }
-        XCTAssertEqual(list.count, 1, "the backup is a separate question, default keep")
-        XCTAssertTrue(account.deleteBackups(for: pub))
+        XCTAssertEqual(try store.container!.mainContext.fetchCount(FetchDescriptor<JournalEntry>()), 0, "every reflection deleted")
+        XCTAssertEqual(account.backups, .backups([]), "nothing for I've used Grateful Day before to restore")
+        XCTAssertEqual(keychain.deleteLog.map { $0.hasPrefix(KeyVault.backupService) }, [true, false], "backup first, then the key")
+    }
+
+    /// D2: every backup of the key is deleted, and another account's backup
+    /// is left alone.
+    func testDeleteAccountDeletesEveryBackupOfTheKeyOnly() throws {
+        let otherSecret = try newSecret()
+        let otherBackup = try KeyVault(keychain: keychain).saveBackup(otherSecret)
+        let pub = try account.createKey(context: context)
+        try account.backUpKey(); try account.backUpKey(); try account.backUpKey()
+        XCTAssertEqual(backupList().filter { $0.pubkey == pub }.count, 3)
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .removed(backupsDeleted: 3))
+        XCTAssertEqual(backupList(), [otherBackup], "only the other account's backup remains")
+    }
+
+    /// A signed-out account has no key here, but its backups are still the
+    /// account's and are deleted.
+    func testDeleteAccountWhenSignedOutDeletesTheAccountsBackups() throws {
+        let pub = try account.createKey(context: context)
+        try account.backUpKey()
+        XCTAssertEqual(account.signOut(context: context), .signedOut)
+        XCTAssertEqual(account.state, .signedOut(pubkey: pub))
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .removed(backupsDeleted: 1))
         XCTAssertEqual(account.backups, .backups([]))
     }
 
-    func testRemoveAbortsBeforeTheJournalWhenKeyDeleteFails() throws {
+    /// Acceptance 2 and D2/D3: with one backup failing, all are attempted,
+    /// the counts are right, nothing else is deleted, and the retry's
+    /// messages still count the backups deleted the first time.
+    func testOneFailingBackupStopsBeforeTheKeyAndCountsCarryAcrossRetries() throws {
+        let pub = try account.createKey(context: context)
+        try account.backUpKey(); try account.backUpKey(); try account.backUpKey()
+        try insert("mine", on: "2026-11-20", owner: pub)
+        let stuck = backupList()[1].account
+        keychain.failDelete[stuck] = errSecInteractionNotAllowed
+
+        let first = account.removeAccountAndData(context: context, store: store)
+        XCTAssertEqual(first, .backupsNotDeleted(deleted: 2, total: 3))
+        XCTAssertEqual(keychain.deleteLog.filter { $0.hasPrefix(KeyVault.backupService) }.count, 3, "all attempted")
+        XCTAssertNotNil(primary, "the key isn't touched")
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<JournalEntry>()), 1, "the journal isn't touched")
+        XCTAssertEqual(account.state, .connected(pubkey: pub))
+
+        // Retry: the stuck one still fails. 2 of 3, not 0 of 1.
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .backupsNotDeleted(deleted: 2, total: 3))
+
+        // Retry: it goes now, but the key delete fails. The message must
+        // say backups were deleted, never "nothing has been deleted".
+        keychain.failDelete = [KeyVault.primaryAccount: errSecInternalError]
+        let third = account.removeAccountAndData(context: context, store: store)
+        XCTAssertEqual(third, .keyDeleteFailed(backupsDeleted: 3))
+        XCTAssertEqual(account.backups, .backups([]))
+
+        // A retry with no backups left still counts the earlier ones.
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .keyDeleteFailed(backupsDeleted: 3))
+
+        keychain.failDelete = [:]
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .removed(backupsDeleted: 3))
+        XCTAssertNil(primary)
+        XCTAssertEqual(try store.container!.mainContext.fetchCount(FetchDescriptor<JournalEntry>()), 0)
+    }
+
+    func testEveryBackupFailingDeletesNothing() throws {
+        let pub = try account.createKey(context: context)
+        try account.backUpKey(); try account.backUpKey()
+        try insert("mine", on: "2026-11-20", owner: pub)
+        for b in backupList() { keychain.failDelete[b.account] = errSecInteractionNotAllowed }
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .backupsNotDeleted(deleted: 0, total: 2))
+        XCTAssertNotNil(primary)
+        XCTAssertEqual(backupList().count, 2)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<JournalEntry>()), 1)
+    }
+
+    func testKeyDeleteFailureWithNoBackupsDeletesNothing() throws {
         let pub = try account.createKey(context: context)
         try insert("mine", on: "2026-11-20", owner: pub)
-        keychain.deleteStatus = errSecInternalError
-        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .keyDeleteFailed)
+        keychain.failDelete[KeyVault.primaryAccount] = errSecInternalError
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .keyDeleteFailed(backupsDeleted: 0))
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<JournalEntry>()), 1, "nothing deleted")
         XCTAssertEqual(account.state, .connected(pubkey: pub))
+    }
+
+    func testKeyDeleteUnconfirmedAfterBackupsKeepsTheJournal() throws {
+        let pub = try account.createKey(context: context)
+        try account.backUpKey()
+        try insert("mine", on: "2026-11-20", owner: pub)
+        // The key's re-read after its delete can't be confirmed; backup
+        // reads are unaffected.
+        keychain.forcedReadFor[KeyVault.primaryAccount] = .locked
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .keyDeleteUnconfirmed(backupsDeleted: 1))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<JournalEntry>()), 1)
+        XCTAssertEqual(account.state, .connected(pubkey: pub), "kept, so Try again re-runs it")
+    }
+
+    /// Acceptance 4 (D1/D4): an unreadable backup list stops before anything
+    /// is deleted, and Delete anyway completes the rest.
+    func testUnavailableBackupListNeedsDeleteAnyway() throws {
+        let pub = try account.createKey(context: context)
+        try insert("mine", on: "2026-11-20", owner: pub)
+        keychain.accountsFail = true
+        XCTAssertEqual(account.backups, .unavailable)
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .backupsUnavailable)
+        XCTAssertNotNil(primary, "nothing deleted")
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<JournalEntry>()), 1)
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store, withoutBackupCheck: true), .removed(backupsDeleted: 0))
+        XCTAssertNil(primary)
+        XCTAssertEqual(try store.container!.mainContext.fetchCount(FetchDescriptor<JournalEntry>()), 0)
+    }
+
+    /// D4: a backup that can't be read is skipped and counted; the readable
+    /// ones are deleted, and the skipped one is left (the screen says so).
+    func testSkippedBackupIsCountedAndLeft() throws {
+        let pub = try account.createKey(context: context)
+        try account.backUpKey(); try account.backUpKey()
+        let unreadable = backupList()[0].account
+        keychain.forcedReadFor[unreadable] = .failed(errSecDecode)
+        XCTAssertEqual(backupList().count, 1)
+        XCTAssertEqual(account.skippedBackups, 1)
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .removed(backupsDeleted: 1))
+        XCTAssertNotNil(keychain.item(service: KeyVault.backupService, account: unreadable, sync: true), "skipped, not deleted")
+        _ = pub
+    }
+
+    /// Acceptance 3: each result shows its row of the r2 failure table, and
+    /// no message says nothing was deleted after a deletion.
+    func testEachResultShowsItsMessage() {
+        func text(_ r: AccountModel.RemoveResult) -> String? {
+            switch RemoveDataView.outcome(r) {
+            case .retryable(let t, let flow): XCTAssertEqual(flow, .remove, "Try again reopens Delete account"); return t
+            case .message(let t): return t
+            case .closed, .connected: return nil
+            }
+        }
+        let table: [(AccountModel.RemoveResult, String?)] = [
+            (.removed(backupsDeleted: 2), nil),
+            (.backupsNotDeleted(deleted: 0, total: 2), "Your key's backups couldn't be deleted, so nothing has been deleted."),
+            (.backupsNotDeleted(deleted: 1, total: 3), "1 of 3 backups of your key were deleted. Nothing else has been deleted yet."),
+            (.keyDeleteFailed(backupsDeleted: 2), "Your key's backups were deleted, but your journal key is still on this iPhone. Your reflections haven't been deleted."),
+            (.keyDeleteUnconfirmed(backupsDeleted: 2), "Your key's backups were deleted. We couldn't confirm your journal key was removed from this iPhone. Your reflections haven't been deleted."),
+            (.keyDeleteFailed(backupsDeleted: 0), "Couldn't delete everything just now. Nothing has been deleted."),
+            (.keyDeleteUnconfirmed(backupsDeleted: 0), AccountCopy.removeUnconfirmed),
+            (.journalNotRemoved(backupsDeleted: 1), "Your journal key and its backups were deleted, but the reflections on this iPhone couldn't be deleted yet."),
+            (.journalNotRemoved(backupsDeleted: 0), "Your journal key was deleted, but the reflections on this iPhone couldn't be deleted yet."),
+            (.blocked(backupsDeleted: 0), "Couldn't delete everything just now. Nothing has been deleted."),
+        ]
+        for (result, expected) in table { XCTAssertEqual(text(result), expected, "\(result)") }
+        let afterDeletion: [AccountModel.RemoveResult] = [
+            .backupsNotDeleted(deleted: 1, total: 2), .keyDeleteFailed(backupsDeleted: 1),
+            .keyDeleteUnconfirmed(backupsDeleted: 1), .journalNotRemoved(backupsDeleted: 1),
+            .journalNotRemoved(backupsDeleted: 0), .blocked(backupsDeleted: 1),
+        ]
+        for r in afterDeletion {
+            XCTAssertFalse(text(r)?.lowercased().contains("nothing has been deleted") ?? true, "\(r)")
+        }
+    }
+
+    func testCopyCountsAndPlurals() {
+        XCTAssertEqual(AccountCopy.removeDeletesReflections(unsaved: 0), "Every reflection on this iPhone")
+        XCTAssertEqual(AccountCopy.removeDeletesReflections(unsaved: 1), "Every reflection on this iPhone. 1 hasn't been saved to your account and will be lost.")
+        XCTAssertEqual(AccountCopy.removeDeletesReflections(unsaved: 4), "Every reflection on this iPhone. 4 haven't been saved to your account and will be lost.")
+        XCTAssertEqual(AccountCopy.removeSecond(0), "Permanently delete your account?")
+        XCTAssertEqual(AccountCopy.removeSecond(1), "Permanently delete your account and 1 reflection?")
+        XCTAssertEqual(AccountCopy.removeSecond(5), "Permanently delete your account and 5 reflections?")
+        XCTAssertEqual(AccountCopy.removeBackupsSkipped(1), "1 key backup couldn't be checked, so it won't be deleted and could restore this account.")
+        XCTAssertEqual(AccountCopy.removeBackupsSkipped(2), "2 key backups couldn't be checked, so they won't be deleted and could restore this account.")
+        XCTAssertEqual(AccountCopy.remove, "Delete account")
+    }
+
+    func testUnsavedCountIncludesEveryUnsyncedRow() throws {
+        let pub = try account.createKey(context: context)
+        try insert("mine", on: "2026-11-20", owner: pub)
+        try insert("guest", on: "2026-11-21", owner: nil)
+        try insert("other", on: "2026-11-22", owner: "aa")
+        let repo = JournalRepository(context: context, activeOwner: pub)
+        XCTAssertEqual(try repo.unsavedReflectionCount(), 3)
+        try context.fetch(FetchDescriptor<JournalEntry>()).first { $0.notesText == "mine" }!.syncStateRaw = SyncState.synced.rawValue
+        XCTAssertEqual(try repo.unsavedReflectionCount(), 2)
     }
 }
 
