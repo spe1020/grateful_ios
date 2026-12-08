@@ -9,6 +9,8 @@ public enum NIP44 {
         case unknownVersion
         case invalidMAC
         case invalidPadding
+        /// The system couldn't supply a random nonce. Nothing was encrypted (P357).
+        case randomGenerationFailed
     }
 
     /// Conversation key for (my private key, their x-only public key). For a
@@ -21,7 +23,22 @@ public enum NIP44 {
 
     /// Encrypt. `nonce` is for test vectors only; production code passes nil (random nonce).
     public static func encrypt(_ plaintext: String, conversationKey: Data, nonce: Data? = nil) throws -> String {
-        do { return try Nip44.encrypt(plaintext: plaintext, conversationKey: conversationKey, nonce: nonce) }
+        try encrypt(plaintext, conversationKey: conversationKey, nonce: nonce, randomSource: SecureRandom.system)
+    }
+
+    /// The random 32-byte nonce is drawn here, with its status checked, and
+    /// passed into the copied `Nip44.encrypt`, so that code's own unchecked
+    /// draw never runs (P357). If the draw fails, nothing is encrypted.
+    static func encrypt(_ plaintext: String, conversationKey: Data, nonce: Data?,
+                        randomSource: SecureRandom.Source) throws -> String {
+        let nonce32: Data
+        if let nonce {
+            nonce32 = nonce
+        } else {
+            do { nonce32 = try SecureRandom.bytes(32, using: randomSource) }
+            catch { throw Failure.randomGenerationFailed }
+        }
+        do { return try Nip44.encrypt(plaintext: plaintext, conversationKey: conversationKey, nonce: nonce32) }
         catch { throw map(error) }
     }
 
