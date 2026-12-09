@@ -62,6 +62,8 @@ final class AccountTests: XCTestCase {
     private var store: JournalStore!
     private var keychain: FakeKeychain!
     private var account: AccountModel!
+    private var defaults: UserDefaults!
+    private var suiteName: String!
     private let zone = TimeZone(identifier: "America/Chicago")!
 
     override func setUp() async throws {
@@ -69,11 +71,22 @@ final class AccountTests: XCTestCase {
         store = JournalStore(location: StoreLocation(directory: root.appendingPathComponent("Store", isDirectory: true)))
         store.openIfPossible(protectedDataAvailable: true)
         keychain = FakeKeychain()
-        account = AccountModel(vault: KeyVault(keychain: keychain))
+        suiteName = "AccountTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)!
+        account = AccountModel(vault: KeyVault(keychain: keychain), defaults: defaults)
         account.refresh(context: context)
     }
 
-    override func tearDown() async throws { try? FileManager.default.removeItem(at: root) }
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: root)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    /// A new launch: a new model over the same Keychain and defaults.
+    private func relaunch() {
+        account = AccountModel(vault: KeyVault(keychain: keychain), defaults: defaults)
+        account.refresh(context: context)
+    }
 
     private var context: ModelContext { store.container!.mainContext }
     private func day(_ s: String) -> JournalDay { TodayEditorModel.parse(s, timeZone: zone)! }
@@ -464,6 +477,57 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .removed(backupsDeleted: 3))
         XCTAssertNil(primary)
         XCTAssertEqual(try store.container!.mainContext.fetchCount(FetchDescriptor<JournalEntry>()), 0)
+    }
+
+    /// Audit #69 finding 1 (r2 item 5): backups deleted, key delete failed,
+    /// relaunch, retry with no backups left. The count survives the
+    /// relaunch, so the message never says nothing was deleted.
+    func testBackupCountSurvivesARelaunch() throws {
+        let pub = try account.createKey(context: context)
+        try account.backUpKey(); try account.backUpKey()
+        try insert("mine", on: "2026-11-20", owner: pub)
+        keychain.failDelete[KeyVault.primaryAccount] = errSecInternalError
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .keyDeleteFailed(backupsDeleted: 2))
+
+        relaunch()
+        XCTAssertEqual(account.state, .connected(pubkey: pub))
+        XCTAssertEqual(account.backups, .backups([]), "nothing left to delete")
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .keyDeleteFailed(backupsDeleted: 2),
+                       "not 0, so not \"Nothing has been deleted\"")
+
+        keychain.failDelete = [:]
+        relaunch()
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .removed(backupsDeleted: 2))
+        XCTAssertNil(defaults.object(forKey: AccountModel.deletedBackupsCountKey), "cleared once the key is deleted")
+        XCTAssertNil(defaults.object(forKey: AccountModel.deletedBackupsPubkeysKey))
+    }
+
+    /// A state that names no account (locked) keeps the saved count for its
+    /// .blocked message; a different account's removal starts from zero.
+    func testSavedCountIsKeptWhileLockedAndResetForAnotherAccount() throws {
+        let pub = try account.createKey(context: context)
+        try account.backUpKey()
+        keychain.failDelete[KeyVault.primaryAccount] = errSecInternalError
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .keyDeleteFailed(backupsDeleted: 1))
+
+        keychain.forcedRead = .locked
+        relaunch()
+        XCTAssertEqual(account.state, .locked)
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .blocked(backupsDeleted: 1))
+        keychain.forcedRead = nil
+
+        // The account changes: its key is replaced by another one.
+        keychain.failDelete = [:]
+        XCTAssertEqual(KeyVault(keychain: keychain).deletePrimary(), .deleted)
+        let other = try newSecret()
+        _ = try KeyVault(keychain: keychain).savePrimaryVerified(other)
+        relaunch()
+        guard case .mismatch(let keyPub, let markerPub) = account.state else { return XCTFail("\(account.state)") }
+        XCTAssertEqual(markerPub, pub)
+        XCTAssertNotEqual(keyPub, pub)
+        XCTAssertEqual(account.removeAccountAndData(context: context, store: store), .removed(backupsDeleted: 0),
+                       "a different set of accounts starts from zero")
+        XCTAssertNil(defaults.object(forKey: AccountModel.deletedBackupsCountKey))
     }
 
     func testEveryBackupFailingDeletesNothing() throws {

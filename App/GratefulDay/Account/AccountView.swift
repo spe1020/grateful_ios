@@ -467,12 +467,15 @@ struct RemoveDataView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: GDSpacing.medium) {
                 Text(AccountCopy.removeHeading).font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Text(AccountCopy.removeDeletesHeading)
+                    .accessibilityAddTraits(.isHeader)
                 bullets([AccountCopy.removeDeletesKey,
                          AccountCopy.removeDeletesReflections(unsaved: unsaved),
                          AccountCopy.removeDeletesPreferences])
                 if other > 0 { Text(AccountCopy.removeIncludesOther(other)) }
                 Text(AccountCopy.removeStaysHeading)
+                    .accessibilityAddTraits(.isHeader)
                 bullets(AccountCopy.removeStays)
                 Text(AccountCopy.removeSaveKeyFirst)
                 Text(AccountCopy.removeCantUndo)
