@@ -10,7 +10,7 @@ struct GratefulDayApp: App {
     private static let storage = LaunchStorage(arguments: ProcessInfo.processInfo.arguments)
     @State private var store = JournalStore(location: storage.location, defaults: storage.defaults)
     @State private var reminder = ReminderModel()
-    @State private var account = AccountModel(vault: storage.vault, shareRecords: storage.shareRecords)
+    @State private var account = AccountModel(vault: storage.vault, shareRecords: storage.shareRecords, defaults: storage.defaults)
     /// UI tests choose their relays by launch argument (Debug builds only).
     @State private var sync = SyncService(transport: UITestRelays.transport(arguments: ProcessInfo.processInfo.arguments))
     /// Share publicly (spec r2): its own relay connections, never the sync pass's.
