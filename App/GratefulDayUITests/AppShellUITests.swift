@@ -56,6 +56,26 @@ final class AppShellUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["privacy.statement"].waitForExistence(timeout: 5))
     }
 
+    /// P319: Settings has one "Privacy Policy" row that opens the web policy.
+    /// The launch argument makes the tap record the URL on screen instead of
+    /// leaving the app, so the test checks the destination without Safari.
+    func testPrivacyPolicyRowOpensTheWebPolicy() {
+        let app = Self.app()
+        app.launchArguments.append("-uiTestCaptureOpenURL")
+        app.launch()
+        app.openTab("Settings")
+        let row = app.buttons["settings.privacyPolicy"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Privacy Policy row is in Settings")
+        XCTAssertEqual(row.label, "Privacy Policy")
+        XCTAssertGreaterThanOrEqual(row.frame.height, 44, "tap target is at least 44 pt tall")
+        XCTAssertTrue(row.isHittable)
+        row.tap()
+        let opened = app.staticTexts["uitest.openedURL"]
+        XCTAssertTrue(opened.waitForExistence(timeout: 5), "the tap asked to open a URL")
+        XCTAssertEqual(opened.label, "https://gratefulday.space/privacy")
+        XCTAssertEqual(app.state, .runningForeground, "the app didn't leave for Safari")
+    }
+
     /// M2 criterion 4: with protected data available, the journal opens:
     /// Today shows the editor, not the locked state.
     func testJournalOpensOnLaunch() {
