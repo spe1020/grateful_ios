@@ -3,8 +3,34 @@ import XCTest
 /// Share publicly (spec r2, P300) in the running app, with relays that answer
 /// every query with nothing and reject every event: nothing leaves the app.
 final class ShareUITests: XCTestCase {
+    private static let text = "Share test morning light"
+    /// What this test created and hasn't cleaned up yet. tearDown undoes
+    /// only these, so a failure part-way can't leave its account, sheet or
+    /// text over Today for the tests after it (P341), and nothing that
+    /// isn't the test's own is ever deleted or signed out (P320).
+    private var connectedByTest = false
+    private var wroteText = false
+
     override func setUp() {
         continueAfterFailure = false
+    }
+
+    /// P341: cleanup first. A fresh launch drops any open sheet; then the
+    /// spec A disclosure is dismissed, an unsent share is discarded, the
+    /// test's own text is cleared, and the test's own account signed out.
+    override func tearDownWithError() throws {
+        guard connectedByTest || wroteText else { return }
+        let app = AppShellUITests.app(relays: "-uiTestEmptyRelays")
+        app.launch()
+        XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
+        if app.buttons["disclosure.notNow"].waitForExistence(timeout: 3) { app.buttons["disclosure.notNow"].tap() }
+        app.openTab("Today")
+        let dontSend = app.buttons["today.pendingShare.dontSend"]
+        if dontSend.waitForExistence(timeout: 2) { dontSend.tap() }
+        if wroteText, app.textViews["today.editor"].value as? String == Self.text { clear(app) }
+        wroteText = false
+        if connectedByTest { signOutIfConnected(app) }
+        connectedByTest = false
     }
 
     /// AC2, AC3, AC5, AC7, AC12 (one pass): no button for a guest; with an
@@ -20,8 +46,9 @@ final class ShareUITests: XCTestCase {
         signOutIfConnected(app)
         clear(app)
 
-        let text = "Share test morning light"
+        let text = Self.text
         editor.tap()
+        wroteText = true
         editor.typeText(text)
         AppShellUITests.dismissKeyboard(app)
         XCTAssertTrue(app.descendants(matching: .any)["today.privateStatus"].waitForExistence(timeout: 5))
@@ -31,6 +58,7 @@ final class ShareUITests: XCTestCase {
         openAccount(app)
         XCTAssertTrue(app.buttons["account.create"].waitForExistence(timeout: 5))
         app.buttons["account.create"].tap()
+        connectedByTest = true
         app.buttons["Make a new key"].tap()
         XCTAssertTrue(app.buttons["backup.no"].waitForExistence(timeout: 5))
         app.buttons["backup.no"].tap()
@@ -72,7 +100,9 @@ final class ShareUITests: XCTestCase {
         XCTAssertFalse(pending.waitForExistence(timeout: 2), "Don't send deletes it")
 
         clear(app)
+        wroteText = false
         signOutIfConnected(app)
+        connectedByTest = false
     }
 
     /// The Settings tab keeps its pushed Account screen across tab switches.
