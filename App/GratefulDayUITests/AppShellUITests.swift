@@ -56,6 +56,26 @@ final class AppShellUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["privacy.statement"].waitForExistence(timeout: 5))
     }
 
+    /// P319: Settings has one "Privacy Policy" row that opens the web policy.
+    /// The launch argument makes the tap record the URL on screen instead of
+    /// leaving the app, so the test checks the destination without Safari.
+    func testPrivacyPolicyRowOpensTheWebPolicy() {
+        let app = Self.app()
+        app.launchArguments.append("-uiTestCaptureOpenURL")
+        app.launch()
+        app.openTab("Settings")
+        let row = app.buttons["settings.privacyPolicy"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the Privacy Policy row is in Settings")
+        XCTAssertEqual(row.label, "Privacy Policy")
+        XCTAssertGreaterThanOrEqual(row.frame.height, 44, "tap target is at least 44 pt tall")
+        XCTAssertTrue(row.isHittable)
+        row.tap()
+        let opened = app.staticTexts["uitest.openedURL"]
+        XCTAssertTrue(opened.waitForExistence(timeout: 5), "the tap asked to open a URL")
+        XCTAssertEqual(opened.label, "https://gratefulday.space/privacy")
+        XCTAssertEqual(app.state, .runningForeground, "the app didn't leave for Safari")
+    }
+
     /// M2 criterion 4: with protected data available, the journal opens:
     /// Today shows the editor, not the locked state.
     func testJournalOpensOnLaunch() {
@@ -163,6 +183,32 @@ final class AppShellUITests: XCTestCase {
         XCTAssertFalse(Self.footerContrastSkips(label: "You also wrote today under another account.", frame: issueFrame, barTop: 791), "any other element")
         XCTAssertFalse(Self.footerContrastSkips(label: label, frame: .zero, barTop: 791), "no readable frame")
         XCTAssertFalse(Self.footerContrastSkips(label: label, frame: issueFrame, barTop: nil), "no readable tab bar")
+    }
+
+    /// P361: the placeholder skip applies only to contrast, only to
+    /// `today.placeholder`, and only when its whole frame is inside the
+    /// screen; every other case still fails. The issue frame is the one
+    /// logged by #72's run 48192578112; the screen is that run's window.
+    /// Pure arithmetic; nothing is launched.
+    func testPlaceholderContrastSkipProbesBothSides() {
+        let id = Self.placeholderID
+        let frame = CGRect(x: 29, y: 596.6666666666666, width: 244.66666666666663, height: 20.33333333333337)
+        let screen = CGRect(x: 0, y: 0, width: 402, height: 874)
+        XCTAssertTrue(Self.placeholderContrastSkips(type: .contrast, identifier: id, frame: frame, screen: screen), "run 48192578112's issue")
+        // Other elements' contrast still fails, including the other texts on Today.
+        for other in ["", "today.date", "today.editor", "wisdom.passage", "todayCard.label.wisdom", "today.otherAccount", "today.placeholder.other"] {
+            XCTAssertFalse(Self.placeholderContrastSkips(type: .contrast, identifier: other, frame: frame, screen: screen), "id \"\(other)\"")
+        }
+        // Other issue types on the placeholder still fail.
+        for type: XCUIAccessibilityAuditType in [.dynamicType, .textClipped, .hitRegion, .elementDetection, .sufficientElementDescription, .trait, [.contrast, .dynamicType]] {
+            XCTAssertFalse(Self.placeholderContrastSkips(type: type, identifier: id, frame: frame, screen: screen), "type \(type.rawValue)")
+        }
+        // Not entirely on screen, or unreadable: fail closed.
+        XCTAssertFalse(Self.placeholderContrastSkips(type: .contrast, identifier: id, frame: frame.offsetBy(dx: 0, dy: 870), screen: screen), "below the screen")
+        XCTAssertFalse(Self.placeholderContrastSkips(type: .contrast, identifier: id, frame: CGRect(x: 29, y: -10, width: 245, height: 20), screen: screen), "straddling the top edge")
+        XCTAssertFalse(Self.placeholderContrastSkips(type: .contrast, identifier: id, frame: .zero, screen: screen), "no readable frame")
+        XCTAssertFalse(Self.placeholderContrastSkips(type: .contrast, identifier: id, frame: frame, screen: nil), "no readable screen")
+        XCTAssertFalse(Self.placeholderContrastSkips(type: .contrast, identifier: id, frame: frame, screen: .zero), "empty screen")
     }
 
     /// P348: the `wisdom.question` Dynamic Type skip applies only to that
@@ -384,8 +430,9 @@ final class AppShellUITests: XCTestCase {
         // One plain audit of every type. The only exemptions are P60/P62's
         // contrast skip inside the wisdom card, P333's footer contrast
         // skip while the audit has scrolled the footer into the tab bar,
-        // which can never apply at the position the test settled, and
-        // P348's Dynamic Type skip inside `wisdom.question`.
+        // which can never apply at the position the test settled,
+        // P348's Dynamic Type skip inside `wisdom.question`, and P361's
+        // contrast skip for the editor placeholder.
         XCTAssertFalse(Self.footerContrastSkips(label: footer.label, frame: footer.frame, barTop: Self.drawnTabBarTop(app)),
                        "the footer skip does not apply at the settled position")
         try app.performAccessibilityAudit { issue in
@@ -393,6 +440,7 @@ final class AppShellUITests: XCTestCase {
             return Self.isWisdomCardContrastFalsePositive(issue, app)
                 || Self.isFooterUnderTabBarContrast(issue, app)
                 || Self.isWisdomQuestionDynamicTypeFalsePositive(issue, app)
+                || Self.isPlaceholderContrastFalsePositive(issue, app)
         }
     }
 
@@ -694,6 +742,38 @@ final class AppShellUITests: XCTestCase {
         let barTop = drawnTabBarTop(app)
         guard footerContrastSkips(label: element.label, frame: element.frame, barTop: barTop) else { return false }
         print("A11Y-AUDIT-SKIPPED P333 type=\(issue.auditType.rawValue) label=\"\(element.label)\" frame=\(element.frame) barTop=\(barTop.map { "\($0)" } ?? "nil")")
+        return true
+    }
+
+    /// The editor placeholder's accessibility identifier (TodayView).
+    static let placeholderID = "today.placeholder"
+
+    /// P361 (Chief): Apple's contrast audit reported the empty editor's
+    /// placeholder, "What are you grateful for today?", in #72's run
+    /// 48192578112 (frame 29, 597, 245×20). The audit's own element crop
+    /// holds only rgb(117,99,87) on white, 5.71:1, matching the tokens
+    /// (`GDColor.mutedForeground` on `GDColor.card`, 5.68:1, pinned by
+    /// `ColorContrastTests.testPlaceholderColoursReachAA`). The same screen
+    /// raised nothing on main, #66 and #70 that night. So only a `.contrast`
+    /// issue whose element is `today.placeholder`, with a non-empty frame
+    /// lying entirely inside the Today screen's (window's) frame, is
+    /// skipped. Fails closed: any other issue type, any other element, an
+    /// empty frame or an unreadable screen frame fails the issue.
+    static func placeholderContrastSkips(type: XCUIAccessibilityAuditType, identifier: String,
+                                         frame: CGRect, screen: CGRect?) -> Bool {
+        guard type == .contrast, identifier == placeholderID,
+              let screen, !screen.isEmpty, !frame.isEmpty else { return false }
+        return screen.contains(frame)
+    }
+
+    @MainActor
+    private static func isPlaceholderContrastFalsePositive(_ issue: XCUIAccessibilityAuditIssue, _ app: XCUIApplication) -> Bool {
+        guard let element = issue.element else { return false }
+        let window = app.windows.firstMatch
+        let screen: CGRect? = window.exists ? window.frame : nil
+        guard placeholderContrastSkips(type: issue.auditType, identifier: element.identifier,
+                                       frame: element.frame, screen: screen) else { return false }
+        print("A11Y-AUDIT-SKIPPED P361 type=\(issue.auditType.rawValue) id=\"\(element.identifier)\" label=\"\(element.label)\" frame=\(element.frame) screen=\(screen.map { "\($0)" } ?? "nil")")
         return true
     }
 

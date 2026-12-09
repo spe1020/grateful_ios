@@ -30,6 +30,21 @@ final class ColorContrastTests: XCTestCase {
         }
     }
 
+    /// P361 pin: the Today editor's placeholder is `GDColor.mutedForeground`
+    /// text (TodayView, `today.placeholder`) on the editor's `GDColor.card`
+    /// fill. The UI audit's contrast skip for that placeholder relies on
+    /// this pair reaching AA, so a colour change that breaks it fails here,
+    /// whatever the audit samples.
+    func testPlaceholderColoursReachAA() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let ratio = Self.contrast(GDColor.mutedForeground, GDColor.card, UITraitCollection(userInterfaceStyle: style))
+            XCTAssertGreaterThanOrEqual(ratio, 4.5, "placeholder, \(style == .dark ? "dark" : "light"): \(String(format: "%.2f", ratio)):1")
+        }
+        // Light mode is what CI audits: 5.68:1 from the tokens, 5.71:1
+        // measured from run 48192578112's crop.
+        XCTAssertEqual(Self.contrast(GDColor.mutedForeground, GDColor.card, UITraitCollection(userInterfaceStyle: .light)), 5.68, accuracy: 0.02)
+    }
+
     /// WCAG 2 contrast ratio between two resolved colours.
     static func contrast(_ a: Color, _ b: Color, _ traits: UITraitCollection) -> Double {
         let la = luminance(a, traits), lb = luminance(b, traits)

@@ -11,6 +11,7 @@ struct SettingsPlaceholderView: View {
                     .accessibilityIdentifier("settings.account")
                 NavigationLink("Privacy") { PrivacyView() }
                     .accessibilityIdentifier("settings.privacy")
+                PrivacyPolicyRow()
                 NavigationLink {
                     ReminderView(model: reminder)
                 } label: {
