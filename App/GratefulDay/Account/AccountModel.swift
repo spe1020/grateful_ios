@@ -40,12 +40,16 @@ final class AccountModel {
     /// Public-share records (spec r2 §5): an account's are deleted when it
     /// signs out or is removed. An account switch keeps them (P299).
     private let shareRecords: ShareRecordStore
+    /// Holds the Delete account backup count across relaunches (Audit #69
+    /// finding 1). The launch's isolated suite under `-uiTestFreshStore`.
+    private let defaults: UserDefaults
 
     init(vault: KeyVault = KeyVault(), now: @escaping () -> Date = { .now },
-         shareRecords: ShareRecordStore = .standard) {
+         shareRecords: ShareRecordStore = .standard, defaults: UserDefaults = .standard) {
         self.vault = vault
         self.now = now
         self.shareRecords = shareRecords
+        self.defaults = defaults
     }
 
     /// The pubkey whose rows the editor and calendar use, if connected.
@@ -299,11 +303,29 @@ final class AccountModel {
         }
     }
 
+    static let deletedBackupsPubkeysKey = "account.deleteAccount.deletedBackupPubkeys"
+    static let deletedBackupsCountKey = "account.deleteAccount.deletedBackupCount"
+
     /// Backups this removal already deleted, for the accounts it was
-    /// deleting. Kept in memory for this launch, so a failure after
-    /// [Try again] still counts them. Cleared when a different account's
-    /// removal starts or the removal finishes.
-    private var deletedBackups: (pubkeys: Set<String>, count: Int) = ([], 0)
+    /// deleting. Saved in UserDefaults (public keys and a count, nothing
+    /// secret), so a failure after [Try again] still counts them, even after
+    /// a relaunch (Audit #69 finding 1, r2 item 5). Cleared once the key is
+    /// confirmed deleted, or when a different account's removal starts.
+    private var deletedBackups: (pubkeys: Set<String>, count: Int) {
+        get {
+            let pubkeys = Set(defaults.stringArray(forKey: Self.deletedBackupsPubkeysKey) ?? [])
+            return (pubkeys, pubkeys.isEmpty ? 0 : defaults.integer(forKey: Self.deletedBackupsCountKey))
+        }
+        set {
+            if newValue.pubkeys.isEmpty || newValue.count == 0 {
+                defaults.removeObject(forKey: Self.deletedBackupsPubkeysKey)
+                defaults.removeObject(forKey: Self.deletedBackupsCountKey)
+            } else {
+                defaults.set(newValue.pubkeys.sorted(), forKey: Self.deletedBackupsPubkeysKey)
+                defaults.set(newValue.count, forKey: Self.deletedBackupsCountKey)
+            }
+        }
+    }
 
     /// "Delete account" (r2): delete every iCloud Keychain backup this iPhone
     /// can see of the account's key, then the key (confirmed), then the
@@ -312,7 +334,10 @@ final class AccountModel {
     /// that can't be read is skipped (the person chose "Delete anyway").
     func removeAccountAndData(context: ModelContext, store: JournalStore, withoutBackupCheck: Bool = false) -> RemoveResult {
         let pubkeys = statePubkeys
-        if deletedBackups.pubkeys != pubkeys { deletedBackups = (pubkeys, 0) }
+        // A state that names no account (unknown, locked) keeps the count:
+        // it isn't a different account, and its .blocked message must still
+        // count earlier deletions.
+        if !pubkeys.isEmpty, deletedBackups.pubkeys != pubkeys { deletedBackups = (pubkeys, 0) }
         switch state {
         case .connected, .signedOut, .keyMissing, .mismatch: break
         default: return .blocked(backupsDeleted: deletedBackups.count)
@@ -329,9 +354,11 @@ final class AccountModel {
         case .backups(let list):
             let mine = list.filter { pubkeys.contains($0.pubkey) }
             var failed = 0
+            var deleted = deletedBackups.count
             for backup in mine {
-                if vault.deleteBackup(backup) { deletedBackups.count += 1 } else { failed += 1 }
+                if vault.deleteBackup(backup) { deleted += 1 } else { failed += 1 }
             }
+            deletedBackups = (pubkeys, deleted)
             if failed > 0 {
                 StorageLog.error("Delete account: a key backup couldn't be deleted")
                 return .backupsNotDeleted(deleted: deletedBackups.count, total: deletedBackups.count + failed)
