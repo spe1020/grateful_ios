@@ -95,32 +95,27 @@ final class CalendarTests: XCTestCase {
 
     func testNoStreakLanguageInCountCopy() {
         for n in [0, 1, 2, 7, 30, 365] {
-            for text in [CalendarModel.monthCountText(n), CalendarModel.totalCountText(n), TodayEditorModel.milestoneText(n)] {
+            for text in [CalendarModel.monthCountText(n), CalendarModel.totalCountText(n)] {
                 XCTAssertFalse(text.localizedCaseInsensitiveContains("streak"), text)
                 XCTAssertFalse(text.localizedCaseInsensitiveContains("in a row"), text)
             }
         }
     }
 
-    // Criterion 7: milestones on totals, shown once.
-    func testMilestonesAreShownOnceEach() throws {
+    // P377 replaces the reflection-total milestones with streak milestones
+    // (StreakTests). What carries over: shown once, never late.
+    func testDayOneThenSevenAreEachShownOnce() throws {
+        try repo.markPassedOnFirstUseOnce(today: "2026-11-01")
         try repo.save(text: "first", for: day("2026-11-01"))
-        XCTAssertEqual(try repo.takeMilestone(), 1)
-        XCTAssertNil(try repo.takeMilestone(), "shown once")
+        XCTAssertEqual(try repo.celebrate(today: "2026-11-01"), 1)
+        XCTAssertNil(try repo.celebrate(today: "2026-11-01"), "shown once")
         for d in 2...7 { try repo.save(text: "x", for: day(String(format: "2026-11-%02d", d))) }
-        XCTAssertEqual(try repo.takeMilestone(), 7)
-        XCTAssertNil(try repo.takeMilestone())
+        XCTAssertEqual(try repo.celebrate(today: "2026-11-07"), 7)
+        XCTAssertNil(try repo.celebrate(today: "2026-11-07"))
     }
 
-    func testReachingSeveralAtOnceShowsOnlyTheExactOne() throws {
-        for d in 1...7 { try repo.save(text: "x", for: day(String(format: "2026-11-%02d", d))) }
-        XCTAssertEqual(try repo.takeMilestone(), 7)
-        XCTAssertNil(try repo.takeMilestone(), "1 is recorded with 7, never shown late")
-    }
-
-    /// Chief P12: a large import (M5) passes milestones without hitting one
-    /// exactly: no line, and none of them is shown later with a wrong number.
-    func testImportOf201EntriesShowsNoMilestoneLine() throws {
+    /// Chief P12 carried over: a large import passes milestones silently.
+    func testImportOf201EntriesShowsNothing() throws {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = zone
         let start = day("2026-01-01").start
@@ -131,30 +126,34 @@ final class CalendarTests: XCTestCase {
                                                       notesText: "imported", now: .now))
         }
         try container.mainContext.save()
-        XCTAssertNil(try repo.takeMilestone(), "201 is not a milestone")
-        // Recorded per account (here the guest journal) since P38.
-        let shown = Set(try container.mainContext.fetch(FetchDescriptor<JournalFlag>()).map(\.name)
-            .filter { $0.hasPrefix("milestoneShown|guest|") })
-        XCTAssertEqual(shown, Set([1, 7, 30, 100].map { "milestoneShown|guest|\($0)" }), "passed milestones are recorded silently")
-        // The editor shows no line either.
-        let model = TodayEditorModel(repository: repo, day: day("2026-11-21"))
+        // The 201st day is 2026-07-20; Today's first load marks what's passed.
+        let model = TodayEditorModel(repository: repo, day: day("2026-07-21"))
+        XCTAssertEqual(model.streak?.current, 201)
         model.edit("one more"); model.flush()
-        XCTAssertNil(model.milestoneMessage, "202 is not a milestone")
+        XCTAssertNil(model.heldCelebration, "202 is not a milestone")
+        let shown = Set(try container.mainContext.fetch(FetchDescriptor<JournalFlag>()).map(\.name)
+            .filter { $0.hasPrefix("streakMilestoneShown|guest|") })
+        XCTAssertEqual(shown, Set([7, 14, 30, 50, 100, 200].map { "streakMilestoneShown|guest|\($0)" }))
     }
 
-    func testDeletingAndRewritingDoesNotRepeatAMilestone() throws {
+    func testDeletingAndRewritingDoesNotRepeatACelebration() throws {
+        try repo.markPassedOnFirstUseOnce(today: "2026-11-01")
         try repo.save(text: "x", for: day("2026-11-01"))
-        XCTAssertEqual(try repo.takeMilestone(), 1)
+        XCTAssertEqual(try repo.celebrate(today: "2026-11-01"), 1)
         try repo.delete(day("2026-11-01"))
         try repo.save(text: "again", for: day("2026-11-01"))
-        XCTAssertNil(try repo.takeMilestone())
+        XCTAssertNil(try repo.celebrate(today: "2026-11-01"))
     }
 
-    func testEditorShowsTheMilestoneAfterTheSave() throws {
+    func testEditorHoldsDayOneAfterTheSave() throws {
         let model = TodayEditorModel(repository: repo, day: day("2026-11-21"))
         model.edit("first ever")
         model.flush()
-        XCTAssertEqual(model.milestoneMessage, "Your first reflection.")
+        XCTAssertEqual(model.heldCelebration, 1)
+        XCTAssertNil(model.celebration, "held, not shown or recorded yet")
+        model.presentHeldCelebration()
+        XCTAssertEqual(model.celebration, 1)
+        XCTAssertNil(model.heldCelebration)
     }
 
     // Criterion 9: a full year opens fast.
@@ -246,6 +245,9 @@ final class StoreSchemaAndClaimTests: XCTestCase {
         store.openIfPossible(protectedDataAvailable: true)
         let container = try XCTUnwrap(store.container)
         XCTAssertEqual(try JournalRepository(context: container.mainContext).text(for: day), "from M2")
-        XCTAssertEqual(try JournalRepository(context: container.mainContext).takeMilestone(), 1)
+        // Upgrade: the first streak read marks the day already written (spec §7).
+        let r = JournalRepository(context: container.mainContext)
+        try r.markPassedOnFirstUseOnce(today: day.dateString)
+        XCTAssertNil(try r.celebrate(today: day.dateString))
     }
 }

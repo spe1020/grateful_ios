@@ -30,6 +30,11 @@ final class CalendarModel {
     private(set) var otherAccountDates: Set<String> = []
     private(set) var savingDates: Set<String> = []
     private(set) var otherAccountReflectionCount = 0
+    /// The longest run of consecutive days with a reflection (P377, spec §5).
+    private(set) var longestStreak = 0
+    /// Bumped on every load, so the grid redraws even when nothing it reads
+    /// changed value but "today" did (midnight; Observation skips equal sets).
+    private(set) var loads = 0
 
     private let repository: JournalRepository
     private let today: () -> JournalDay
@@ -97,7 +102,9 @@ final class CalendarModel {
             otherAccountDates = try repository.otherAccountDates(from: first, through: last)
             savingDates = try repository.savingDates(from: first, through: last)
             otherAccountReflectionCount = try repository.otherAccountReflectionCount()
+            longestStreak = try repository.streak(today: today().dateString).longest
             loadState = .ready
+            loads += 1
         } catch {
             loadState = .readFailed
             StorageLog.error("Reading the calendar failed", error: error)
@@ -106,6 +113,7 @@ final class CalendarModel {
 
     /// Leading blanks (nil) to align the first weekday, then each day.
     var grid: [CalendarDay?] {
+        _ = loads
         let todayString = today().dateString
         let weekday = calendar.component(.weekday, from: monthStart)
         let leading = (weekday - calendar.firstWeekday + 7) % 7
@@ -127,7 +135,7 @@ final class CalendarModel {
         return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
     }
 
-    // MARK: - Copy (counts practice; never streaks)
+    // MARK: - Copy (counts practice; the streak's record line is StreakCopy.longest)
 
     static func monthCountText(_ n: Int) -> String {
         switch n {

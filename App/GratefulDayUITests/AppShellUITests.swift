@@ -464,6 +464,40 @@ final class AppShellUITests: XCTestCase {
 
     /// M3 criteria 5 and 6: writing today marks today in the calendar and
     /// updates the counts; future days are unavailable.
+    /// P377 (spec §10 criteria 8, 13): on a new journal, the first
+    /// reflection shows the strip, and the day-one sheet only once the
+    /// keyboard is down. Fresh store: no real journal is read or written.
+    @MainActor
+    func testFirstReflectionShowsStripThenDayOneSheet() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Runs only on a simulator (fresh store).")
+        #endif
+        let app = Self.app()
+        app.launchArguments.append("-uiTestFreshStore")
+        app.launch()
+        let editor = app.textViews["today.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["today.streak"].exists, "hidden on an empty journal")
+        editor.tap()
+        editor.typeText("First one")
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertFalse(app.buttons["celebration.keepGoing"].exists, "never while typing")
+        let strip = app.descendants(matching: .any)["today.streak"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        XCTAssertEqual(strip.label, "1 day streak. Done today.")
+        app.buttons["today.keyboardDone"].tap()
+        let title = app.staticTexts["celebration.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, "You planted the seed")
+        app.buttons["celebration.keepGoing"].tap()
+        XCTAssertFalse(title.waitForExistence(timeout: 2))
+        // Shown once: editing again shows nothing.
+        editor.tap()
+        editor.typeText(" more")
+        app.buttons["today.keyboardDone"].tap()
+        XCTAssertFalse(app.buttons["celebration.keepGoing"].waitForExistence(timeout: 3))
+    }
+
     func testCalendarMarksTodayAfterWriting() {
         Self.waitOutMidnight()
         let app = Self.app()
@@ -836,6 +870,11 @@ final class AppShellUITests: XCTestCase {
         let gone = NSPredicate(format: "count == 0")
         let wait = XCTNSPredicateExpectation(predicate: gone, object: app.keyboards)
         XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 10), .completed, "the keyboard went away")
+        // P377: a first reflection in a journal holds the day-one sheet until
+        // the keyboard is down. Acks persist across runs, so it may or may
+        // not show here; close it when it does.
+        let keepGoing = app.buttons["celebration.keepGoing"]
+        if keepGoing.waitForExistence(timeout: 2) { keepGoing.tap() }
     }
 
     /// P55: a test that writes today and then looks for "Today" fails when

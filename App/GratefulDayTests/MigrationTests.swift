@@ -36,7 +36,7 @@ final class MigrationTests: XCTestCase {
 
         let repo = JournalRepository(context: context)
         XCTAssertTrue(try repo.flag(JournalFlag.reminderOfferShown))
-        XCTAssertNil(try repo.takeMilestone(), "milestone 1 was already acknowledged")
+        XCTAssertNil(try repo.celebrate(today: "2026-11-21"), "milestone 1 was already acknowledged")
         XCTAssertTrue(try context.fetch(FetchDescriptor<AccountMarker>()).isEmpty, "no account yet")
 
         // Writing after migration uses the new key without clashing.

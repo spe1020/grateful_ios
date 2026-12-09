@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import GratefulDayCore
 
 /// Calendar: the month, with days that have a reflection marked (dot plus
@@ -46,6 +47,13 @@ struct CalendarView: View {
         .onChange(of: selection) { _, tab in if tab == .calendar { model?.load() } }
         .onChange(of: sync.status) { _, status in if case .done = status { model?.load() } }
         .onChange(of: scenePhase) { _, phase in if phase == .active { model?.load() } }
+        // Midnight, a time-zone change or a clock change while the app is
+        // open: today's marker, the future-day cutoff and the longest streak
+        // move to the new day (spec §2, Chief's required risk 1).
+        .onReceive(TodayDayRefresh.publisher().receive(on: RunLoop.main)) { _ in
+            NSTimeZone.resetSystemTimeZone()
+            model?.load()
+        }
     }
 }
 
@@ -98,6 +106,10 @@ private struct CalendarContent: View {
                         .accessibilityIdentifier("calendar.monthCount")
                     Text(CalendarModel.totalCountText(model.totalCount))
                         .accessibilityIdentifier("calendar.totalCount")
+                    if model.longestStreak >= 2 {
+                        Text(StreakCopy.longest(model.longestStreak))
+                            .accessibilityIdentifier("calendar.longestStreak")
+                    }
                     if model.otherAccountReflectionCount > 0 {
                         Text(AccountCopy.otherAccountKept(model.otherAccountReflectionCount))
                             .accessibilityIdentifier("calendar.otherAccountKept")

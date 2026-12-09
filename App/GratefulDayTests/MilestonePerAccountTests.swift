@@ -36,52 +36,56 @@ final class MilestonePerAccountTests: XCTestCase {
         }
         try RemoteImporter(context: context, owner: owner)
             .apply(RemoteJournal.days(from: events, owner: owner, privateKey: secret), zone: zone)
-        try JournalRepository(context: context, activeOwner: owner).markPassedMilestonesSeen()
+        try JournalRepository(context: context, activeOwner: owner).markPassedMilestonesSeen(today: todayString)
     }
 
-    /// Gap 1: an import landing exactly on 30, then an edit to that last
-    /// day (today), shows nothing.
-    func testImportExactlyOnThirtyThenEditShowsNothing() throws {
+    private var todayString: String { date(29) }
+
+    /// Gap 1 (P37 ruling 3): an import landing on a 30-day streak, then an
+    /// edit to that last day (today), shows nothing.
+    func testImportOnThirtyThenEditShowsNothing() throws {
         try importDays(30, owner: a, secret: secretA)
         let repo = JournalRepository(context: context, activeOwner: a)
-        XCTAssertEqual(try repo.totalReflectionCount(), 30)
+        XCTAssertEqual(try repo.streak(today: todayString).current, 30)
         try repo.save(text: "edited today", for: day(date(29)))
-        XCTAssertNil(try repo.takeMilestone(), "30 was passed elsewhere")
+        XCTAssertNil(try repo.celebrate(today: todayString), "30 was passed elsewhere")
     }
 
-    /// A real crossing on this iPhone still shows the line.
+    /// A real crossing on this iPhone, after the import, still shows.
     func testCrossingHereStillShows() throws {
         try importDays(29, owner: a, secret: secretA)
         let repo = JournalRepository(context: context, activeOwner: a)
         try repo.save(text: "the 30th", for: day(date(29)))
-        XCTAssertEqual(try repo.takeMilestone(), 30)
-        XCTAssertNil(try repo.takeMilestone(), "shown once")
+        XCTAssertEqual(try repo.celebrate(today: todayString), 30)
+        XCTAssertNil(try repo.celebrate(today: todayString), "shown once")
     }
 
-    /// Gap 2: account B gets its own 30 line after account A passed 30.
-    func testAnotherAccountGetsItsOwnLine() throws {
+    /// Gap 2: account B gets its own 30 after account A had it.
+    func testAnotherAccountGetsItsOwn() throws {
+        try importDays(0, owner: a, secret: secretA)
         let repoA = JournalRepository(context: context, activeOwner: a)
         for i in 0..<30 {
             try repoA.save(text: "a\(i)", for: day(date(i)))
-            _ = try repoA.takeMilestone()
+            _ = try repoA.celebrate(today: date(i))
         }
-        // Written while A was connected, so they are A's rows (#27).
         XCTAssertTrue(try context.fetch(FetchDescriptor<JournalEntry>()).allSatisfy { $0.ownerPubkey == a })
+        try importDays(0, owner: b, secret: secretB)
         let repoB = JournalRepository(context: context, activeOwner: b)
         for i in 0..<29 {
             try repoB.save(text: "b\(i)", for: day(date(100 + i)))
-            _ = try repoB.takeMilestone()
+            _ = try repoB.celebrate(today: date(100 + i))
         }
         try repoB.save(text: "b's 30th", for: day(date(129)))
-        XCTAssertEqual(try repoB.takeMilestone(), 30)
+        XCTAssertEqual(try repoB.celebrate(today: date(129)), 30)
     }
 
-    /// Records from before P38 count for every account.
-    func testOlderRecordsHideRatherThanRepeat() throws {
+    /// Records from before P38 count for every account (Audit, spec AC 15d).
+    func testOlderRecordsHideDayOneRatherThanRepeat() throws {
         context.insert(AcknowledgedMilestone(total: 1, acknowledgedAt: .now))
         try context.save()
+        try importDays(0, owner: b, secret: secretB)
         let repo = JournalRepository(context: context, activeOwner: b)
         try repo.save(text: "first for b", for: day(date(0)))
-        XCTAssertNil(try repo.takeMilestone())
+        XCTAssertNil(try repo.celebrate(today: date(0)))
     }
 }

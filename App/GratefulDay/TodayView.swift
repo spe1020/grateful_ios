@@ -39,6 +39,11 @@ struct TodayView: View {
     @State private var shareTask: Task<Void, Never>?
     /// Reading Preferences (device-local, never published).
     @AppStorage(DailyReaders.weightsKey) private var storedReaderWeights = ""
+    /// Whether the editor has focus: a held celebration waits until it
+    /// doesn't (spec §6, don't interrupt typing).
+    @State private var editorFocused = false
+    /// Today is the tab on screen (a held celebration waits for it).
+    @State private var isVisible = false
 
     var body: some View {
         NavigationStack {
@@ -52,6 +57,13 @@ struct TodayView: View {
                         .accessibilityIdentifier("today.date")
                         // VoiceOver order: date, Today card, question, editor.
                         .accessibilitySortPriority(5)
+
+                    // P377: the streak, directly under the date (spec §4).
+                    if let editor, editor.loadState == .ready || editor.loadState == .blocked,
+                       let streak = editor.streak, streak.total > 0 {
+                        StreakStrip(streak: streak)
+                            .accessibilitySortPriority(4.5)
+                    }
 
                     if let editor, editor.showWelcomeBack {
                         Text(TodayEditorModel.welcomeBackMessage)
@@ -149,7 +161,7 @@ struct TodayView: View {
                     if let editor {
                         let isPublicDay = store.container.map({ JournalRepository(context: $0.mainContext, activeOwner: account.activeOwner)
                             .showsPublicLabel(day.dateString) }) == true
-                        TodayEditorSection(model: editor, ownerPubkey: account.activeOwner, shareRow: ShareRowConfig(
+                        TodayEditorSection(model: editor, ownerPubkey: account.activeOwner, isFocused: $editorFocused, shareRow: ShareRowConfig(
                             isPublicDay: isPublicDay,
                             showsButton: showsShareButton(editor),
                             isSending: share.isSending,
@@ -241,6 +253,15 @@ struct TodayView: View {
                            keyFinding: SecretKeyGuard.finding(in: preview.content, ownerPubkey: preview.owner),
                            onRemoveKey: { removeKeyFromShare(preview) })
             }
+            .sheet(item: Binding(
+                get: { editor?.celebration.map(CelebrationItem.init) },
+                set: { if $0 == nil { editor?.dismissCelebration() } })) { item in
+                CelebrationSheet(milestone: item.milestone) { editor?.dismissCelebration() }
+            }
+            .onChange(of: CelebrationGate(held: editor?.heldCelebration, canPresent: canPresentCelebration),
+                      initial: true) { _, gate in
+                if gate.held != nil, gate.canPresent { editor?.presentHeldCelebration() }
+            }
             .sheet(isPresented: $showingReminder) {
                 NavigationStack {
                     ReminderView(model: reminder)
@@ -257,6 +278,7 @@ struct TodayView: View {
         .onChange(of: EditorIdentity(container: store.container.map(ObjectIdentifier.init), owner: account.activeOwner),
                   initial: true) { _, identity in
             editor?.flush()
+            editorFocused = false
             if let container = store.container {
                 editor = TodayEditorModel(repository: JournalRepository(context: container.mainContext,
                                                                         activeOwner: identity.owner), day: day)
@@ -286,7 +308,9 @@ struct TodayView: View {
         .onChange(of: day) { _, _ in closeShare() }
         // Leaving Today: save what's typed, then publish it now rather than
         // after the quiet time (Prep §2.2 R2). An open share sheet sends nothing.
+        .onAppear { isVisible = true }
         .onDisappear {
+            isVisible = false
             closeShare()
             editor?.flush()
             sync.flushPendingSave()
@@ -311,6 +335,13 @@ struct TodayView: View {
             NSTimeZone.resetSystemTimeZone()
             refreshDay()
         }
+    }
+
+    /// A held celebration shows only on a visible Today, with the editor
+    /// unfocused and no other sheet up (spec §6).
+    private var canPresentCelebration: Bool {
+        isVisible && scenePhase == .active && !editorFocused && sharePreview == nil && setAside == nil
+            && !showingConflicts && !showingRestore && !showingReminder && !showingOtherAccount
     }
 
     // MARK: Share publicly (spec r2 §3–5)
@@ -452,6 +483,7 @@ private struct TodayEditorSection: View {
     @Bindable var model: TodayEditorModel
     /// The connected account, for S13's own-key check; nil for a guest.
     let ownerPubkey: String?
+    @Binding var isFocused: Bool
     let shareRow: ShareRowConfig
     let onDeleted: () -> Void
     @State private var confirmingDelete = false
@@ -515,6 +547,7 @@ private struct TodayEditorSection: View {
                 .padding(GDSpacing.small)
                 .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
                 .focused($editorFocused)
+                .onChange(of: editorFocused, initial: true) { _, focused in isFocused = focused }
                 .accessibilityLabel("Today's reflection")
                 .accessibilityIdentifier("today.editor")
                 .toolbar {
@@ -557,13 +590,6 @@ private struct TodayEditorSection: View {
                     .foregroundStyle(GDColor.foreground)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("today.saveError")
-            }
-            if let milestone = model.milestoneMessage {
-                Text(milestone)
-                    .font(GDFont.sectionLabel)
-                    .foregroundStyle(GDColor.mutedForeground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("today.milestone")
             }
             if model.isNearlyFull {
                 Text(TodayEditorModel.nearlyFullMessage)
@@ -611,6 +637,18 @@ private struct TodayEditorSection: View {
         .environment(AccountModel()).environment(SyncService()).environment(ShareService())
         .preferredColorScheme(.dark)
         .dynamicTypeSize(.accessibility5)
+}
+
+/// The celebration sheet's item.
+struct CelebrationItem: Identifiable {
+    let milestone: Int
+    var id: Int { milestone }
+}
+
+/// What decides whether a held celebration can show now.
+struct CelebrationGate: Equatable {
+    let held: Int?
+    let canPresent: Bool
 }
 
 /// What the editor depends on: the store and the connected account.
