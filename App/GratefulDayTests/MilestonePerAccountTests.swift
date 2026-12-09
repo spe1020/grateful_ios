@@ -36,7 +36,7 @@ final class MilestonePerAccountTests: XCTestCase {
         }
         try RemoteImporter(context: context, owner: owner)
             .apply(RemoteJournal.days(from: events, owner: owner, privateKey: secret), zone: zone)
-        try JournalRepository(context: context, activeOwner: owner).markPassedMilestonesSeen(today: todayString)
+        try JournalRepository(context: context, activeOwner: owner).markPassedMilestonesSeen(importSucceeded: true, today: todayString)
     }
 
     private var todayString: String { date(29) }

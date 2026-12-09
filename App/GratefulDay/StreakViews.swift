@@ -124,9 +124,27 @@ struct StreakStrip: View {
 }
 
 /// The milestone sheet (spec §6). No Share button in build 2 (Chief P378).
+/// Scrolls, so the button stays reachable at the largest text sizes.
 struct CelebrationSheet: View {
     let milestone: Int
     let onClose: () -> Void
+
+    var body: some View {
+        ScrollView {
+            CelebrationContent(milestone: milestone, onClose: onClose)
+        }
+        .background(GDColor.background.ignoresSafeArea())
+        .presentationDetents([.medium, .large])
+        .accessibilityAction(.escape, onClose)
+    }
+}
+
+/// The sheet's content. `showsConfetti` is false only in the AX5 screenshot
+/// test, so the pictures aren't taken mid-animation.
+struct CelebrationContent: View {
+    let milestone: Int
+    let onClose: () -> Void
+    var showsConfetti = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var titleFocused: Bool
 
@@ -135,53 +153,49 @@ struct CelebrationSheet: View {
     var body: some View {
         let copy = StreakCopy.celebrations[milestone]
             ?? StreakCopy.Celebration(title: StreakCopy.main(milestone), message: "")
-        ScrollView {
-            VStack(spacing: GDSpacing.medium) {
-                ZStack {
-                    if !reduceMotion { Confetti().accessibilityHidden(true) }
-                    Image(systemName: isFoundation ? "leaf.fill" : "flame.fill")
-                        .font(.system(size: 34))
-                        .foregroundStyle(isFoundation ? Color.green : GDColor.accent)
-                        .frame(width: 72, height: 72)
-                        .background(Circle().fill(GDColor.secondary))
-                        .accessibilityHidden(true)
-                }
-                .padding(.top, GDSpacing.large)
-                Text(copy.title)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(GDColor.foreground)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityFocused($titleFocused)
-                    .accessibilityIdentifier("celebration.title")
-                Text(copy.message)
-                    .font(GDFont.body)
-                    .foregroundStyle(GDColor.foreground)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("celebration.message")
-                Text(StreakCopy.streakLine(milestone))
-                    .font(GDFont.sectionLabel)
-                    .foregroundStyle(GDColor.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel(StreakCopy.streakLineSpoken(milestone))
-                    .accessibilityIdentifier("celebration.streakLine")
-                Button(action: onClose) {
-                    Text(StreakCopy.keepGoing)
-                        .font(GDFont.sectionLabel)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(GDColor.accent)
-                .accessibilityIdentifier("celebration.keepGoing")
+        VStack(spacing: GDSpacing.medium) {
+            ZStack {
+                if showsConfetti, !reduceMotion { Confetti().accessibilityHidden(true) }
+                Image(systemName: isFoundation ? "leaf.fill" : "flame.fill")
+                    .font(.system(size: 34))
+                    .foregroundStyle(isFoundation ? Color.green : GDColor.accent)
+                    .frame(width: 72, height: 72)
+                    .background(Circle().fill(GDColor.secondary))
+                    .accessibilityHidden(true)
             }
-            .padding(GDSpacing.large)
+            .padding(.top, GDSpacing.large)
+            Text(copy.title)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(GDColor.foreground)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($titleFocused)
+                .accessibilityIdentifier("celebration.title")
+            Text(copy.message)
+                .font(GDFont.body)
+                .foregroundStyle(GDColor.foreground)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("celebration.message")
+            Text(StreakCopy.streakLine(milestone))
+                .font(GDFont.sectionLabel)
+                .foregroundStyle(GDColor.foreground)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(StreakCopy.streakLineSpoken(milestone))
+                .accessibilityIdentifier("celebration.streakLine")
+            Button(action: onClose) {
+                Text(StreakCopy.keepGoing)
+                    .font(GDFont.sectionLabel)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(GDColor.accent)
+            .accessibilityIdentifier("celebration.keepGoing")
         }
-        .background(GDColor.background.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
-        .accessibilityAction(.escape, onClose)
+        .padding(GDSpacing.large)
         .onAppear { titleFocused = true }
     }
 }

@@ -276,13 +276,15 @@ struct JournalRepository {
         try setFlag(markedFlag, now: now)
     }
 
-    /// After an import from relays succeeded: everything this account has
-    /// already passed is recorded as shown and never celebrated here (P37
-    /// ruling 3, spec §7), and the account's import gate opens.
-    func markPassedMilestonesSeen(today: String = JournalDay(containing: .now).dateString, now: Date = .now) throws {
+    /// After an import from relays: everything this account has already
+    /// passed is recorded as shown and never celebrated here (P37 ruling 3,
+    /// spec §7). The account's import gate opens only when the read was
+    /// complete (`importSucceeded`), never on a pass that read nothing.
+    func markPassedMilestonesSeen(importSucceeded: Bool, today: String = JournalDay(containing: .now).dateString,
+                                  now: Date = .now) throws {
         try markPassed(today: today, now: now)
         try setFlag(markedFlag, now: now)
-        if let owner = activeOwner { try setFlag(Self.importDoneFlag(owner), now: now) }
+        if importSucceeded, let owner = activeOwner { try setFlag(Self.importDoneFlag(owner), now: now) }
     }
 
     static func importDoneFlag(_ owner: String) -> String { "streakImportDone|\(owner)" }

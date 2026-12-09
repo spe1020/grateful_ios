@@ -67,6 +67,46 @@ final class SyncReadTests: XCTestCase {
         XCTAssertEqual(sync.relays?.write, RelaySet.defaultWrite)
     }
 
+    /// Audit #75 M1 (spec §6, AC 19): a pass where no relay answers (offline
+    /// at sign-in) doesn't open the streak's celebration gate, so an
+    /// established account can't get "day one" from an empty local journal.
+    /// A complete read does open it.
+    func testOfflinePassDoesNotOpenTheCelebrationGate() async throws {
+        let config = ModelConfiguration(schema: JournalStore.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: JournalStore.schema, configurations: config)
+        let context = container.mainContext
+        let offline = RelaySet.defaultRead.map { FakeRelay($0.host!, behavior: .refuseConnect) }
+        let sync = SyncService(transport: fakes(offline))
+        await sync.run(owner: owner, secret: secret, context: context)
+        let repo = JournalRepository(context: context, activeOwner: owner)
+        XCTAssertFalse(try repo.flag(JournalRepository.importDoneFlag(owner)), "\(sync.status)")
+        let zone = TimeZone(identifier: "America/Chicago")!
+        let today = TodayEditorModel.parse("2026-12-09", timeZone: zone)!
+        let model = TodayEditorModel(repository: repo, day: today)
+        model.edit("first here, 40 days on web"); model.flush()
+        XCTAssertNil(model.heldCelebration, "no day-one sheet after an offline pass")
+
+        let online = RelaySet.defaultRead.map { FakeRelay($0.host!, events: []) }
+        await SyncService(transport: fakes(online)).run(owner: owner, secret: secret, context: context)
+        XCTAssertTrue(try repo.flag(JournalRepository.importDoneFlag(owner)), "a complete read opens it")
+    }
+
+    func testJournalReadCompleteRule() {
+        let r = RelaySet.defaultRead
+        let set = RelaySet(read: r, write: RelaySet.defaultWrite)
+        func result(_ answered: Int) -> FetchResult {
+            FetchResult(events: [], outcomes: Dictionary(uniqueKeysWithValues: r.enumerated().map {
+                ($1, $0 < answered ? RelayOutcome.answered : .timedOut) }))
+        }
+        XCTAssertFalse(SyncService.journalReadComplete(result(0), set: set), "all timed out")
+        XCTAssertFalse(SyncService.journalReadComplete(result(1), set: set), "one answer isn't enough")
+        XCTAssertTrue(SyncService.journalReadComplete(result(2), set: set))
+        XCTAssertFalse(SyncService.journalReadComplete(result(5), set: RelaySet(read: r, write: nil)),
+                       "relay list unknown")
+        let one = RelaySet(read: [r[0]], write: [r[0]])
+        XCTAssertTrue(SyncService.journalReadComplete(FetchResult(events: [], outcomes: [r[0]: .answered]), set: one))
+    }
+
     /// Chief P26: stopping (background) closes every relay and imports nothing.
     func testStoppedSyncClosesRelaysAndImportsNothing() async throws {
         let relays = RelaySet.defaultRead.map { FakeRelay($0.host!, behavior: .silent) }

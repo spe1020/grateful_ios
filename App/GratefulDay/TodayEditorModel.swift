@@ -58,16 +58,20 @@ final class TodayEditorModel {
     private let now: () -> Date
     private var pendingSave: Task<Void, Never>?
     private let sleep: @MainActor (Duration) async throws -> Void
+    private let acknowledge: ((Int) throws -> Void)?
 
     /// `save` replaces the repository write; tests use it to inject failures.
+    /// `acknowledge` replaces recording a celebration as shown (the same).
     /// `sleep` replaces the save timer's wait; tests use it to control time.
     init(repository: JournalRepository, day: JournalDay, now: @escaping () -> Date = { .now },
          save: ((String, JournalDay) throws -> Void)? = nil,
+         acknowledge: ((Int) throws -> Void)? = nil,
          sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.repository = repository
         self.day = day
         self.now = now
         self.sleep = sleep
+        self.acknowledge = acknowledge
         self.draft = DraftBuffer { [unowned self] text in
             if let save {
                 try save(text, self.day)
@@ -247,7 +251,11 @@ final class TodayEditorModel {
         guard let held = heldCelebration, celebration == nil else { return }
         heldCelebration = nil
         do {
-            try repository.acknowledgeCelebration(held, now: now())
+            if let acknowledge {
+                try acknowledge(held)
+            } else {
+                try repository.acknowledgeCelebration(held, now: now())
+            }
         } catch {
             StorageLog.error("Recording a celebration failed", error: error)
             return

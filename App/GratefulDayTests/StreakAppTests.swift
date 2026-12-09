@@ -125,11 +125,31 @@ final class StreakAppTests: XCTestCase {
         for m in [7, 14, 30] { XCTAssertTrue(try repo.flag("streakMilestoneShown|guest|\(m)")) }
     }
 
+    /// Spec §6 / Audit M4 L2 (Chief P382): when recording the celebration
+    /// fails, no sheet shows and nothing is left held; the next save that
+    /// still qualifies picks it again.
+    func testFailedAckWriteShowsNoSheet() throws {
+        struct WriteFailed: Error {}
+        let repo = JournalRepository(context: context)
+        var attempts: [Int] = []
+        let model = TodayEditorModel(repository: repo, day: day(ds(1)),
+                                     acknowledge: { attempts.append($0); throw WriteFailed() })
+        model.edit("first"); model.flush()
+        XCTAssertEqual(model.heldCelebration, 1)
+        model.presentHeldCelebration()
+        XCTAssertEqual(attempts, [1], "the write was tried")
+        XCTAssertNil(model.celebration, "a failed write shows no sheet")
+        XCTAssertNil(model.heldCelebration)
+        XCTAssertFalse(try repo.flag("milestoneShown|guest|1"), "nothing recorded")
+        model.edit("first, again"); model.flush()
+        XCTAssertEqual(model.heldCelebration, 1, "picked again on the next save")
+    }
+
     /// AC 15b: an account switch while a sheet is held shows nothing for the
     /// new account, and records nothing for the old one.
     func testAccountSwitchDropsTheHeldSheet() throws {
         for id in [owner, other] {
-            try JournalRepository(context: context, activeOwner: id).markPassedMilestonesSeen(today: ds(1))
+            try JournalRepository(context: context, activeOwner: id).markPassedMilestonesSeen(importSucceeded: true, today: ds(1))
         }
         let a = editor(JournalRepository(context: context, activeOwner: owner), ds(1))
         a.edit("first"); a.flush()
@@ -169,7 +189,7 @@ final class StreakAppTests: XCTestCase {
         model.edit("first, offline"); model.flush()
         XCTAssertNil(model.heldCelebration, "no import yet")
         XCTAssertFalse(try repo.flag("milestoneShown|\(owner)|1"), "nothing recorded either")
-        try repo.markPassedMilestonesSeen(today: ds(1))
+        try repo.markPassedMilestonesSeen(importSucceeded: true, today: ds(1))
         XCTAssertTrue(try repo.flag("milestoneShown|\(owner)|1"), "the post-import marking settles it")
         model.edit("first, online"); model.flush()
         XCTAssertNil(model.heldCelebration)
@@ -183,7 +203,7 @@ final class StreakAppTests: XCTestCase {
         for d in dates { try insert(d, owner: owner) }
         let today = CalendarModel.dateString(cal.date(byAdding: .day, value: 40, to: start)!, cal)
         let repo = JournalRepository(context: context, activeOwner: owner)
-        try repo.markPassedMilestonesSeen(today: today)
+        try repo.markPassedMilestonesSeen(importSucceeded: true, today: today)
         let model = editor(repo, today)
         XCTAssertEqual(model.streak?.current, 40)
         XCTAssertEqual(StreakCopy.secondary(model.streak!), "Write today to keep your streak")
