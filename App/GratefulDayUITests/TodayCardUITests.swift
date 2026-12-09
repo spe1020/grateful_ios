@@ -91,6 +91,23 @@ final class TodayCardUITests: XCTestCase {
         dots.coordinate(withNormalizedOffset: CGVector(dx: 0.5 / 3, dy: 0.5)).tap()
     }
 
+    enum SwipeDirection { case left, right }
+
+    /// P348: a page swipe that should change the page, retried once if the
+    /// page didn't change (CI run 47694249562 dropped one swipe right). Every
+    /// retry is logged as TODAYCARD-SWIPE-RETRY; if retries show up on two or
+    /// more CI runs, it isn't a dropped swipe and must be reported. Swipes
+    /// that must not change the page (no wrap-around) are never retried.
+    private func swipe(_ pager: XCUIElement, _ direction: SwipeDirection, to page: String, _ app: XCUIApplication,
+                       arrived: (XCUIApplication) -> Bool) -> Bool {
+        let once = { direction == .left ? pager.swipeLeft() : pager.swipeRight() }
+        once()
+        if arrived(app) { return true }
+        print("TODAYCARD-SWIPE-RETRY test=\(name) direction=\(direction) to=\(page) dots=\(app.descendants(matching: .any)["todayCard.dots"].value as? String ?? "nil")")
+        once()
+        return arrived(app)
+    }
+
     /// Criteria 1, 3 and 6: swipe moves one page and doesn't wrap, dots
     /// switch page, the editor stays put, "Reflect on this" is on Wisdom only.
     func testSwipeAndDotsChangePageWithoutMovingTheEditor() {
@@ -102,15 +119,13 @@ final class TodayCardUITests: XCTestCase {
         let offset = editorOffset(app)
         let pager = app.scrollViews["todayCard.pager"]
 
-        pager.swipeLeft()
-        XCTAssertTrue(onAffirmation(app))
+        XCTAssertTrue(swipe(pager, .left, to: "affirmation", app) { onAffirmation($0) })
         XCTAssertEqual(app.staticTexts["todayCard.label.affirmation"].label, "Daily Affirmation")
         XCTAssertFalse(app.staticTexts["affirmation.text"].label.isEmpty)
         XCTAssertFalse(app.buttons["wisdom.reflect"].exists, "Reflect on this is on Wisdom only")
         XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5, "the editor doesn't move")
 
-        pager.swipeLeft()
-        XCTAssertTrue(onReaders(app))
+        XCTAssertTrue(swipe(pager, .left, to: "readers", app) { onReaders($0) })
         XCTAssertEqual(app.staticTexts["todayCard.label.readers"].label, "Daily Readers")
         XCTAssertFalse(app.staticTexts["readers.passage"].label.isEmpty)
         XCTAssertTrue(app.staticTexts["readers.attribution"].label.hasPrefix("— "))
@@ -119,10 +134,8 @@ final class TodayCardUITests: XCTestCase {
 
         pager.swipeLeft()
         XCTAssertTrue(onReaders(app), "no wrap-around past the last page")
-        pager.swipeRight()
-        XCTAssertTrue(onAffirmation(app))
-        pager.swipeRight()
-        XCTAssertTrue(onWisdom(app))
+        XCTAssertTrue(swipe(pager, .right, to: "affirmation", app) { onAffirmation($0) })
+        XCTAssertTrue(swipe(pager, .right, to: "wisdom", app) { onWisdom($0) })
         pager.swipeRight()
         XCTAssertTrue(onWisdom(app), "no wrap-around before the first page")
         XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
