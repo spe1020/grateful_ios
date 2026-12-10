@@ -393,9 +393,11 @@ final class AccountTests: XCTestCase {
     func testOtherAccountDaysNeverCountTowardMilestones() throws {
         for d in 1...6 { try insert("A", on: String(format: "2026-11-%02d", d), owner: "aa") }
         let repo = JournalRepository(context: context, activeOwner: nil)
+        try repo.markPassedOnFirstUseOnce(today: "2026-11-21")
         try repo.save(text: "first of mine", for: day("2026-11-21"))
         XCTAssertEqual(try repo.totalReflectionCount(), 1)
-        XCTAssertEqual(try repo.takeMilestone(), 1, "the 1st, not the 7th")
+        XCTAssertEqual(try repo.streak(today: "2026-11-21").current, 1, "another account's days never join the streak")
+        XCTAssertEqual(try repo.celebrate(today: "2026-11-21"), 1, "day one, not a streak milestone")
     }
 
     // MARK: Delete account (P338, r2 with Audit D1–D4)

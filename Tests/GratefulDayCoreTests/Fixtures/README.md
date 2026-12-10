@@ -16,3 +16,9 @@ commit `a33f42c` (Node, `vite-node`, the repo's `node_modules`). Nothing here wa
 **Not covered here:** capturing events from a running browser session (the fixtures come from the
 same functions the browser runs, but not through the UI), and the `client` tag web adds on https.
 The generator scripts are in `scripts/fixtures/` (see its README to re-run them).
+
+`streak_samples.json` (P377, 2026-12-09): web's `calculateStreaks`, `shouldShowMilestoneHint`,
+`getNextMilestone` and `pickCelebration` from `src/lib/streakUtils.ts` at web main `3970dde`, run with
+Node's type stripping (no `node_modules`). 140 day sets around DST changes, month and year ends and a
+leap day, some with invalid dates; streak lengths 0…400. Identical output under `TZ=America/Chicago`
+and `TZ=America/Santiago`. Generator: `scripts/fixtures/streak_samples.ts`.

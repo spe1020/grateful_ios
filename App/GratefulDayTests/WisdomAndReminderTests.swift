@@ -144,7 +144,7 @@ final class WisdomAndReminderTests: XCTestCase {
         let c = try XCTUnwrap(store.container, "\(store.state)")
         let r = JournalRepository(context: c.mainContext)
         XCTAssertEqual(try r.text(for: d), "from M3b")
-        XCTAssertNil(try r.takeMilestone(), "the acknowledged milestone survived")
+        XCTAssertNil(try r.celebrate(today: d.dateString), "the acknowledged milestone survived")
         try r.setFlag(JournalFlag.reminderOfferShown)
         XCTAssertTrue(try r.flag(JournalFlag.reminderOfferShown))
     }

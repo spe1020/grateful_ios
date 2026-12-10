@@ -329,7 +329,10 @@ final class SyncService {
         do {
             summary = try RemoteImporter(context: context, owner: owner).apply(days)
             // Milestones this account passed elsewhere are never shown here.
-            try JournalRepository(context: context, activeOwner: owner).markPassedMilestonesSeen()
+            // Celebrations open only after a complete read (Audit #75 M1):
+            // an offline first pass imports nothing and must not count.
+            try JournalRepository(context: context, activeOwner: owner)
+                .markPassedMilestonesSeen(importSucceeded: Self.journalReadComplete(journal, set: set))
         } catch {
             StorageLog.error("Importing from relays failed", error: error)
             status = .failed
@@ -406,5 +409,18 @@ final class SyncService {
         } catch {
             StorageLog.error("Publishing failed", error: error)
         }
+    }
+}
+
+extension SyncService {
+    /// Whether a journal read counts as an import that succeeded, for the
+    /// streak's celebration gate (spec §6, AC 19; Audit #75 M1): the relay
+    /// list was found or known to be absent (the write set is known), and at
+    /// least 2 read relays answered EOSE, or every one when there are fewer
+    /// (the same "2 distinct relays" rule as "no copy", Seth 3f1c5fd4).
+    static func journalReadComplete(_ journal: FetchResult, set: RelaySet) -> Bool {
+        guard set.write != nil, !set.read.isEmpty else { return false }
+        let answered = Set(set.read).filter { journal.outcomes[$0] == .answered }.count
+        return answered >= min(2, Set(set.read).count)
     }
 }

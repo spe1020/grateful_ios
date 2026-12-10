@@ -220,51 +220,106 @@ struct JournalRepository {
         try otherAccountReflections(from: dateString, through: dateString).first?.notesText
     }
 
-    // MARK: - Milestones (totals only, shown once)
+    // MARK: - Streak (P377, Prep's streak spec §2, §6, §7; Audit b272db84)
 
-    static let milestones = [1, 7, 30, 100, 365]
+    /// The days the streak counts: the same days the Calendar marks for this
+    /// journal. Guest rows and the active owner's non-empty rows, plus the
+    /// owner's blocked days (Prep R2–R4), all time. Never another account's.
+    func streakDates() throws -> Set<String> {
+        Set(try visibleReflections().map(\.dateString))
+            .union(try blockedDates(from: "", through: "9999-12-31"))
+    }
 
-    /// The milestone to show after a save: only when the total is exactly a
-    /// milestone that hasn't been shown. Every milestone the total has
-    /// passed is recorded as shown, silently when it wasn't hit exactly
-    /// (for example after a large import), so none is ever shown late or
-    /// with the wrong number (Chief P12).
+    func streak(today: String) throws -> Streak.Result {
+        Streak.calculate(try streakDates(), today: today)
+    }
+
+    /// The celebration a save on this iPhone has reached, or nil. Records
+    /// nothing: the caller holds it and calls `acknowledgeCelebration` just
+    /// before showing it, so a kill or account switch in between loses
+    /// nothing (spec §6).
     ///
-    /// Acknowledgements are kept per account (or for the guest journal), so
-    /// another account on this iPhone still gets its own line (P38, interop
-    /// §2.6). Records from before that count for every account: a line is
-    /// hidden rather than repeated.
-    func takeMilestone(now: Date = .now) throws -> Int? {
-        let total = try totalReflectionCount()
-        let passed = try unshownMilestones(upTo: total)
-        guard !passed.isEmpty else { return nil }
-        try record(passed, now: now)
-        return passed.contains(total) ? total : nil
+    /// - Day one: the first reflection in this journal (total exactly 1),
+    ///   unless "Your first reflection." was already shown (its per-journal
+    ///   record or an older shared `AcknowledgedMilestone`).
+    /// - Streak milestones (7+): the highest not yet shown (web
+    ///   `pickCelebration`). Each shows at most once per journal here.
+    /// - A connected account celebrates nothing until an import from relays
+    ///   has succeeded on this iPhone (Chief, Sous risk 2; Prep gap 3).
+    func pickCelebration(today: String) throws -> Int? {
+        if let owner = activeOwner, try !flag(Self.importDoneFlag(owner)) { return nil }
+        guard try flag(markedFlag) else { return nil }  // marked on Today load first
+        let result = try streak(today: today)
+        if let highest = try unshownStreakMilestones(upTo: result.current).max() { return highest }
+        if result.total == 1, try !dayOneShown() { return 1 }
+        return nil
     }
 
-    /// After an import: every milestone the account had already passed
-    /// elsewhere is marked as seen and never shown here (Prep §2.6 ruling 3).
-    /// Only crossing a total on this iPhone shows the line.
-    func markPassedMilestonesSeen(now: Date = .now) throws {
-        let passed = try unshownMilestones(upTo: try totalReflectionCount())
-        if !passed.isEmpty { try record(passed, now: now) }
-    }
-
-    private var milestoneScope: String { "milestoneShown|\(activeOwner ?? "guest")|" }
-
-    private func unshownMilestones(upTo total: Int) throws -> [Int] {
-        let legacy = Set(try context.fetch(FetchDescriptor<AcknowledgedMilestone>()).map(\.total))
-        let prefix = milestoneScope
-        let mine = Set(try context.fetch(FetchDescriptor<JournalFlag>(predicate: #Predicate { $0.name.starts(with: prefix) }))
-            .compactMap { Int($0.name.dropFirst(prefix.count)) })
-        return Self.milestones.filter { $0 <= total && !legacy.contains($0) && !mine.contains($0) }
-    }
-
-    private func record(_ milestones: [Int], now: Date) throws {
-        for m in milestones {
-            let name = milestoneScope + String(m)
-            if try !flag(name) { context.insert(JournalFlag(name: name, setAt: now)) }
+    /// Record `milestone` as shown, and every lower streak milestone with it
+    /// (a fresh streak past several shows one sheet, not many). Throws if the
+    /// write fails; the sheet is then not shown (Audit M4 L2).
+    func acknowledgeCelebration(_ milestone: Int, now: Date = .now) throws {
+        if milestone == 1 {
+            try recordShown(dayOne: true, streak: [], now: now)
+        } else {
+            try recordShown(dayOne: false, streak: Streak.streakMilestones.filter { $0 <= milestone }, now: now)
         }
+    }
+
+    /// Once per journal (each account, and the guest journal), the first time
+    /// the streak is computed in the streak build: everything already passed
+    /// is recorded as shown, silently (spec §7, upgrade; Audit gap 1). An
+    /// account signed out at upgrade is marked the next time it is active.
+    func markPassedOnFirstUseOnce(today: String, now: Date = .now) throws {
+        guard try !flag(markedFlag) else { return }
+        try markPassed(today: today, now: now)
+        try setFlag(markedFlag, now: now)
+    }
+
+    /// After an import from relays: everything this account has already
+    /// passed is recorded as shown and never celebrated here (P37 ruling 3,
+    /// spec §7). The account's import gate opens only when the read was
+    /// complete (`importSucceeded`), never on a pass that read nothing.
+    func markPassedMilestonesSeen(importSucceeded: Bool, today: String = JournalDay(containing: .now).dateString,
+                                  now: Date = .now) throws {
+        try markPassed(today: today, now: now)
+        try setFlag(markedFlag, now: now)
+        if importSucceeded, let owner = activeOwner { try setFlag(Self.importDoneFlag(owner), now: now) }
+    }
+
+    static func importDoneFlag(_ owner: String) -> String { "streakImportDone|\(owner)" }
+
+    private func markPassed(today: String, now: Date) throws {
+        let result = try streak(today: today)
+        let dayOne = try result.total >= 1 && !dayOneShown()
+        let passed = try unshownStreakMilestones(upTo: result.current)
+        if dayOne || !passed.isEmpty { try recordShown(dayOne: dayOne, streak: passed, now: now) }
+    }
+
+    private var scope: String { activeOwner ?? "guest" }
+    private var markedFlag: String { "streakMarked|\(scope)" }
+    /// The day-one record: the same name the reflection-total "1" used.
+    private var dayOneFlag: String { "milestoneShown|\(scope)|1" }
+    /// Streak records, kept apart from the old reflection-total records, so
+    /// an old "7 reflections" record can't hide "7 days" (spec §6).
+    private var streakPrefix: String { "streakMilestoneShown|\(scope)|" }
+
+    private func dayOneShown() throws -> Bool {
+        // Records from before P38 (one per iPhone) count for every journal.
+        let legacy = try context.fetch(FetchDescriptor<AcknowledgedMilestone>()).contains { $0.total == 1 }
+        return try legacy || flag(dayOneFlag)
+    }
+
+    private func unshownStreakMilestones(upTo current: Int) throws -> [Int] {
+        let prefix = streakPrefix
+        let shown = Set(try context.fetch(FetchDescriptor<JournalFlag>(predicate: #Predicate { $0.name.starts(with: prefix) }))
+            .compactMap { Int($0.name.dropFirst(prefix.count)) })
+        return Streak.streakMilestones.filter { $0 <= current && !shown.contains($0) }
+    }
+
+    private func recordShown(dayOne: Bool, streak: [Int], now: Date) throws {
+        let names = (dayOne ? [dayOneFlag] : []) + streak.map { streakPrefix + String($0) }
+        for name in names where try !flag(name) { context.insert(JournalFlag(name: name, setAt: now)) }
         try context.save()
     }
 

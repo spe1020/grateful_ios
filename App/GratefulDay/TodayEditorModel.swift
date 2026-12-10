@@ -40,8 +40,15 @@ final class TodayEditorModel {
     private(set) var showWelcomeBack = false
     private(set) var draft: DraftBuffer!
     private(set) var hasUnsavedChanges = false
-    /// A milestone reached by this session's saves, shown once (criterion 7).
-    private(set) var milestoneMessage: String?
+    /// The writing streak for this journal, as of `day` (P377). Nil until
+    /// read, and after a failed read: the strip is then hidden.
+    private(set) var streak: Streak.Result?
+    /// A celebration a save reached, held in memory only and not yet
+    /// recorded (spec §6): dropped with this model on an account switch, and
+    /// on a day change.
+    private(set) var heldCelebration: Int?
+    /// The celebration being shown; recorded as shown before it was set.
+    private(set) var celebration: Int?
     /// The one-time reminder offer, after the 2nd saved reflection (M4).
     private(set) var showReminderOffer = false
     /// Bumped when an edit is refused at the cap; the editor view reads it.
@@ -51,16 +58,20 @@ final class TodayEditorModel {
     private let now: () -> Date
     private var pendingSave: Task<Void, Never>?
     private let sleep: @MainActor (Duration) async throws -> Void
+    private let acknowledge: ((Int) throws -> Void)?
 
     /// `save` replaces the repository write; tests use it to inject failures.
+    /// `acknowledge` replaces recording a celebration as shown (the same).
     /// `sleep` replaces the save timer's wait; tests use it to control time.
     init(repository: JournalRepository, day: JournalDay, now: @escaping () -> Date = { .now },
          save: ((String, JournalDay) throws -> Void)? = nil,
+         acknowledge: ((Int) throws -> Void)? = nil,
          sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.repository = repository
         self.day = day
         self.now = now
         self.sleep = sleep
+        self.acknowledge = acknowledge
         self.draft = DraftBuffer { [unowned self] text in
             if let save {
                 try save(text, self.day)
@@ -88,6 +99,7 @@ final class TodayEditorModel {
                 draft.text = try repository.entry(for: day.dateString)?.notesText ?? ""
                 hasUnsavedChanges = false
                 loadState = .blocked
+                refreshStreak()
                 return
             }
             draft.text = try repository.text(for: day)
@@ -95,6 +107,7 @@ final class TodayEditorModel {
             let previous = try repository.latestReflectionDate(before: day.dateString)
             showWelcomeBack = draft.text.isEmpty && Self.isWelcomeBack(lastReflection: previous, today: day)
             loadState = .ready
+            refreshStreak()
         } catch let error {
             loadState = .readFailed
             StorageLog.error("Reading today's entry failed", error: error)
@@ -151,7 +164,8 @@ final class TodayEditorModel {
         guard isEditable, draft.commit() else { return false }
         cancelPendingSave()
         hasUnsavedChanges = false
-        checkMilestone()
+        refreshStreak()
+        checkCelebration()
         checkReminderOffer()
         return true
     }
@@ -170,14 +184,17 @@ final class TodayEditorModel {
         guard flush() else { return }
         day = newDay
         loadState = .loading
-        milestoneMessage = nil
+        heldCelebration = nil
         load()
     }
 
     /// After a relay read imported changes: reload unless the person has
     /// unsaved typing (which always wins locally; M5b-2 handles the rest).
     func reloadIfClean() {
-        guard !hasUnsavedChanges else { return }
+        guard !hasUnsavedChanges else {
+            refreshStreak()
+            return
+        }
         load()
     }
 
@@ -207,15 +224,46 @@ final class TodayEditorModel {
         showReminderOffer = true
     }
 
-    private func checkMilestone() {
-        guard hasReflection, let reached = try? repository.takeMilestone(now: now()) else { return }
-        milestoneMessage = Self.milestoneText(reached)
+    /// Read the streak again. The first time for this journal in the streak
+    /// build, everything already passed is recorded as shown, before any
+    /// save is checked (spec §7).
+    func refreshStreak() {
+        do {
+            try repository.markPassedOnFirstUseOnce(today: day.dateString, now: now())
+            streak = try repository.streak(today: day.dateString)
+        } catch {
+            streak = nil
+            StorageLog.error("Reading the streak failed", error: error)
+        }
     }
 
-    /// Prep's approved copy: quiet, one line, totals only.
-    static func milestoneText(_ total: Int) -> String {
-        total == 1 ? "Your first reflection." : "That's \(total) reflections."
+    /// After a save: hold the celebration it reached, if any. Nothing is
+    /// recorded until it is about to show.
+    private func checkCelebration() {
+        guard hasReflection, let picked = try? repository.pickCelebration(today: day.dateString) else { return }
+        heldCelebration = picked
     }
+
+    /// Today is visible with the editor unfocused and nothing else on top:
+    /// record the held celebration, and show it only if that saved (Audit
+    /// M4 L2). A failed write keeps nothing held; the next save picks again.
+    func presentHeldCelebration() {
+        guard let held = heldCelebration, celebration == nil else { return }
+        heldCelebration = nil
+        do {
+            if let acknowledge {
+                try acknowledge(held)
+            } else {
+                try repository.acknowledgeCelebration(held, now: now())
+            }
+        } catch {
+            StorageLog.error("Recording a celebration failed", error: error)
+            return
+        }
+        celebration = held
+    }
+
+    func dismissCelebration() { celebration = nil }
 
     /// Delete the day's reflection (after the user confirmed).
     func deleteReflection() throws {
@@ -223,6 +271,8 @@ final class TodayEditorModel {
         try repository.delete(day, now: now())
         draft.text = ""
         hasUnsavedChanges = false
+        heldCelebration = nil
+        refreshStreak()
     }
 
     /// Arm the save timer for the first unsaved edit. Later edits don't
