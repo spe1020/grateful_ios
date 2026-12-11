@@ -486,13 +486,11 @@ final class KeyExportTests: XCTestCase {
             String(project[Range($0.range(at: 1), in: project)!])
         })
         XCTAssertEqual(keys, ["CFBundleDisplayName", "UIApplicationSceneManifest_Generation", "UILaunchScreen_Generation",
-                              "UISupportedInterfaceOrientations", "NSFaceIDUsageDescription",
-                              "ITSAppUsesNonExemptEncryption"])
+                              "UISupportedInterfaceOrientations", "NSFaceIDUsageDescription"])
         XCTAssertEqual(project.components(separatedBy: #"INFOPLIST_KEY_NSFaceIDUsageDescription = "Confirm it's you to show your journal key.";"#).count - 1, 2,
                        "Debug and Release")
-        // Export compliance (Seth dc5b1b4a, Chief fa5e3989): declared YES in Debug and Release.
-        XCTAssertEqual(project.components(separatedBy: "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = YES;").count - 1, 2,
-                       "Debug and Release")
+        // No export compliance key: Apple rejects YES without a code (error 90592), and NO is Seth's to declare.
+        XCTAssertFalse(project.contains("ITSAppUsesNonExemptEncryption"))
     }
 
     /// S6: in AccountCopy, "nsec" appears only on the F5 import screen and Screen 1.
