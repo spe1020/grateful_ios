@@ -45,6 +45,67 @@ final class ColorContrastTests: XCTestCase {
         XCTAssertEqual(Self.contrast(GDColor.mutedForeground, GDColor.card, UITraitCollection(userInterfaceStyle: .light)), 5.68, accuracy: 0.02)
     }
 
+    /// Every text colour on Today, on the surface it's drawn on. Translucent
+    /// colours are composited first: `surfaces` is bottom to top.
+    func testTodayTextReachesAAOnItsSurface() {
+        let onCard = [GDColor.todayCard]
+        let onInset = [GDColor.todayCard, GDColor.inset]
+        let onStreak = [GDColor.background, GDColor.streakDone]
+        let onPendingStreak = [GDColor.background, GDColor.streakPending]
+        let pairs: [(String, Color, [Color])] = [
+            ("date", GDColor.foreground, [GDColor.background]),
+            ("Day N", GDColor.accentText, [GDColor.background]),
+            ("of 365", GDColor.dayLineText, [GDColor.background]),
+            ("streak, done", GDColor.foreground, onStreak),
+            ("streak, pending", GDColor.mutedForeground, onPendingStreak),
+            ("days to 200", GDColor.streakSecondary, onStreak),
+            ("write today", GDColor.streakSecondary, onPendingStreak),
+            ("eyebrow, Reflect button and chip", GDColor.accentText, onCard),
+            ("passage and affirmation", GDColor.foreground, onCard),
+            ("reading", GDColor.bodyText, onCard),
+            ("author", GDColor.authorText, onCard),
+            ("metadata and citation", GDColor.metadataText, onCard),
+            ("Carry it with you", GDColor.metadataText, onInset),
+            ("question", GDColor.foreground, onInset),
+            ("editor text", GDColor.foreground, [GDColor.card]),
+        ]
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            for (name, text, surfaces) in pairs {
+                let ratio = Self.contrast(text, over: surfaces, traits)
+                print("TODAY-CONTRAST \(style == .dark ? "dark" : "light") \(name) \(String(format: "%.2f", ratio))")
+                XCTAssertGreaterThanOrEqual(ratio, 4.5,
+                    "\(name), \(style == .dark ? "dark" : "light"): \(String(format: "%.2f", ratio)):1")
+            }
+        }
+    }
+
+    /// The active page dot is a control's state, so it needs 3:1. The
+    /// inactive dots are decorative and have no floor.
+    func testActivePageDotReachesNonTextContrast() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            XCTAssertGreaterThanOrEqual(Self.contrast(GDColor.dotActive, over: [GDColor.todayCard], UITraitCollection(userInterfaceStyle: style)), 3)
+        }
+    }
+
+    /// Contrast of `text` over the stack of `surfaces`, bottom first.
+    static func contrast(_ text: Color, over surfaces: [Color], _ traits: UITraitCollection) -> Double {
+        let surface = surfaces.dropFirst().reduce(surfaces[0]) { composite($1, over: $0, traits) }
+        return contrast(composite(text, over: surface, traits), surface, traits)
+    }
+
+    /// `top` drawn over an opaque `bottom`.
+    static func composite(_ top: Color, over bottom: Color, _ traits: UITraitCollection) -> Color {
+        func parts(_ c: Color) -> [CGFloat] {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(c).resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a)
+            return [r, g, b, a]
+        }
+        let t = parts(top), b = parts(bottom)
+        func mix(_ i: Int) -> CGFloat { t[i] * t[3] + b[i] * (1 - t[3]) }
+        return Color(uiColor: UIColor(red: mix(0), green: mix(1), blue: mix(2), alpha: 1))
+    }
+
     /// WCAG 2 contrast ratio between two resolved colours.
     static func contrast(_ a: Color, _ b: Color, _ traits: UITraitCollection) -> Double {
         let la = luminance(a, traits), lb = luminance(b, traits)

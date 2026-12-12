@@ -9,7 +9,7 @@ import GratefulDayCore
 /// real Today card for every scheduled passage instead of today's alone.
 ///
 /// Sizes are read from the settled layout (Prep, P221): after the first pass
-/// the card resizes to its tallest page, and that later pass is where a text
+/// the card resizes to its current page, and that later pass is where a text
 /// gets squeezed.
 @MainActor
 final class WisdomCardLayoutTests: XCTestCase {
@@ -60,11 +60,11 @@ final class WisdomCardLayoutTests: XCTestCase {
                 window.layoutIfNeeded()
                 window.isHidden = true
 
-                var expected: [(WisdomCardLayoutPart, Text)] = [
-                    (.carryLabel, Text("Carry it with you").font(GDFont.sectionLabel)),
+                var expected: [(WisdomCardLayoutPart, AnyView)] = [
+                    (.carryLabel, AnyView(Eyebrow("Carry it with you"))),
                 ]
                 if let p = item.provenance, URL(string: p.url) != nil {
-                    expected.append((.sourceLink, Text(p.location).font(.caption).underline()))
+                    expected.append((.sourceLink, AnyView(Text(p.location).font(.caption).underline())))
                 }
                 for (part, text) in expected {
                     // Fails closed: a text that never reported counts as squeezed.

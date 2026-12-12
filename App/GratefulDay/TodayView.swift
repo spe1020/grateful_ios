@@ -32,6 +32,9 @@ struct TodayView: View {
     @State private var conflictLineDismissed = false
     /// The Today card's page, "YYYY-MM-DD|pageId" (device-local, not synced).
     @AppStorage(TodayCardSelection.defaultsKey) private var storedCardPage = ""
+    /// The Today card's top is scrolled off the top of the screen.
+    @State private var cardTopHidden = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Share publicly (spec r2 §4): the open sheet's note, the last attempt's
     /// result in it when it wasn't shared, and the attempt in flight.
     @State private var sharePreview: SharePreview?
@@ -47,16 +50,23 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: GDSpacing.large) {
-                    Text(TodayView.title(for: day.day))
-                        .font(GDFont.dateTitle)
-                        .foregroundStyle(GDColor.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("today.date")
-                        // VoiceOver order: date, Today card, question, editor.
-                        .accessibilitySortPriority(5)
+                    VStack(alignment: .leading, spacing: GDSpacing.dayLineGap) {
+                        Text(TodayView.title(for: day.day))
+                            .font(GDFont.dateTitle)
+                            .foregroundStyle(GDColor.foreground)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("today.date")
+                            // VoiceOver order: date, Today card, question, editor.
+                            .accessibilitySortPriority(5)
+                        if let line = DayOfYear(day: day.day) {
+                            DayOfYearLine(line: line)
+                                .accessibilitySortPriority(4.8)
+                        }
+                    }
 
                     // P377: the streak, directly under the date (spec §4).
                     if let editor, editor.loadState == .ready || editor.loadState == .blocked,
@@ -76,6 +86,8 @@ struct TodayView: View {
                     let pages = cardPages
                     if !pages.isEmpty {
                         TodayCard(pages: pages, selection: cardSelection(pageIds: pages.map(\.id)))
+                            .onGeometryChange(for: Bool.self, of: { $0.frame(in: .scrollView).minY < 0 }) { cardTopHidden = $0 }
+                            .id(Self.cardScrollID)
                             .accessibilitySortPriority(3)
                     }
 
@@ -213,8 +225,16 @@ struct TodayView: View {
                     }
                 }
                 .padding(.horizontal, GDSpacing.medium)
-                .padding(.vertical, GDSpacing.large)
+                .padding(.top, GDSpacing.todayTop)
+                .padding(.bottom, GDSpacing.large)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            // The card takes each page's own height. From deep inside a tall
+            // page, a shorter one would land off the top of the screen, so
+            // bring the new page's start into view.
+            .onChange(of: storedCardPage) { _, _ in
+                guard cardTopHidden else { return }
+                withAnimation(reduceMotion ? nil : TodayCard.pageChange) { scroll.scrollTo(Self.cardScrollID, anchor: .top) }
             }
             .scrollDismissesKeyboard(.interactively)
             // P59: room below the last line for the floating tab bar, so
@@ -222,6 +242,7 @@ struct TodayView: View {
             .contentMargins(.bottom, GDSpacing.tabBarClearance, for: .scrollContent)
             .background(GDColor.background.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            }
             .sheet(item: $setAside) { filter in
                 NavigationStack { SetAsideView(only: filter.ids) }
             }
@@ -438,6 +459,8 @@ struct TodayView: View {
         }
     }
 
+    private static let cardScrollID = "todayCard.scroll"
+
     private func refreshDay() {
         day = TodayDayRefresh.refresh(current: day, editor: editor, now: .now, timeZone: .current)
     }
@@ -466,6 +489,44 @@ struct TodayView: View {
     static func title(for day: DailyEntry.Day) -> String {
         let midnight = Date(timeIntervalSince1970: TimeInterval(day.publishedAt))
         return midnight.formatted(.dateTime.weekday(.wide).month(.wide).day())
+    }
+}
+
+/// "Day 346 of 365": the day's place in its year, in the user's calendar and
+/// time zone, as the date title above it is.
+struct DayOfYear: Equatable {
+    let number: Int
+    let count: Int
+
+    init?(day: DailyEntry.Day, calendar: Calendar = .current) {
+        let date = Date(timeIntervalSince1970: TimeInterval(day.publishedAt))
+        guard let number = calendar.ordinality(of: .day, in: .year, for: date),
+              let count = calendar.range(of: .day, in: .year, for: date)?.count else { return nil }
+        self.number = number
+        self.count = count
+    }
+
+    var dayText: String { "Day \(number)" }
+    var ofText: String { " of \(count)" }
+}
+
+private struct DayOfYearLine: View {
+    let line: DayOfYear
+
+    var body: some View {
+        Text(text)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("today.dayOfYear")
+    }
+
+    private var text: AttributedString {
+        var day = AttributedString(line.dayText)
+        day.font = GDFont.dayLineStrong
+        day.foregroundColor = GDColor.accentText
+        var of = AttributedString(line.ofText)
+        of.font = GDFont.dayLine
+        of.foregroundColor = GDColor.dayLineText
+        return day + of
     }
 }
 
@@ -570,14 +631,7 @@ private struct TodayEditorSection: View {
                         .accessibilityIdentifier("today.placeholder")
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: GDRadius.card, style: .continuous)
-                    .fill(GDColor.card)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: GDRadius.card, style: .continuous)
-                    .strokeBorder(GDColor.border, lineWidth: 1)
-            )
+            .cardSurface(fill: GDColor.card, border: GDColor.border)
 
             // S13: directly below the text field, while the text holds a key.
             if let finding = model.keyFinding(ownerPubkey: ownerPubkey) {

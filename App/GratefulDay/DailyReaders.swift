@@ -70,9 +70,12 @@ struct ReaderPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: GDSpacing.small) {
             Text(item.tradition)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(GDColor.foreground)
+                .font(GDFont.chip)
+                .foregroundStyle(GDColor.accentText)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, GDSpacing.chipVertical)
+                .padding(.horizontal, GDSpacing.chipHorizontal)
+                .overlay(Capsule().strokeBorder(GDColor.accentText, lineWidth: GDSize.hairline))
                 .accessibilityIdentifier("readers.tradition")
             Text(item.passage ?? "")
                 .font(GDFont.wisdomPassage)
@@ -83,7 +86,7 @@ struct ReaderPage: View {
                 .accessibilityIdentifier("readers.passage")
             Text("— \(item.attribution ?? "")")
                 .font(GDFont.sectionLabel)
-                .foregroundStyle(GDColor.foreground)
+                .foregroundStyle(GDColor.metadataText)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGSize.self, of: { $0.size }) { reportLayout?(.readersAttribution, $0) }
                 .accessibilityIdentifier("readers.attribution")

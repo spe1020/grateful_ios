@@ -47,25 +47,24 @@ struct WisdomCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(DailyWisdom.attribution(item))
                     .font(GDFont.sectionLabel)
-                    .foregroundStyle(GDColor.foreground)
+                    .foregroundStyle(GDColor.authorText)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("wisdom.author")
                 Text(DailyWisdom.wording(item))
                     .font(.caption)
-                    .foregroundStyle(GDColor.foreground)
+                    .foregroundStyle(GDColor.metadataText)
                     .fixedSize(horizontal: false, vertical: true)
                 // The source link gets its own full-size tap target.
                 if let p = item.provenance, let url = URL(string: p.url) {
                     Link(destination: url) {
-                        // Body colour, underlined: the accent tint fails
-                        // contrast on the card background.
+                        // Underlined, so it reads as a link without the accent.
                         // D11: like every other text here, never squeezed
                         // below its full height (two lines at the largest
                         // sizes on narrow phones).
                         Text(p.location)
                             .font(.caption)
                             .underline()
-                            .foregroundStyle(GDColor.foreground)
+                            .foregroundStyle(GDColor.metadataText)
                             .fixedSize(horizontal: false, vertical: true)
                             .onGeometryChange(for: CGSize.self, of: { $0.size }) { reportLayout?(.sourceLink, $0) }
                             .frame(minHeight: 44)
@@ -76,42 +75,46 @@ struct WisdomCard: View {
             }
             if let reading = item.interpretation {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("A reading by Grateful Day")
-                        .font(.caption)
-                        .foregroundStyle(GDColor.foreground)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Eyebrow("A reading by Grateful Day")
                     Text(reading)
                         .font(GDFont.body)
-                        .foregroundStyle(GDColor.foreground)
+                        .foregroundStyle(GDColor.bodyText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)
             }
-            Divider()
             VStack(alignment: .leading, spacing: GDSpacing.small) {
                 // D9: without its own vertical fixedSize this label was the
                 // one text the card could squeeze, cut to one line at the
                 // largest text sizes on some days.
-                Text("Carry it with you")
-                    .font(GDFont.sectionLabel)
-                    .foregroundStyle(GDColor.foreground)
-                    .fixedSize(horizontal: false, vertical: true)
+                Eyebrow("Carry it with you", color: GDColor.metadataText)
                     .onGeometryChange(for: CGSize.self, of: { $0.size }) { reportLayout?(.carryLabel, $0) }
                 Text(DailyWisdom.prompt(item))
-                    .font(GDFont.body.weight(.medium))
+                    .displayFont(.question)
                     .foregroundStyle(GDColor.foreground)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.vertical, GDSpacing.insetVertical)
+            .padding(.horizontal, GDSpacing.insetHorizontal)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: GDRadius.inset, style: .continuous).fill(GDColor.inset))
+            .overlay(RoundedRectangle(cornerRadius: GDRadius.inset, style: .continuous)
+                .strokeBorder(GDColor.insetBorder, lineWidth: GDSize.hairline))
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("wisdom.question")
             if !isPinned {
                 Button(action: onReflect) {
                     Text("Reflect on this")
-                        .font(GDFont.sectionLabel.weight(.semibold))
-                        .foregroundStyle(GDColor.foreground)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                        .font(GDFont.button)
+                        .foregroundStyle(GDColor.accentText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, GDSpacing.buttonHorizontal)
+                        .padding(.vertical, GDSpacing.small)
+                        .frame(minHeight: GDSize.minTapTarget)
+                        .overlay(Capsule().strokeBorder(GDColor.accentText, lineWidth: GDSize.hairline))
+                        .contentShape(Capsule())
                 }
+                    .buttonStyle(.plain)
                     .accessibilityHint("Keeps the question above your writing. Nothing is added to your reflection.")
                     .accessibilityIdentifier("wisdom.reflect")
             }
