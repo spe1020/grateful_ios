@@ -107,7 +107,7 @@ THE SOFTWARE.
 
 ## 4. SwiftCrypto (portions bundled inside swift-secp256k1)
 
-- **Source:** [apple/swift-crypto](https://github.com/apple/swift-crypto) `4.3.0` (commit `fa308c07a6fa04a727212d793e761460e41049c3`). swift-secp256k1 `0.23.0` extracts a few SwiftCrypto files (errors, digest and signature protocols, `SecureBytes`, ASN.1 helpers) into `Sources/Shared/swift-crypto/`, and its `SharedSourcesPlugin` compiles them into the `P256K` target this app uses.
+- **Source:** [apple/swift-crypto](https://github.com/apple/swift-crypto) `4.3.0` (commit `fa308c07a6fa04a727212d793e761460e41049c3`). swift-secp256k1 `0.23.0` extracts a few SwiftCrypto files (errors, digest and signature protocols, `SecureBytes`, ASN.1 helpers) into `Sources/Shared/swift-crypto/`, and its `SharedSourcesPlugin` compiles them into the `P256K` target this app uses. Eight more files in `Sources/Shared/` (such as `HashDigest.swift` and `SafeCompare.swift`) are SwiftCrypto files modified by Timechain Software Initiative, Inc., and say so in their headers.
 - **License:** Apache License 2.0. The project's NOTICE and LICENSE at `4.3.0` follow.
 
 ```
