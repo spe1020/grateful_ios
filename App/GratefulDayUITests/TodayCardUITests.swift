@@ -13,8 +13,12 @@ final class TodayCardUITests: XCTestCase {
         if app.state == .runningForeground { TodayCardUITests.showWisdom(app) }
     }
 
+    @MainActor
     private func launch(largestText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
+        // Its own empty journal and no account (P334), so a sheet or a row
+        // left by another run can't cover or move the card.
+        app.launchArguments += ["-uiTestFreshStore", "-uiTestNoRelays"]
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
@@ -56,10 +60,23 @@ final class TodayCardUITests: XCTestCase {
         return isShownInCard(text, app)
     }
 
-    /// Editor top relative to the date title, so a scroll of Today itself
-    /// doesn't count as the editor moving.
-    private func editorOffset(_ app: XCUIApplication) -> CGFloat {
-        app.textViews["today.editor"].frame.minY - app.staticTexts["today.date"].frame.minY
+    @MainActor
+    private func cardHeight(_ app: XCUIApplication) -> CGFloat {
+        app.descendants(matching: .any)["todayCard"].frame.height
+    }
+
+    /// The gap between the card and the editor. The card takes each page's
+    /// own height (item 10), so the editor follows its bottom edge.
+    @MainActor
+    private func editorGap(_ app: XCUIApplication) -> CGFloat {
+        app.textViews["today.editor"].frame.minY - app.descendants(matching: .any)["todayCard"].frame.maxY
+    }
+
+    /// The start of the page is on screen, not scrolled off the top.
+    @MainActor
+    private func pageStartIsOnScreen(_ id: String, _ app: XCUIApplication) -> Bool {
+        let y = app.staticTexts["todayCard.label.\(id)"].frame.minY
+        return y >= 0 && y < app.windows.firstMatch.frame.maxY
     }
 
     /// Scrolls the dots into view first: a coordinate tap lands wherever the
@@ -109,28 +126,30 @@ final class TodayCardUITests: XCTestCase {
     }
 
     /// Criteria 1, 3 and 6: swipe moves one page and doesn't wrap, dots
-    /// switch page, the editor stays put, "Reflect on this" is on Wisdom only.
-    func testSwipeAndDotsChangePageWithoutMovingTheEditor() {
+    /// switch page, the card resizes and the editor follows it, "Reflect on this" is on Wisdom only.
+    @MainActor
+    func testSwipeAndDotsChangePageAndResizeTheCard() {
         let app = launch()
         XCTAssertTrue(onWisdom(app))
         XCTAssertTrue(app.staticTexts["todayCard.label.wisdom"].exists)
         XCTAssertEqual(app.staticTexts["todayCard.label.wisdom"].label, "Daily Wisdom")
         XCTAssertTrue(app.buttons["wisdom.reflect"].exists)
-        let offset = editorOffset(app)
+        let gap = editorGap(app), wisdomHeight = cardHeight(app)
         let pager = app.scrollViews["todayCard.pager"]
 
         XCTAssertTrue(swipe(pager, .left, to: "affirmation", app) { onAffirmation($0) })
         XCTAssertEqual(app.staticTexts["todayCard.label.affirmation"].label, "Daily Affirmation")
         XCTAssertFalse(app.staticTexts["affirmation.text"].label.isEmpty)
         XCTAssertFalse(app.buttons["wisdom.reflect"].exists, "Reflect on this is on Wisdom only")
-        XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5, "the editor doesn't move")
+        XCTAssertEqual(editorGap(app), gap, accuracy: 0.5, "the editor follows the card")
+        XCTAssertLessThan(cardHeight(app), wisdomHeight, "the card shrinks to the affirmation")
 
         XCTAssertTrue(swipe(pager, .left, to: "readers", app) { onReaders($0) })
         XCTAssertEqual(app.staticTexts["todayCard.label.readers"].label, "Daily Readers")
         XCTAssertFalse(app.staticTexts["readers.passage"].label.isEmpty)
         XCTAssertTrue(app.staticTexts["readers.attribution"].label.hasPrefix("— "))
         XCTAssertFalse(app.buttons["wisdom.reflect"].exists)
-        XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5, "the editor doesn't move")
+        XCTAssertEqual(editorGap(app), gap, accuracy: 0.5, "the editor follows the card")
 
         pager.swipeLeft()
         XCTAssertTrue(onReaders(app), "no wrap-around past the last page")
@@ -138,7 +157,8 @@ final class TodayCardUITests: XCTestCase {
         XCTAssertTrue(swipe(pager, .right, to: "wisdom", app) { onWisdom($0) })
         pager.swipeRight()
         XCTAssertTrue(onWisdom(app), "no wrap-around before the first page")
-        XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
+        XCTAssertEqual(editorGap(app), gap, accuracy: 0.5)
+        XCTAssertEqual(cardHeight(app), wisdomHeight, accuracy: 0.5)
 
         tapDot(1, of: 3, app)
         XCTAssertTrue(onAffirmation(app))
@@ -146,7 +166,8 @@ final class TodayCardUITests: XCTestCase {
         XCTAssertTrue(onReaders(app))
         tapDot(0, of: 3, app)
         XCTAssertTrue(onWisdom(app))
-        XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
+        XCTAssertEqual(editorGap(app), gap, accuracy: 0.5)
+        XCTAssertEqual(cardHeight(app), wisdomHeight, accuracy: 0.5)
     }
 
     /// Criterion 2: VoiceOver gets one page control, adjustable like
@@ -154,6 +175,7 @@ final class TodayCardUITests: XCTestCase {
     /// is never needed, and only the page on screen is read. XCUITest can't
     /// adjust a non-slider on iOS; the step itself is a unit test
     /// (`TodayCardTests.testAdjustStepsOnePageWithoutWrapping`).
+    @MainActor
     func testVoiceOverPageControlAndOnlyTheVisiblePageIsRead() {
         let app = launch()
         let dots = app.descendants(matching: .any)["todayCard.dots"]
@@ -173,29 +195,32 @@ final class TodayCardUITests: XCTestCase {
         XCTAssertEqual(dots.value as? String, "Daily Wisdom, 1 of 3")
     }
 
-    /// Criterion 3 at the largest accessibility text size. Clipped text at
-    /// this size is covered by `AppShellUITests.testAccessibilityAuditAtLargestTextSize`
+    /// Item 10 at the largest accessibility text size: the dots sit far down
+    /// a tall page, and changing page from there brings the new page's start
+    /// on screen. Clipped text at this size is covered by
+    /// `AppShellUITests.testAccessibilityAuditAtLargestTextSize`
     /// (an audit here, on both pages, timed out locally).
-    func testEditorDoesNotMoveAtLargestTextSize() {
+    @MainActor
+    func testPageStartIsOnScreenAtLargestTextSize() {
         let app = launch(largestText: true)
-        let offset = editorOffset(app)
-        scrollToDots(app)
-        let afterScroll = editorOffset(app)
-        XCTAssertEqual(afterScroll, offset, accuracy: 0.5, "offset is scroll-independent")
+        let gap = editorGap(app), wisdomHeight = cardHeight(app)
         tapDot(1, of: 3, app)
         XCTAssertTrue(onAffirmation(app))
-        XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
-        scrollToDots(app)
+        XCTAssertTrue(pageStartIsOnScreen("affirmation", app), "\(app.staticTexts["todayCard.label.affirmation"].frame)")
+        XCTAssertLessThan(cardHeight(app), wisdomHeight)
+        XCTAssertEqual(editorGap(app), gap, accuracy: 0.5)
         tapDot(2, of: 3, app)
         XCTAssertTrue(onReaders(app))
-        XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
-        scrollToDots(app)
+        XCTAssertTrue(pageStartIsOnScreen("readers", app), "\(app.staticTexts["todayCard.label.readers"].frame)")
         tapDot(0, of: 3, app)
         XCTAssertTrue(onWisdom(app))
-        XCTAssertEqual(editorOffset(app), offset, accuracy: 0.5)
+        XCTAssertTrue(pageStartIsOnScreen("wisdom", app), "\(app.staticTexts["todayCard.label.wisdom"].frame)")
+        XCTAssertEqual(cardHeight(app), wisdomHeight, accuracy: 0.5)
+        XCTAssertEqual(editorGap(app), gap, accuracy: 0.5)
     }
 
     /// Criterion 7: within a day, the page viewed last is kept across a relaunch.
+    @MainActor
     func testPageIsKeptAcrossRelaunchWithinTheDay() {
         let app = launch()
         tapDot(2, of: 3, app)
@@ -211,6 +236,7 @@ final class TodayCardUITests: XCTestCase {
     /// Readers B1/B5 and spec items 3, 6 and 8: Settings shows one slider per
     /// tradition, read by name with 0 as "Off"; a change moves the pick, and
     /// Reset returns every slider to 80.
+    @MainActor
     func testReadingPreferencesInSettings() {
         let app = launch()
         app.openTab("Settings")

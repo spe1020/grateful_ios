@@ -78,12 +78,18 @@ enum TodayCardSelection {
 
 /// One card that shows one page at a time. Swipe (no wrap-around) or tap a
 /// dot to change page; VoiceOver uses the adjustable page control or its
-/// actions instead of swiping. Every page is laid out at once and the card
-/// takes the tallest one's height, so nothing below it moves on a page change.
+/// actions instead of swiping. Every page is laid out at once at its full
+/// height; the card takes the current page's height and animates to the next
+/// one's on a page change (Seth, 5dabbb8e item 10).
 struct TodayCard: View {
     let pages: [TodayCardPage]
     @Binding var selection: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Each page's own full height, by page id.
+    @State private var heights: [String: CGFloat] = [:]
+    /// The height drawn: the current page's. Nil until it has been measured;
+    /// the card is then as tall as its tallest page for that first pass.
+    @State private var shownHeight: CGFloat?
 
     var body: some View {
         VStack(alignment: .leading, spacing: GDSpacing.small) {
@@ -98,10 +104,7 @@ struct TodayCard: View {
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(pages) { page in
                         VStack(alignment: .leading, spacing: GDSpacing.small) {
-                            Text(page.label)
-                                .font(GDFont.sectionLabel)
-                                .foregroundStyle(GDColor.foreground)
-                                .fixedSize(horizontal: false, vertical: true)
+                            Eyebrow(page.label)
                                 .accessibilityAddTraits(.isHeader)
                                 .accessibilityIdentifier("todayCard.label.\(page.id)")
                             page.content
@@ -109,6 +112,15 @@ struct TodayCard: View {
                         .padding(.horizontal, GDSpacing.medium)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                         .containerRelativeFrame(.horizontal)
+                        // Its own full height, never squeezed or stretched
+                        // to the card's; then cut to the card from the top.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height in
+                            heights[page.id] = height
+                            // Not a page change (first layout, text size, a
+                            // new day's text): no animation.
+                            if page.id == current { shownHeight = height }
+                        }
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("todayCard.page.\(page.id)")
                         // Only the page on screen is read and reachable.
@@ -117,7 +129,9 @@ struct TodayCard: View {
                     }
                 }
                 .scrollTargetLayout()
+                .frame(height: shownHeight, alignment: .top)
             }
+            .frame(height: shownHeight)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $selection)
             .scrollIndicators(.hidden)
@@ -130,7 +144,11 @@ struct TodayCard: View {
             // A new day resets the page without a scroll (spec 5); keep the
             // pager on the page the selection names.
             .onChange(of: current) { _, page in
-                if let page { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { proxy.scrollTo(page, anchor: .leading) } }
+                guard let page else { return }
+                withAnimation(pageAnimation) {
+                    if let height = heights[page] { shownHeight = height }
+                    proxy.scrollTo(page, anchor: .leading)
+                }
             }
             }
 
@@ -139,35 +157,35 @@ struct TodayCard: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .padding(.vertical, GDSpacing.medium)
+        .padding(.top, GDSpacing.medium)
+        // The dots' 44 pt tap targets already leave room below them.
+        .padding(.bottom, pages.count > 1 ? GDSpacing.small : GDSpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: GDRadius.card, style: .continuous)
-                .fill(GDColor.secondary)
-        )
+        .cardSurface(fill: GDColor.todayCard, border: GDColor.todayCardBorder)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("todayCard")
     }
 
     private var current: String? { selection ?? pages.first?.id }
+    static let pageChange = Animation.easeInOut(duration: 0.25)
+    private var pageAnimation: Animation? { reduceMotion ? nil : Self.pageChange }
     private var currentIndex: Int { pages.firstIndex { $0.id == current } ?? 0 }
 
     private func go(to index: Int) {
         guard pages.indices.contains(index) else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { selection = pages[index].id }
+        withAnimation(pageAnimation) { selection = pages[index].id }
     }
 
     private var pageDots: some View {
         HStack(spacing: 0) {
             ForEach(Array(pages.enumerated()), id: \.element.id) { index, page in
                 Button { go(to: index) } label: {
-                    // Full-strength colour for both states (the audit's contrast
-                    // check): the current page is filled, the others outlined.
-                    Circle()
-                        .strokeBorder(GDColor.foreground, lineWidth: 1.5)
-                        .background(Circle().fill(index == currentIndex ? GDColor.foreground : Color.clear))
-                        .frame(width: 10, height: 10)
-                        .frame(width: 44, height: 44)
+                    // The current page is a wide accent pill, so the state
+                    // isn't colour alone.
+                    Capsule()
+                        .fill(index == currentIndex ? GDColor.dotActive : GDColor.dotInactive)
+                        .frame(width: index == currentIndex ? GDSize.dotActiveWidth : GDSize.dot, height: GDSize.dot)
+                        .frame(width: GDSize.minTapTarget, height: GDSize.minTapTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -203,10 +221,11 @@ struct AffirmationPage: View {
 
     var body: some View {
         Text(text)
-            .font(GDFont.wisdomPassage)
+            .displayFont(.affirmation)
             .foregroundStyle(GDColor.foreground)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, GDSpacing.affirmationVertical)
             .accessibilityIdentifier("affirmation.text")
     }
 }

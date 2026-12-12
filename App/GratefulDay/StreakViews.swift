@@ -89,7 +89,7 @@ struct StreakStrip: View {
                 Image(systemName: streak.todayDone ? "flame.fill" : "flame")
                     .foregroundStyle(streak.todayDone ? GDColor.accent : GDColor.mutedForeground)
                 Text(StreakCopy.main(streak.current))
-                    .font(GDFont.sectionLabel)
+                    .font(GDFont.streakMain)
                     .foregroundStyle(streak.todayDone ? GDColor.foreground : GDColor.mutedForeground)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -101,7 +101,7 @@ struct StreakStrip: View {
                     }
                     Text(secondary)
                         .font(.footnote)
-                        .foregroundStyle(GDColor.mutedForeground)
+                        .foregroundStyle(GDColor.streakSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -111,11 +111,11 @@ struct StreakStrip: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: GDRadius.card, style: .continuous)
-                .fill(streak.todayDone ? GDColor.secondary : GDColor.card)
+                .fill(streak.todayDone ? GDColor.streakDone : GDColor.streakPending)
         )
         .overlay(
             RoundedRectangle(cornerRadius: GDRadius.card, style: .continuous)
-                .strokeBorder(GDColor.border, lineWidth: 1)
+                .strokeBorder(GDColor.streakBorder, lineWidth: GDSize.hairline)
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(StreakCopy.accessibilityLabel(streak))

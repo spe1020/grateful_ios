@@ -266,3 +266,87 @@ final class TodayCardTests: XCTestCase {
         XCTAssertGreaterThan(editedStillFlagged, 0)
     }
 }
+
+/// Item 10 (Seth, 5dabbb8e): the card is as tall as its current page.
+@MainActor
+final class TodayCardHeightTests: XCTestCase {
+    private final class Box: @unchecked Sendable { var height: CGFloat = 0 }
+
+    private func settledHeight(_ selection: String, size: DynamicTypeSize) -> CGFloat {
+        let box = Box()
+        let pages = TodayCardPage.pages(
+            wisdom: AnyView(Color.clear.frame(height: 500)),
+            affirmation: AnyView(AffirmationPage(text: "Short.")),
+            readers: AnyView(Color.clear.frame(height: 300)))
+        let root = ScrollView {
+            TodayCard(pages: pages, selection: .constant(selection))
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { box.height = $0 }
+        }.dynamicTypeSize(size)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 874))
+        window.rootViewController = UIHostingController(rootView: root)
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        // The measured height arrives after the first pass.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        window.layoutIfNeeded()
+        window.isHidden = true
+        return box.height
+    }
+
+    func testCardTakesTheCurrentPagesHeight() {
+        for size in [DynamicTypeSize.large, .accessibility5] {
+            let wisdom = settledHeight("wisdom", size: size)
+            let affirmation = settledHeight("affirmation", size: size)
+            let readers = settledHeight("readers", size: size)
+            // At the default size the labels are one line each, so only the
+            // content differs; at AX5 "Daily Readers" may wrap.
+            if size == .large { XCTAssertEqual(wisdom - readers, 200, accuracy: 1) }
+            XCTAssertGreaterThan(wisdom, readers, "\(size)")
+            XCTAssertLessThan(affirmation, readers, "\(size)")
+            XCTAssertGreaterThan(affirmation, 100, "\(size)")
+        }
+    }
+}
+
+/// Item 9: "Day N of 365", in the user's calendar and time zone.
+final class DayOfYearTests: XCTestCase {
+    private func line(_ date: String, zone: String, calendar id: Calendar.Identifier = .gregorian) throws -> DayOfYear {
+        let zone = try XCTUnwrap(TimeZone(identifier: zone))
+        var gregorian = Calendar(identifier: .gregorian), calendar = Calendar(identifier: id)
+        gregorian.timeZone = zone
+        calendar.timeZone = zone
+        let p = date.split(separator: "-").compactMap { Int($0) }
+        // One minute to midnight: a UTC reading would already be the next day.
+        let instant = try XCTUnwrap(gregorian.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: 23, minute: 59)))
+        return try XCTUnwrap(DayOfYear(day: DailyEntry.Day(containing: instant, timeZone: zone), calendar: calendar))
+    }
+
+    func testYearEdges() throws {
+        for zone in ["America/Chicago", "Pacific/Kiritimati", "UTC"] {
+            let cases = [("2026-01-01", 1, 365), ("2026-12-31", 365, 365), ("2028-01-01", 1, 366),
+                         ("2028-02-29", 60, 366), ("2028-12-31", 366, 366), ("2100-12-31", 365, 365)]
+            for (date, number, count) in cases {
+                let line = try line(date, zone: zone)
+                XCTAssertEqual(line.number, number, "\(date) \(zone)")
+                XCTAssertEqual(line.count, count, "\(date) \(zone)")
+            }
+        }
+    }
+
+    func testText() throws {
+        let line = try line("2026-12-12", zone: "America/Chicago")
+        XCTAssertEqual(line.dayText + line.ofText, "Day 346 of 365")
+    }
+
+    /// A user on another calendar sees that calendar's own year, as in the
+    /// date title: the number never passes the count.
+    func testOtherCalendarsStayConsistent() throws {
+        for id in [Calendar.Identifier.buddhist, .japanese, .hebrew, .islamicUmmAlQura] {
+            let line = try line("2026-12-31", zone: "UTC", calendar: id)
+            XCTAssertTrue((1...line.count).contains(line.number), "\(id): \(line)")
+        }
+        let buddhist = try line("2028-12-31", zone: "UTC", calendar: .buddhist)
+        XCTAssertEqual(buddhist.number, 366)
+        XCTAssertEqual(buddhist.count, 366)
+    }
+}
