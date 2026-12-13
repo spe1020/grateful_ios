@@ -211,6 +211,64 @@ final class AppShellUITests: XCTestCase {
         XCTAssertFalse(Self.placeholderContrastSkips(type: .contrast, identifier: id, frame: frame, screen: .zero), "empty screen")
     }
 
+    /// P415: an audit counts only if Today stayed still while it ran, and at
+    /// most three run. Pure arithmetic; nothing is launched.
+    func testOtherAccountAuditPassRerunFailDecisions() {
+        XCTAssertEqual(Self.maxAudits, 3)
+        for audit in 1...3 {
+            XCTAssertEqual(Self.auditVerdict(stayedStill: true, rowReported: false, audit: audit), .pass, "still and clean, audit \(audit)")
+            XCTAssertEqual(Self.auditVerdict(stayedStill: true, rowReported: true, audit: audit), .fail, "still and reported, audit \(audit)")
+            for reported in [false, true] {
+                XCTAssertEqual(Self.auditVerdict(stayedStill: false, rowReported: reported, audit: audit), audit < 3 ? .rerun : .fail,
+                               "moved never passes, audit \(audit), reported \(reported)")
+            }
+        }
+
+        let row = CGRect(x: 16, y: 438.67, width: 370, height: 44), footer = CGRect(x: 16, y: 710.67, width: 158.67, height: 44)
+        let movedRow = row.offsetBy(dx: 0, dy: 0.33), movedFooter = footer.offsetBy(dx: 0, dy: -53.67)
+        XCTAssertTrue(Self.stayedStill(before: [row, footer], after: [row, footer]))
+        XCTAssertFalse(Self.stayedStill(before: [row, footer], after: [movedRow, footer]), "only the row moved")
+        XCTAssertFalse(Self.stayedStill(before: [row, footer], after: [row, movedFooter]), "only the footer moved")
+        XCTAssertFalse(Self.stayedStill(before: [nil, footer], after: [nil, footer]), "row never readable")
+        XCTAssertFalse(Self.stayedStill(before: [row, nil], after: [row, nil]), "footer never readable")
+        XCTAssertFalse(Self.stayedStill(before: [row, footer], after: [nil, footer]), "row unreadable after")
+        XCTAssertFalse(Self.stayedStill(before: [row, footer], after: [row, nil]), "footer unreadable after")
+        XCTAssertFalse(Self.stayedStill(before: [], after: []), "nothing measured")
+    }
+
+    /// P415: only a contrast report on `today.otherAccount`, with its whole
+    /// frame on screen and above the tab bar, can be set aside in an audit
+    /// that moved Today; every other case fails at once. The frames are the
+    /// ones logged by runs 49053153875 and 49053278224. Pure arithmetic;
+    /// nothing is launched.
+    func testOtherAccountReportConditionProbesBothSides() {
+        let id = Self.otherAccountID
+        let frame = CGRect(x: 16, y: 438.6666666666667, width: 370, height: 44)
+        let screen = CGRect(x: 0, y: 0, width: 402, height: 874)
+        func qualifies(_ type: XCUIAccessibilityAuditType = .contrast, _ identifier: String = id, _ frame: CGRect = frame,
+                       screen: CGRect? = screen, barTop: CGFloat? = 791) -> Bool {
+            Self.otherAccountReportQualifies(type: type, identifier: identifier, frame: frame, screen: screen, barTop: barTop)
+        }
+        XCTAssertTrue(qualifies(), "the issue both runs reported")
+        // Other elements' contrast still fails, including the other texts on Today.
+        for other in ["", "today.date", "today.editor", "today.placeholder", "today.localOnly", "wisdom.passage", "today.otherAccount.other"] {
+            XCTAssertFalse(qualifies(.contrast, other), "id \"\(other)\"")
+        }
+        // Other issue types on the row still fail.
+        for type: XCUIAccessibilityAuditType in [.dynamicType, .textClipped, .hitRegion, .elementDetection, .sufficientElementDescription, .trait, [.contrast, .dynamicType]] {
+            XCTAssertFalse(qualifies(type), "type \(type.rawValue)")
+        }
+        // Not entirely on screen, under the tab bar, or unreadable: fail closed.
+        XCTAssertFalse(qualifies(.contrast, id, frame.offsetBy(dx: 0, dy: -450)), "straddling the top edge")
+        XCTAssertFalse(qualifies(.contrast, id, frame.offsetBy(dx: 40, dy: 0)), "past the right edge")
+        XCTAssertFalse(qualifies(.contrast, id, CGRect(x: 16, y: 747.5, width: 370, height: 44)), "half a point into the tab bar")
+        XCTAssertTrue(qualifies(.contrast, id, CGRect(x: 16, y: 747, width: 370, height: 44)), "exactly touching the tab bar")
+        XCTAssertFalse(qualifies(.contrast, id, .zero), "no readable frame")
+        XCTAssertFalse(qualifies(screen: nil), "no readable screen")
+        XCTAssertFalse(qualifies(screen: .zero), "empty screen")
+        XCTAssertFalse(qualifies(barTop: nil), "no readable tab bar")
+    }
+
     /// P348: the `wisdom.question` Dynamic Type skip applies only to that
     /// audit type and only inside the group's frame, and fails closed. The
     /// issue frame is run 47694249562's; the group frame is illustrative.
@@ -294,7 +352,7 @@ final class AppShellUITests: XCTestCase {
         let row = app.buttons["today.otherAccount"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the other account's reflection shows as a row")
         XCTAssertGreaterThanOrEqual(row.frame.height, 44, "tap target")
-        try auditToday(app)
+        try auditTodayWithOtherAccountRow(app)
     }
 
     /// P338 Delete account, end to end: connect a key with an iCloud
@@ -365,6 +423,78 @@ final class AppShellUITests: XCTestCase {
     @MainActor
     private func auditToday(_ app: XCUIApplication) throws {
         XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
+        // One plain audit of every type. The only exemptions are P60/P62's
+        // contrast skip inside the wisdom card, P333's footer contrast
+        // skip while the audit has scrolled the footer into the tab bar,
+        // which can never apply at the position the test settled,
+        // P348's Dynamic Type skip inside `wisdom.question`, and P361's
+        // contrast skip for the editor placeholder.
+        guard settleTodayForAudit(app) else { return }
+        try app.performAccessibilityAudit { issue in
+            Self.log(issue)
+            return Self.isExemptOnToday(issue, app)
+        }
+    }
+
+    /// The exemptions listed in `auditToday`.
+    @MainActor
+    static func isExemptOnToday(_ issue: XCUIAccessibilityAuditIssue, _ app: XCUIApplication) -> Bool {
+        isWisdomCardContrastFalsePositive(issue, app)
+            || isFooterUnderTabBarContrast(issue, app)
+            || isWisdomQuestionDynamicTypeFalsePositive(issue, app)
+            || isPlaceholderContrastFalsePositive(issue, app)
+    }
+
+    /// P415 (Chief): the Today audit while the "another account" row shows.
+    /// The audit itself scrolls Today (54 to 81 pt from where the test
+    /// settles it, depending on the day's reading), and in some test runs it
+    /// then reports this row falsely and misses a footer that really is pale. The likely reason, not proven, is
+    /// that it measures a picture taken before the move at positions read
+    /// after it. So only an audit during which Today stayed still counts; if
+    /// Today moved, it is audited again from where it stopped, at most
+    /// `maxAudits` times in total. The test passes only if an audit that
+    /// counts finishes with no report on the row. Any other issue, in any
+    /// audit, fails at once, with the same exemptions as `auditToday`.
+    @MainActor
+    private func auditTodayWithOtherAccountRow(_ app: XCUIApplication) throws {
+        XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
+        guard settleTodayForAudit(app) else { return }
+        let row = app.buttons[Self.otherAccountID]
+        let footer = app.staticTexts[Self.footerLabel].firstMatch
+        for audit in 1...Self.maxAudits {
+            // P333's footer skip must not be able to hide a pale footer at
+            // the position being audited.
+            XCTAssertFalse(Self.footerContrastSkips(label: footer.label, frame: footer.frame, barTop: Self.drawnTabBarTop(app)),
+                           "the footer skip does not apply before audit \(audit)")
+            let before = [Self.readableFrame(row), Self.readableFrame(footer)]
+            var rowReported = false
+            try app.performAccessibilityAudit { issue in
+                Self.log(issue)
+                if self.isOtherAccountContrastReport(issue, app, audit: audit) {
+                    rowReported = true
+                    return true
+                }
+                return Self.isExemptOnToday(issue, app)
+            }
+            let after = [Self.readableFrame(row), Self.readableFrame(footer)]
+            let still = Self.stayedStill(before: before, after: after)
+            let verdict = Self.auditVerdict(stayedStill: still, rowReported: rowReported, audit: audit)
+            print("A11Y-AUDIT-ROUND P415 audit=\(audit)/\(Self.maxAudits) still=\(still) rowReported=\(rowReported) verdict=\(verdict) before=\(before) after=\(after) straddling=\(Self.textsStraddlingTop(app))")
+            switch verdict {
+            case .pass: return
+            case .rerun: continue
+            case .fail:
+                XCTFail(still ? "contrast reported on \(Self.otherAccountID) while Today stayed still"
+                              : "Today moved, or its position couldn't be read, in all \(Self.maxAudits) audits")
+                return
+            }
+        }
+    }
+
+    /// Scrolls Today to its end and settles it there for the audit. Returns
+    /// false, with the failure already recorded, if it can't.
+    @MainActor
+    private func settleTodayForAudit(_ app: XCUIApplication) -> Bool {
         // P59: the audit runs with Today scrolled to its end (its only
         // exemption is P60/P62's, below),
         // where "On this iPhone only" must sit fully above the floating tab
@@ -387,7 +517,7 @@ final class AppShellUITests: XCTestCase {
         add(atRest)
         guard Self.footerClearAtRest(footerMaxY: footer.frame.maxY, barTop: barTop) else {
             XCTFail("app layout: at the at-rest end of Today the footer (maxY \(footer.frame.maxY)) is under the tab bar (top \(barTop))")
-            return
+            return false
         }
         // P140: at the very end, a text line can sit half above the top
         // edge (wisdom.author, CI run 45773428298), and the Xcode 26 audit
@@ -419,7 +549,7 @@ final class AppShellUITests: XCTestCase {
         let straddling = Self.textsStraddlingTop(app)
         guard straddling.isEmpty, Self.footerClearsTabBarEdge(footerMaxY: footer.frame.maxY, barTop: barTop) else {
             XCTFail("no position near the end leaves every text line clear of the top edge with the footer \(Self.auditFooterMargin) pt clear of the tab bar (top \(barTop)): footer maxY \(footer.frame.maxY), straddling \(straddling)")
-            return
+            return false
         }
         XCTAssertLessThan(date.frame.maxY, 0, "the audit still runs with Today scrolled down, content off the top")
         XCTAssertTrue(Self.footerClearsTabBarEdge(footerMaxY: footer.frame.maxY, barTop: Self.tabBarTop(app)), "the footer is fully clear of the tab bar's edge region")
@@ -427,21 +557,9 @@ final class AppShellUITests: XCTestCase {
         shot.name = "Today at the audited position"
         shot.lifetime = .keepAlways
         add(shot)
-        // One plain audit of every type. The only exemptions are P60/P62's
-        // contrast skip inside the wisdom card, P333's footer contrast
-        // skip while the audit has scrolled the footer into the tab bar,
-        // which can never apply at the position the test settled,
-        // P348's Dynamic Type skip inside `wisdom.question`, and P361's
-        // contrast skip for the editor placeholder.
         XCTAssertFalse(Self.footerContrastSkips(label: footer.label, frame: footer.frame, barTop: Self.drawnTabBarTop(app)),
                        "the footer skip does not apply at the settled position")
-        try app.performAccessibilityAudit { issue in
-            Self.log(issue)
-            return Self.isWisdomCardContrastFalsePositive(issue, app)
-                || Self.isFooterUnderTabBarContrast(issue, app)
-                || Self.isWisdomQuestionDynamicTypeFalsePositive(issue, app)
-                || Self.isPlaceholderContrastFalsePositive(issue, app)
-        }
+        return true
     }
 
     /// Audit M3a I2: the accessibility audit at the largest text size, on
@@ -808,6 +926,77 @@ final class AppShellUITests: XCTestCase {
         guard placeholderContrastSkips(type: issue.auditType, identifier: element.identifier,
                                        frame: element.frame, screen: screen) else { return false }
         print("A11Y-AUDIT-SKIPPED P361 type=\(issue.auditType.rawValue) id=\"\(element.identifier)\" label=\"\(element.label)\" frame=\(element.frame) screen=\(screen.map { "\($0)" } ?? "nil")")
+        return true
+    }
+
+    /// The "You also wrote today under another account." row (TodayView).
+    static let otherAccountID = "today.otherAccount"
+
+    /// How many times Today may be audited in one test (P414/P415).
+    static let maxAudits = 3
+
+    enum AuditVerdict { case pass, rerun, fail }
+
+    /// P415: what to do after audit number `audit` (from 1) finished with no
+    /// other issue. Only an audit during which Today stayed still counts,
+    /// and it passes only without a report on the row.
+    static func auditVerdict(stayedStill: Bool, rowReported: Bool, audit: Int) -> AuditVerdict {
+        if stayedStill { return rowReported ? .fail : .pass }
+        return audit < maxAudits ? .rerun : .fail
+    }
+
+    /// P415: every position could be read before and after, and none changed.
+    static func stayedStill(before: [CGRect?], after: [CGRect?]) -> Bool {
+        !before.isEmpty && !before.contains(nil) && before == after
+    }
+
+    /// The element's frame, or nil when it can't be read.
+    @MainActor
+    static func readableFrame(_ element: XCUIElement) -> CGRect? {
+        guard element.exists else { return nil }
+        let frame = element.frame
+        return frame.isEmpty ? nil : frame
+    }
+
+    /// P412 (Chief): Apple's contrast audit reported this row in main's
+    /// run 49053153875 and #80's run 49053278224 (frame 16, 438.7, 370×44).
+    /// The audit's own crops hold only rgb(56,49,46) on rgb(252,250,248),
+    /// 12.25:1, matching the tokens (`GDColor.foreground` on
+    /// `GDColor.background`, pinned by
+    /// `ColorContrastTests.testOtherAccountRowColoursReachAA`). It can come
+    /// with a missed failure elsewhere (Audit, #81: one run with a pale
+    /// footer reported this row and never the footer), so it is set aside
+    /// only for an audit that doesn't count because Today moved (P415, see
+    /// `auditTodayWithOtherAccountRow`). Only a `.contrast` issue whose
+    /// element is `today.otherAccount`, with a non-empty frame lying entirely
+    /// inside the Today screen's (window's) frame and above the drawn tab
+    /// bar, qualifies. Fails closed: any other issue type, any other element,
+    /// an empty frame, or an unreadable screen or tab bar fails the test at
+    /// once.
+    static func otherAccountReportQualifies(type: XCUIAccessibilityAuditType, identifier: String,
+                                            frame: CGRect, screen: CGRect?, barTop: CGFloat?) -> Bool {
+        guard type == .contrast, identifier == otherAccountID,
+              let screen, !screen.isEmpty, let barTop, !frame.isEmpty else { return false }
+        return screen.contains(frame) && frame.maxY <= barTop
+    }
+
+    /// Each report is logged and keeps the row's and the screen's
+    /// screenshots with the results (P413).
+    @MainActor
+    private func isOtherAccountContrastReport(_ issue: XCUIAccessibilityAuditIssue, _ app: XCUIApplication, audit: Int) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.element, element.identifier == Self.otherAccountID else { return false }
+        let window = app.windows.firstMatch
+        let screen: CGRect? = window.exists ? window.frame : nil
+        let barTop = Self.drawnTabBarTop(app)
+        guard Self.otherAccountReportQualifies(type: issue.auditType, identifier: element.identifier,
+                                               frame: element.frame, screen: screen, barTop: barTop) else { return false }
+        for (name, image) in [("row", element.screenshot()), ("screen", app.screenshot())] {
+            let shot = XCTAttachment(screenshot: image)
+            shot.name = "P415 other-account contrast report, audit \(audit), \(name)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        print("A11Y-AUDIT-REPORTED P415 audit=\(audit)/\(Self.maxAudits) type=\(issue.auditType.rawValue) id=\"\(element.identifier)\" label=\"\(element.label)\" frame=\(element.frame) screen=\(screen.map { "\($0)" } ?? "nil") barTop=\(barTop.map { "\($0)" } ?? "nil")")
         return true
     }
 
