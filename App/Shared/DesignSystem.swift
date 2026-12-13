@@ -240,5 +240,7 @@ enum GDSize {
     static let cardShadowRadius: CGFloat = 12
     static let cardShadowOffset: CGFloat = 8
     static let dot: CGFloat = 6
+    /// The sun on the Gratitude widget.
+    static let widgetSymbol: CGFloat = 20
     static let dotActiveWidth: CGFloat = 18
 }

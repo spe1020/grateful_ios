@@ -552,7 +552,7 @@ private struct TodayEditorSection: View {
     @State private var deleteFailed = false
     @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 180
 
-    static let placeholder = "What are you grateful for today?"
+    static let placeholder = GratitudeQuestion.text
 
     /// The share row shows under a ready editor that has text.
     static func showsShareRow(_ model: TodayEditorModel) -> Bool { model.isEditable && model.hasReflection }
