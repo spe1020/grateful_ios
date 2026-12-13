@@ -102,48 +102,83 @@ final class ConflictReviewUITests: XCTestCase {
 
     // MARK: - D6 probe (never merge)
 
-    /// Taps options on fresh launches until the time is up, and logs every
-    /// tap whose option isn't selected when read, as the real tests read it.
-    /// A miss is read again 2 s later only to tell late from never: it still
-    /// counts, and the test fails at the end.
+    /// Until the time is up, or the first ignored tap: three launches that
+    /// copy `run` (same taps, same reads between them, then Done), then one
+    /// with 24 fast taps. Every tap is logged with its option and position;
+    /// the two kinds of launch are totalled separately.
+    /// A tap on the option that's already selected can't be judged on screen:
+    /// for those, compare the app's "set" lines with the TAP lines.
     @MainActor
     func testD6ProbeRepeatedTaps() {
-        continueAfterFailure = true
         executionTimeAllowance = 3 * 60 * 60
         let minutes = Double(ProcessInfo.processInfo.environment["D6_MINUTES"] ?? "") ?? 2
         let end = Date.now.addingTimeInterval(minutes * 60)
-        let kinds: [(String, [(String, String)])] = [("bothChanged", Self.bothChanged), ("deletedFromAccount", Self.deletedFromAccount)]
-        var taps = 0, misses = 0, launches = 0
-        while Date.now < end {
-            let (kind, options) = kinds[launches % kinds.count]
-            launches += 1
-            let app = AppShellUITests.app()
-            app.launchArguments += ["-uiTestConflictFixture", kind, "-d6TouchLog"]
-            app.launch()
-            guard app.buttons["conflict.done"].waitForExistence(timeout: 30) else {
-                XCTFail("launch \(launches): no conflict screen")
-                continue
+        let kinds = [("bothChanged", Self.bothChanged), ("deletedHere", Self.deletedHere), ("deletedFromAccount", Self.deletedFromAccount)]
+        // The seven real tests: each kind, with each of its options chosen.
+        let real = kinds.flatMap { kind, options in options.map { (kind, options, $0.0) } }
+        var realLaunches = 0, realTaps = 0, fastLaunches = 0, fastTaps = 0, missed = false
+        var lastTap = 0.0
+
+        /// Taps and reads back. False when the option isn't the selected one.
+        func tap(_ app: XCUIApplication, _ mode: String, _ launch: Int, _ n: Int, _ title: String,
+                 _ options: [(String, String)], fullCheck: Bool) -> Bool {
+            let position = options.firstIndex { $0.0 == title }! + 1
+            let start = Date.now.timeIntervalSince1970
+            option(title, app).tap()
+            let selected: Bool
+            if fullCheck {
+                // The same reads, in the same order, as assertSelected.
+                let reads = options.map { option($0.0, app).isSelected == ($0.0 == title) }
+                let line = app.staticTexts["conflict.choiceLine"].label == options[position - 1].1
+                selected = reads.allSatisfy { $0 } && line
+            } else {
+                selected = option(title, app).isSelected
             }
-            for n in 0..<24 where Date.now < end {
-                let title = options[n % options.count].0
-                let start = Date.now.timeIntervalSince1970
-                option(title, app).tap()
-                let now = option(title, app).isSelected
-                taps += 1
-                guard !now else { continue }
-                misses += 1
+            print("D6 TAP \(mode) launch=\(launch) tap=\(n) option=\(position)/\(options.count) \"\(title)\""
+                + " start=\(String(format: "%.3f", start)) gap=\(n == 1 ? "-" : String(format: "%.2f", start - lastTap)) ok=\(selected)")
+            lastTap = start
+            if !selected {
+                // Only to tell late from never: the miss still counts.
                 Thread.sleep(forTimeInterval: 2)
-                let later = option(title, app).isSelected
-                print("D6 MISS launch=\(launches) pid-tap=\(n) \(title) start=\(start) selectedAfter2s=\(later)")
+                print("D6 MISS \(mode) launch=\(launch) tap=\(n) selectedAfter2s=\(option(title, app).isSelected)")
                 let shot = XCTAttachment(screenshot: app.screenshot())
-                shot.name = "D6 miss \(misses)"
+                shot.name = "D6 miss"
                 shot.lifetime = .keepAlways
                 add(shot)
             }
+            return selected
         }
-        print("D6 TOTAL launches=\(launches) taps=\(taps) misses=\(misses)")
-        XCTAssertGreaterThan(taps, 0, "the probe tapped something")
-        XCTAssertEqual(misses, 0, "ignored taps, of \(taps)")
+
+        probe: while Date.now < end {
+            let launch = realLaunches + fastLaunches + 1
+            let isReal = launch % 4 != 0
+            let (kind, options, choose) = isReal ? real[realLaunches % real.count] : real[(fastLaunches * 3) % real.count]
+            if isReal { realLaunches += 1 } else { fastLaunches += 1 }
+            let app = AppShellUITests.app()
+            app.launchArguments += ["-uiTestConflictFixture", kind, "-d6TouchLog"]
+            app.launch()
+            XCTAssertTrue(app.buttons["conflict.done"].waitForExistence(timeout: 30), "launch \(launch): the conflict screen")
+            if isReal {
+                let choices = app.buttons.matching(identifier: "conflict.choice")
+                XCTAssertEqual(choices.count, options.count)
+                XCTAssertEqual(choices.allElementsBoundByIndex.map { $0.label }, options.map(\.0))
+                assertSelected(options[0], among: options, app, "default", file: #filePath, line: #line)
+                for (n, pick) in (options + options.filter { $0.0 == choose }).enumerated() {
+                    realTaps += 1
+                    guard tap(app, "real", launch, n + 1, pick.0, options, fullCheck: true) else { missed = true; break probe }
+                }
+                app.buttons["conflict.done"].tap()
+                XCTAssertTrue(app.staticTexts["fixture.deleted"].waitForExistence(timeout: 10), "launch \(launch): Done closed the screen")
+            } else {
+                for n in 0..<24 where Date.now < end {
+                    fastTaps += 1
+                    guard tap(app, "fast", launch, n + 1, options[n % options.count].0, options, fullCheck: false) else { missed = true; break probe }
+                }
+            }
+        }
+        print("D6 TOTAL real launches=\(realLaunches) taps=\(realTaps) | fast launches=\(fastLaunches) taps=\(fastTaps) | missed=\(missed)")
+        XCTAssertGreaterThan(realTaps, 0, "the probe tapped something")
+        XCTAssertFalse(missed, "a tap was ignored: see D6 MISS")
     }
 
     // MARK: - Steps
@@ -155,7 +190,7 @@ final class ConflictReviewUITests: XCTestCase {
     private func run(_ kind: String, _ options: [(String, String)], choose: String, _ expected: Applied,
                      file: StaticString = #filePath, line: UInt = #line) {
         let app = AppShellUITests.app()
-        app.launchArguments += ["-uiTestConflictFixture", kind]
+        app.launchArguments += ["-uiTestConflictFixture", kind, "-d6TouchLog"]
         app.launch()
         XCTAssertTrue(app.buttons["conflict.done"].waitForExistence(timeout: 15), "the conflict screen", file: file, line: line)
 
