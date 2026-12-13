@@ -106,10 +106,9 @@ public enum DisplayName {
     static func clean(_ name: String) -> String? {
         var out = String.UnicodeScalarView()
         for s in name.unicodeScalars {
-            if s.properties.isWhitespace {
+            if TextChecks.isSpace(s) {
                 if let last = out.last, last != " " { out.append(" ") }
-            } else if !s.properties.isDefaultIgnorableCodePoint, s.properties.generalCategory != .control,
-                      s.properties.generalCategory != .format {
+            } else if !TextChecks.isInvisible(s), s.properties.generalCategory != .format {
                 out.append(s)
             }
             if out.count == maxLength { break }

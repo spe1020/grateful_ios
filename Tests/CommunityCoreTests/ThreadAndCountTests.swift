@@ -22,6 +22,8 @@ final class ThreadAndCountTests: XCTestCase {
         let other = "36669:\(ana.pubkey):2026-12-12"
         let strays = [
             try eve.sign(1111, at: 200, [["A", other], ["a", other]]),
+            try eve.sign(1111, at: 200, [["A", other], ["e", top.id], ["k", "1111"]]),
+            try eve.sign(1111, at: 200, [["A", other], ["e", post.id], ["k", "36669"]]),
             try eve.sign(1111, at: 200, [["a", at]]),
             try eve.sign(1111, at: 200, [["A", at]]),
             try eve.sign(1111, at: 200, [["A", at], ["e", "not-an-id"]]),
@@ -37,6 +39,17 @@ final class ThreadAndCountTests: XCTestCase {
         }
         XCTAssertEqual(thread(post, [top, nested], deletions: [try ben.sign(5, at: 400, [["e", top.id]])]).replies.map(\.id), [nested.id])
         XCTAssertEqual(thread(post, [top], deletions: [try eve.sign(5, at: 400, [["e", top.id]])]).replies.count, 1)
+    }
+
+    func testACommentThatNamesTheEntryOnlyByIDAnswersTheEntry() throws {
+        let ana = try Person(), ben = try Person()
+        let post = try entry(ana), root = ["A", ana.address.coordinate]
+        let earlierVersion = String(repeating: "1", count: 64)
+        for tags in [[root, ["e", post.id]], [root, ["e", post.id], ["k", "36669"]], [root, ["e", earlierVersion], ["k", "36669"]]] {
+            let replies = thread(post, [try ben.sign(1111, at: 200, tags)]).replies
+            XCTAssertEqual(replies.count, 1)
+            XCTAssertNil(replies.first?.parentID)
+        }
     }
 
     func testRepliesToANote() throws {

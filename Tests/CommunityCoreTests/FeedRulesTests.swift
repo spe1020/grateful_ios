@@ -41,7 +41,7 @@ final class FeedRulesTests: XCTestCase {
         XCTAssertNotNil(post(note, proposedTags, deletions: [try eve.sign(5, at: 200, [["e", note.id]])]), "not Eve's to delete")
         XCTAssertNil(post(try ana.sign(1, at: testNow + 901, tag), proposedTags), "dated ahead")
         XCTAssertNil(post(try ana.sign(1, at: 100, tag, String(repeating: "a", count: 70_000)), proposedTags), "too large")
-        XCTAssertNil(post(try ana.sign(1, at: 100, tag, "\u{200B}\u{2060}\u{3164}\n"), proposedTags), "invisible")
+        XCTAssertNil(post(try ana.sign(1, at: 100, tag, "\u{200B}\u{2060}\u{3164}\n\u{2800}"), proposedTags), "invisible")
         XCTAssertNil(post(try ana.sign(1, at: 100, [["t"], [], ["grateful"], ["T", "grateful"]]), proposedTags), "broken tags")
         // Other kinds never come in as notes, a journal entry least of all.
         for kind in [0, 5, 6, 7, 1111, 30023, 36669] { XCTAssertNil(post(try ana.sign(kind, at: 100, tag + [["d", testDay]]), proposedTags)) }
@@ -65,6 +65,17 @@ final class FeedRulesTests: XCTestCase {
         for other in [try shared(ana, day: "344", at: midnight), try shared(ben, day: "345", at: midnight), try shared(ana, day: "345", at: midnight - 365 * 86_400),
                       try XCTUnwrap(post(ana.sign(1, at: midnight, [["t", "grateful"], ["day", "345"]]), proposedTags))] {
             XCTAssertEqual(Feed.merge([entry, other]).count, 2)
+        }
+    }
+
+    func testOnlyTheNewestOfTwoVersionsOfADayStays() throws {
+        let ana = try Person(), ben = try Person()
+        let old = try entryPost(ana, at: 100, day: testDay, number: 345, midnight: 50)
+        let new = try entryPost(ana, at: 200, day: testDay, number: 345, midnight: 50)
+        let nextDay = try entryPost(ana, at: 90, day: "2026-12-12", number: 346, midnight: 50)
+        let bens = try entryPost(ben, at: 80, day: testDay, number: 345, midnight: 50)
+        for order in permutations([old, new, nextDay, bens]) {
+            XCTAssertEqual(Feed.merge(order).map(\.id), [new.id, nextDay.id, bens.id])
         }
     }
 

@@ -155,9 +155,17 @@ enum TextChecks {
     /// False for text that would draw as nothing: spaces, line breaks,
     /// control characters and invisible characters.
     static func isVisible(_ text: String) -> Bool {
-        text.unicodeScalars.contains {
-            !$0.properties.isWhitespace && !$0.properties.isDefaultIgnorableCodePoint && $0.properties.generalCategory != .control
-        }
+        text.unicodeScalars.contains { !isSpace($0) && !isInvisible($0) }
+    }
+
+    /// Spaces and line breaks, and blank braille (U+2800), which Unicode
+    /// counts as a symbol but draws as nothing.
+    static func isSpace(_ s: Unicode.Scalar) -> Bool {
+        s.properties.isWhitespace || s.value == 0x2800
+    }
+
+    static func isInvisible(_ s: Unicode.Scalar) -> Bool {
+        s.properties.isDefaultIgnorableCodePoint || s.properties.generalCategory == .control
     }
 
     /// The shortest NIP-44 payload is 132 characters.

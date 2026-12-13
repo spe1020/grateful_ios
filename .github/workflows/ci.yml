@@ -39,7 +39,7 @@ jobs:
         # Fails if Package.resolved is missing or out of date.
         run: swift build --force-resolved-versions
       - name: Check that CommunityCore can't reach keys or the journal
-        run: scripts/check_community_core.sh
+        run: scripts/check_community_core.py
 
   swiftpm-tests:
     name: SwiftPM tests

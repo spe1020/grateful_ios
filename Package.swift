@@ -32,7 +32,7 @@ let package = Package(
         ),
         // Rules for reading public posts. NostrCore only, on purpose: it must
         // never reach the journal, an account or a key
-        // (scripts/check_community_core.sh).
+        // (scripts/check_community_core.py).
         .target(
             name: "CommunityCore",
             dependencies: ["NostrCore"]

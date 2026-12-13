@@ -80,8 +80,9 @@ final class PostTextTests: XCTestCase {
         func name(_ s: String?) -> String { DisplayName.of(pubkey: ana.pubkey, profileName: s) }
         XCTAssertEqual(name("  Ana \n\t Maria "), "Ana Maria")
         XCTAssertEqual(name("A\u{200B}na\u{202E}\u{2066}\u{FEFF}\u{0}\u{AD}"), "Ana")
+        XCTAssertEqual(name("\u{2800}Ana\u{2800}"), "Ana")
         XCTAssertEqual(name("أنا 👋"), "أنا 👋")
-        for empty in [nil, "", "   ", "\u{200B}\u{202E}", "\n"] { XCTAssertEqual(name(empty), key) }
+        for empty in [nil, "", "   ", "\u{200B}\u{202E}", "\n", "\u{2800}\u{2800}"] { XCTAssertEqual(name(empty), key) }
         XCTAssertLessThanOrEqual(name("a" + String(repeating: "\u{301}", count: 5_000)).unicodeScalars.count, DisplayName.maxLength)
         XCTAssertEqual(DisplayName.shortKey("junk"), "npub…")
     }

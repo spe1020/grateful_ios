@@ -45,24 +45,31 @@ public struct NoteRules: Sendable {
 /// The feed's order, and one card per person per day.
 public enum Feed {
     /// Newest first; ties go to the lowest ID, so the order never depends on
-    /// which relay was faster. Repeats are dropped.
+    /// which relay was faster. Repeats are dropped, and of two versions of
+    /// the same entry only the newest stays.
     ///
     /// When someone has both a public entry and a Grateful Day note for the
     /// same day, only the entry is kept (Prep's spec §5).
     public static func merge(_ posts: some Sequence<PublicPost>) -> [PublicPost] {
         var seen = Set<String>()
-        let unique = posts.filter { seen.insert($0.id).inserted }
+        var days = Set<EntryAddress>()
+        let unique = posts.sorted(by: newestFirst).filter { post in
+            guard seen.insert(post.id).inserted else { return false }
+            return post.entryAddress.map { days.insert($0).inserted } ?? true
+        }
         var entries: [DayKey: [Int]] = [:]
         for post in unique {
             if let (key, published) = entryDay(post) { entries[key, default: []].append(published) }
         }
-        return unique
-            .filter { post in
-                guard let key = sharedNoteDay(post), let days = entries[key] else { return true }
-                // As Doubles: these numbers come from strangers, and Int could overflow.
-                return !days.contains { abs(Double($0) - Double(post.createdAt)) < halfYear }
-            }
-            .sorted { ($1.createdAt, $0.id) < ($0.createdAt, $1.id) }
+        return unique.filter { post in
+            guard let key = sharedNoteDay(post), let midnights = entries[key] else { return true }
+            // As Doubles: these numbers come from strangers, and Int could overflow.
+            return !midnights.contains { abs(Double($0) - Double(post.createdAt)) < halfYear }
+        }
+    }
+
+    private static func newestFirst(_ a: PublicPost, _ b: PublicPost) -> Bool {
+        (b.createdAt, a.id) < (a.createdAt, b.id)
     }
 
     private struct DayKey: Hashable { let author: String; let dayOfYear: Int }

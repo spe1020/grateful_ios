@@ -26,7 +26,7 @@ public struct ReplyThread: Equatable, Sendable {
         for e in events where seen.insert(e.id).inserted {
             guard NoteRules.isReadable(e, deletions: deletions, now: now, limits: limits) else { continue }
             if let address = post.entryAddress {
-                guard let parent = CommentReference(e, on: address) else { continue }
+                guard let parent = CommentReference(e, on: address, id: post.id) else { continue }
                 found.append(Reply(post: PublicPost(e, source: .comment), parentID: parent.commentID))
             } else if post.source == .note {
                 guard e.kind == 1, NoteReferences.isReply(e, to: post.id) else { continue }
@@ -94,11 +94,14 @@ private struct CommentReference {
     /// Nil when the comment answers the entry itself.
     let commentID: String?
 
-    init?(_ e: VerifiedEvent, on address: EntryAddress) {
+    init?(_ e: VerifiedEvent, on address: EntryAddress, id: String) {
         guard e.kind == 1111, e.values("A").contains(address.coordinate) else { return nil }
-        if e.event.tagValue("a") == address.coordinate {
+        let parent = e.event.tagValue("e")
+        if e.event.tagValue("a") == address.coordinate || parent == id || (parent != nil && e.event.tagValue("k") == "\(EntryAddress.kind)") {
+            // Some apps name the entry only by ID. `k` says it's the entry
+            // even when that ID is an earlier version's.
             commentID = nil
-        } else if let parent = e.event.tagValue("e"), HexID.isValid(parent) {
+        } else if let parent, HexID.isValid(parent) {
             commentID = parent
         } else {
             return nil
