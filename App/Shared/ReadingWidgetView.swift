@@ -22,8 +22,11 @@ struct ReadingWidgetView: View {
 
 private struct ReadingWidgetBody: View {
     let reading: WidgetReading
-    /// iOS removes the background in StandBy and the tinted and clear styles.
+    /// iOS removes the background in StandBy, and draws its own in the tinted
+    /// and clear styles. The words then use the system's color at full
+    /// strength, so the author stays as readable as the passage.
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
+    @Environment(\.widgetRenderingMode) private var renderingMode
     @ScaledMetric private var scaledSize: CGFloat
 
     init(reading: WidgetReading, family: WidgetFamily) {
@@ -37,7 +40,7 @@ private struct ReadingWidgetBody: View {
             ViewThatFits(in: .vertical) {
                 ForEach(ReadingWidgetFit.choices(reading, scaledSize: scaledSize, width: area.size.width), id: \.self) {
                     ReadingWidgetContent(choice: $0, label: reading.kind.label, author: reading.author,
-                                         onBackground: showsBackground)
+                                         onBackground: showsBackground && renderingMode == .fullColor)
                 }
             }
             .frame(width: area.size.width, height: area.size.height, alignment: .leading)
@@ -104,7 +107,7 @@ enum ReadingWidgetFit {
         /// The label and author follow the words' size, not the text setting
         /// directly. Otherwise a bigger setting would grow them, take room
         /// from the words and make those smaller.
-        var labelSize: CGFloat { min(max(size * 0.55, 11), labelLimit) }
+        var labelSize: CGFloat { min(max(size * 0.55, ReadingWidgetFit.smallestLabel), labelLimit) }
         var authorSize: CGFloat { min(max(size * 0.7, 13), 18) }
     }
 
@@ -119,10 +122,10 @@ enum ReadingWidgetFit {
         let sizes = stride(from: start, through: end, by: -1)
             .filter { $0 == end || widestWord(reading.text, size: $0) <= width }
         let limit = labelLimit(reading.kind.label, width: width)
-        let whole = [true, false].flatMap { label in
-            sizes.map { Choice(text: reading.text, size: $0, showsLabel: label, labelLimit: limit) }
+        let whole = (limit == nil ? [false] : [true, false]).flatMap { label in
+            sizes.map { Choice(text: reading.text, size: $0, showsLabel: label, labelLimit: limit ?? 0) }
         }
-        return whole + cuts(reading.text).map { Choice(text: $0, size: end, showsLabel: false, labelLimit: limit) }
+        return whole + cuts(reading.text).map { Choice(text: $0, size: end, showsLabel: false, labelLimit: limit ?? 0) }
     }
 
     /// The text cut after each word, longest first, ending in "…".
@@ -137,9 +140,12 @@ enum ReadingWidgetFit {
 
     static let labelTracking: CGFloat = 0.06
 
-    /// 16 pt, or less where the whole label wouldn't fit on one line.
-    static func labelLimit(_ label: String, width: CGFloat) -> CGFloat {
-        stride(from: 16, to: 8, by: -0.5).first { labelWidth(label, size: $0) <= width } ?? 8
+    static let smallestLabel: CGFloat = 11
+
+    /// The largest size up to 16 pt at which the whole label fits on one
+    /// line. Nil below 11 pt: the label is then left out (Prep, 60520a82).
+    static func labelLimit(_ label: String, width: CGFloat) -> CGFloat? {
+        stride(from: 16, through: smallestLabel, by: -0.5).first { labelWidth(label, size: $0) <= width }
     }
 
     static func labelWidth(_ label: String, size: CGFloat) -> CGFloat {

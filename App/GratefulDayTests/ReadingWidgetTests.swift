@@ -128,7 +128,9 @@ final class ReadingWidgetTests: XCTestCase {
         XCTAssertLessThanOrEqual(ReadingWidgetFit.widestWord(reading.text, size: first.size), 109)
     }
 
-    /// The label is never cut, and stays readable on the smallest widget.
+    /// The label is never cut or smaller than 11 pt. "DAILY AFFIRMATION"
+    /// doesn't fit a small widget on the SE or with Display Zoom, so it's
+    /// left out there; VoiceOver still says it.
     func testTheLabelFitsOnOneLine() throws {
         for kind in WidgetReading.Kind.allCases {
             let reading = WidgetReading(kind: kind, text: "Wait.", author: nil)
@@ -136,9 +138,11 @@ final class ReadingWidgetTests: XCTestCase {
                 for type in [DynamicTypeSize.large, .accessibility5] {
                     let choice = try XCTUnwrap(shown(reading, family, size, type))
                     let width = size.width - 2 * Self.margin
-                    XCTAssertTrue(choice.showsLabel)
-                    // "DAILY AFFIRMATION" is 9.5 pt at 141 pt wide and 10 pt at 148.
-                    XCTAssertGreaterThanOrEqual(choice.labelSize, size.width < 158 ? 9.5 : 11, "\(name) \(type)")
+                    let fitsLabel = !(family == .systemSmall && size.width < 158)
+                    XCTAssertEqual(choice.showsLabel, fitsLabel, "\(name) \(type)")
+                    XCTAssertTrue(reading.spoken.hasPrefix(kind.label))
+                    guard fitsLabel else { continue }
+                    XCTAssertGreaterThanOrEqual(choice.labelSize, 11, "\(name) \(type)")
                     // What SwiftUI really needs, not only our own measurement.
                     measurer.rootView = AnyView(Text(kind.label).font(.system(size: choice.labelSize, weight: .semibold))
                         .tracking(choice.labelSize * ReadingWidgetFit.labelTracking).textCase(.uppercase).fixedSize())
@@ -297,7 +301,7 @@ final class ReadingWidgetTests: XCTestCase {
         for kind in WidgetReading.Kind.allCases {
             let all = try readings(kind).sorted { $0.text.count < $1.text.count }
             for (length, reading) in [("shortest", all[0]), ("middle", all[all.count / 2]), ("longest", all[all.count - 1])] {
-                for (name, family, size) in sizes(kind) where name.hasSuffix("zoomed") || name.hasSuffix("max") {
+                for (name, family, size) in sizes(kind) where name != "medium-390" {
                     for (label, type) in [("default", DynamicTypeSize.large), ("AX5", .accessibility5)] {
                         for style in [UIUserInterfaceStyle.light, .dark] {
                             let file = "\(kind)_\(name)_\(length)_\(label)_\(style == .dark ? "dark" : "light").png"
