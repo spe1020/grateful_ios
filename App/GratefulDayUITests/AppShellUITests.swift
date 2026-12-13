@@ -251,13 +251,21 @@ final class AppShellUITests: XCTestCase {
     /// afterwards (P320: Account → Remove would wipe the whole journal store),
     /// and it works whether or not an earlier run left such a row. Simulator
     /// only, so it can never touch a real journal on a device.
+    @MainActor func testP412_Dec13_1() throws { try otherAccountAudit(tz: "UTC") }
+    @MainActor func testP412_Dec12_1() throws { try otherAccountAudit(tz: "Etc/GMT+12") }
+    @MainActor func testP412_Dec13_2() throws { try otherAccountAudit(tz: "UTC") }
+    @MainActor func testP412_Dec12_2() throws { try otherAccountAudit(tz: "Etc/GMT+12") }
+    @MainActor func testP412_Dec13_3() throws { try otherAccountAudit(tz: "UTC") }
+    @MainActor func testP412_Dec12_3() throws { try otherAccountAudit(tz: "Etc/GMT+12") }
     @MainActor
-    func testOtherAccountRowPassesTheAudit() throws {
+    private func otherAccountAudit(tz: String) throws {
         #if !targetEnvironment(simulator)
         throw XCTSkip("Simulator only: it writes and signs out of a throwaway account (P320).")
         #endif
         Self.waitOutMidnight()
         let app = Self.app()
+        app.launchArguments.append("-uiTestFreshStore")
+        app.launchEnvironment["TZ"] = tz
         app.launch()
         let editor = app.textViews["today.editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
@@ -294,6 +302,7 @@ final class AppShellUITests: XCTestCase {
         let row = app.buttons["today.otherAccount"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the other account's reflection shows as a row")
         XCTAssertGreaterThanOrEqual(row.frame.height, 44, "tap target")
+        print("P412 tz=\(tz) date=\(app.staticTexts["today.date"].label)")
         try auditToday(app)
     }
 
