@@ -20,10 +20,11 @@ struct GratitudeWidgetView: View {
     }
 
     var body: some View {
-        // The biggest size that fits wins.
+        // The first one that fits wins.
         ViewThatFits(in: .vertical) {
-            ForEach(GratitudeWidgetType.steps(from: min(scaledSize, largest)), id: \.self) { size in
-                GratitudeWidgetContent(size: size, showsSun: !dynamicTypeSize.isAccessibilitySize,
+            ForEach(GratitudeWidgetType.candidates(scaledSize: scaledSize, largest: largest,
+                                                   isAccessibilitySize: dynamicTypeSize.isAccessibilitySize), id: \.self) {
+                GratitudeWidgetContent(size: $0.size, showsSun: $0.showsSun,
                                        textColor: showsBackground ? GDColor.foreground : .primary)
             }
         }
@@ -40,7 +41,7 @@ struct GratitudeWidgetView: View {
 /// The question at one size, at its full height.
 struct GratitudeWidgetContent: View {
     let size: CGFloat
-    /// Decorative: it gives its space to the words at accessibility sizes.
+    /// Decorative: it gives its space to the words when they need it.
     let showsSun: Bool
     var textColor = GDColor.foreground
 
@@ -79,9 +80,21 @@ struct GratitudeWidgetType {
 
     static let smallest: CGFloat = 15
 
-    /// `start`, then 2 pt smaller each time, down to 15 pt.
-    static func steps(from start: CGFloat) -> [CGFloat] {
-        guard start > smallest else { return [start] }
-        return Array(stride(from: start, to: smallest, by: -2)) + [smallest]
+    struct Candidate: Hashable {
+        let size: CGFloat
+        let showsSun: Bool
+    }
+
+    /// What to try, in order: the biggest words first, and at each size with
+    /// the sun before without it. So the sun shows only when the words can't
+    /// be bigger without it, and never at accessibility sizes.
+    ///
+    /// Whole points only, one at a time: every text setting then picks from
+    /// the same sizes, so a bigger setting can't end up with smaller words.
+    static func candidates(scaledSize: CGFloat, largest: CGFloat, isAccessibilitySize: Bool) -> [Candidate] {
+        let start = min(scaledSize, largest).rounded(.down)
+        return stride(from: start, through: min(start, smallest), by: -1).flatMap { size in
+            (isAccessibilitySize ? [false] : [true, false]).map { Candidate(size: size, showsSun: $0) }
+        }
     }
 }
