@@ -47,8 +47,9 @@ final class ColorContrastTests: XCTestCase {
 
     /// P412 pin: the "You also wrote today under another account." row is
     /// `GDColor.foreground` text (TodayView, `today.otherAccount`) on
-    /// `GDColor.background`. The UI audit's contrast skip for that row relies
-    /// on this pair reaching AA, so a token change that breaks it fails here.
+    /// `GDColor.background`. The UI audit can set aside a contrast report
+    /// for that row while Today moves (P415) because this pair reaches AA, so
+    /// a token change that breaks it fails here.
     func testOtherAccountRowColoursReachAA() {
         for style in [UIUserInterfaceStyle.light, .dark] {
             let ratio = Self.contrast(GDColor.foreground, GDColor.background, UITraitCollection(userInterfaceStyle: style))
