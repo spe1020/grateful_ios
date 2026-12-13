@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000301 /* GratefulDayCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000801 /* GratefulDayCore */; };
 		A10000000000000000000302 /* NostrCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000802 /* NostrCore */; };
+		A10000000000000000000304 /* DailyContent in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000803 /* DailyContent */; };
 		A10000000000000000000303 /* THIRD_PARTY_NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000205 /* THIRD_PARTY_NOTICES.md */; };
 /* End PBXBuildFile section */
 
@@ -60,6 +61,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000304 /* DailyContent in Frameworks */,
 				A10000000000000000000301 /* GratefulDayCore in Frameworks */,
 				A10000000000000000000302 /* NostrCore in Frameworks */,
 			);
@@ -124,6 +126,7 @@
 			);
 			name = GratefulDay;
 			packageProductDependencies = (
+				A10000000000000000000803 /* DailyContent */,
 				A10000000000000000000801 /* GratefulDayCore */,
 				A10000000000000000000802 /* NostrCore */,
 			);
@@ -519,6 +522,10 @@
 		A10000000000000000000802 /* NostrCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = NostrCore;
+		};
+		A10000000000000000000803 /* DailyContent */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DailyContent;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

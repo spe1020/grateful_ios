@@ -1,4 +1,5 @@
 import SwiftUI
+import DailyContent
 import GratefulDayCore
 
 /// Today card copy (Prep, PLANS/GRATEFUL_DAY_IOS_TODAY_CARD_SPEC_2026_11_23.md).

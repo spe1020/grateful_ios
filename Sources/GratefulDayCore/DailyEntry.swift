@@ -1,4 +1,5 @@
 import Foundation
+import DailyContent
 import NostrCore
 
 /// Kind 36669 daily gratitude entry: the wire format the web app writes
@@ -31,9 +32,8 @@ public enum DailyEntry {
         public init(containing instant: Date, timeZone: TimeZone = .current) {
             var cal = Calendar(identifier: .gregorian)
             cal.timeZone = timeZone
-            let parts = cal.dateComponents([.year, .month, .day], from: instant)
             let start = cal.startOfDay(for: instant)
-            self.dateString = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+            self.dateString = LocalDate.string(containing: instant, timeZone: timeZone)
             self.dayOfYear = cal.ordinality(of: .day, in: .year, for: instant)!
             self.publishedAt = Int(start.timeIntervalSince1970.rounded(.down))
             let f = DateFormatter()

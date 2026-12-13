@@ -25,7 +25,7 @@ public struct AffirmationLibrary: Sendable {
         itemsSha256 = file.itemsSha256
     }
 
-    /// GratefulDayCore's resource bundle.
+    /// DailyContent's resource bundle.
     static var resourceBundle: Bundle { .module }
 
     /// The bundled library.

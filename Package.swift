@@ -7,6 +7,7 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "NostrCore", targets: ["NostrCore"]),
+        .library(name: "DailyContent", targets: ["DailyContent"]),
         .library(name: "GratefulDayCore", targets: ["GratefulDayCore"]),
     ],
     dependencies: [
@@ -18,10 +19,15 @@ let package = Package(
             name: "NostrCore",
             dependencies: [.product(name: "P256K", package: "swift-secp256k1")]
         ),
+        // The day's content and the local date that picks it. No dependencies,
+        // on purpose: the widget links this and must never carry key code.
+        .target(
+            name: "DailyContent",
+            resources: [.process("Resources/wisdom.json"), .process("Resources/affirmations.json"), .process("Resources/readers.json")]
+        ),
         .target(
             name: "GratefulDayCore",
-            dependencies: ["NostrCore"],
-            resources: [.process("Resources/wisdom.json"), .process("Resources/affirmations.json"), .process("Resources/readers.json")]
+            dependencies: ["DailyContent", "NostrCore"]
         ),
         .testTarget(
             name: "NostrCoreTests",
@@ -30,7 +36,7 @@ let package = Package(
         ),
         .testTarget(
             name: "GratefulDayCoreTests",
-            dependencies: ["GratefulDayCore", "NostrCore"],
+            dependencies: ["DailyContent", "GratefulDayCore", "NostrCore"],
             resources: [.copy("Fixtures")]
         ),
     ]

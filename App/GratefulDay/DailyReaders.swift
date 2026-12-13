@@ -1,4 +1,5 @@
 import SwiftUI
+import DailyContent
 import GratefulDayCore
 
 /// Daily Readers copy (spec P275 §b items 1 and 4).
