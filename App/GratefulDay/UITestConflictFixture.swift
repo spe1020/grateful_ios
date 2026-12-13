@@ -119,6 +119,7 @@ private struct UITestConflictFixtureView: View {
         .environment(sync)
         .onAppear {
             guard seeded == nil else { return }
+            D6TouchLog.install()
             do { seeded = try UITestConflictFixture.seed(kind) } catch { failed = true }
         }
     }

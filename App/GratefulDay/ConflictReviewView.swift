@@ -13,6 +13,9 @@ struct ConflictReviewView: View {
     @State private var failed = false
 
     var body: some View {
+        #if DEBUG
+        let _ = D6TouchLog.line("body")
+        #endif
         List {
             if !days.items.isEmpty {
                 Section {
@@ -41,7 +44,12 @@ struct ConflictReviewView: View {
                     Section {
                         ConflictRow(item: item, choice: Binding(
                             get: { choices[item.dateString] ?? item.defaultChoice },
-                            set: { choices[item.dateString] = $0 }))
+                            set: {
+                                #if DEBUG
+                                D6TouchLog.line("set \($0)")
+                                #endif
+                                choices[item.dateString] = $0
+                            }))
                     }
                 }
             }

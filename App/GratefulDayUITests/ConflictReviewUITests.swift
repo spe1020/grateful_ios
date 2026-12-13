@@ -100,6 +100,52 @@ final class ConflictReviewUITests: XCTestCase {
                     setAside: [Self.iPhoneText], setAsideReason: [Self.deletedFromAccountReason]))
     }
 
+    // MARK: - D6 probe (never merge)
+
+    /// Taps options on fresh launches until the time is up, and logs every
+    /// tap whose option isn't selected when read, as the real tests read it.
+    /// A miss is read again 2 s later only to tell late from never: it still
+    /// counts, and the test fails at the end.
+    @MainActor
+    func testD6ProbeRepeatedTaps() {
+        continueAfterFailure = true
+        executionTimeAllowance = 3 * 60 * 60
+        let minutes = Double(ProcessInfo.processInfo.environment["D6_MINUTES"] ?? "") ?? 2
+        let end = Date.now.addingTimeInterval(minutes * 60)
+        let kinds: [(String, [(String, String)])] = [("bothChanged", Self.bothChanged), ("deletedFromAccount", Self.deletedFromAccount)]
+        var taps = 0, misses = 0, launches = 0
+        while Date.now < end {
+            let (kind, options) = kinds[launches % kinds.count]
+            launches += 1
+            let app = AppShellUITests.app()
+            app.launchArguments += ["-uiTestConflictFixture", kind, "-d6TouchLog"]
+            app.launch()
+            guard app.buttons["conflict.done"].waitForExistence(timeout: 30) else {
+                XCTFail("launch \(launches): no conflict screen")
+                continue
+            }
+            for n in 0..<24 where Date.now < end {
+                let title = options[n % options.count].0
+                let start = Date.now.timeIntervalSince1970
+                option(title, app).tap()
+                let now = option(title, app).isSelected
+                taps += 1
+                guard !now else { continue }
+                misses += 1
+                Thread.sleep(forTimeInterval: 2)
+                let later = option(title, app).isSelected
+                print("D6 MISS launch=\(launches) pid-tap=\(n) \(title) start=\(start) selectedAfter2s=\(later)")
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "D6 miss \(misses)"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+        }
+        print("D6 TOTAL launches=\(launches) taps=\(taps) misses=\(misses)")
+        XCTAssertGreaterThan(taps, 0, "the probe tapped something")
+        XCTAssertEqual(misses, 0, "ignored taps, of \(taps)")
+    }
+
     // MARK: - Steps
 
     /// Opens the fixture, checks the default, taps every option (each must
