@@ -77,6 +77,22 @@ enum TodayCardSelection {
     }
 }
 
+/// Where each page really is in the pager. A plain object, so scrolling
+/// doesn't redraw the card.
+@MainActor
+final class TodayCardPositions {
+    struct Place: Equatable { var minX: CGFloat, width: CGFloat }
+    var places: [String: Place] = [:]
+
+    /// The pager sits exactly on a page other than `page`. Anywhere between
+    /// two pages is a swipe or an animation, which must not be interrupted.
+    func restsOnAnotherPage(than page: String) -> Bool {
+        guard let place = places[page], place.width > 0 else { return false }
+        let pagesAway = place.minX / place.width
+        return abs(pagesAway) > 0.5 && abs(pagesAway - pagesAway.rounded()) * place.width < 1
+    }
+}
+
 /// One card that shows one page at a time. Swipe (no wrap-around) or tap a
 /// dot to change page; VoiceOver uses the adjustable page control or its
 /// actions instead of swiping. Every page is laid out at once at its full
@@ -91,6 +107,7 @@ struct TodayCard: View {
     /// The height drawn: the current page's. Nil until it has been measured;
     /// the card is then as tall as its tallest page for that first pass.
     @State private var shownHeight: CGFloat?
+    @State private var positions = TodayCardPositions()
 
     var body: some View {
         VStack(alignment: .leading, spacing: GDSpacing.small) {
@@ -113,6 +130,9 @@ struct TodayCard: View {
                         .padding(.horizontal, GDSpacing.medium)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                         .containerRelativeFrame(.horizontal)
+                        .onGeometryChange(for: TodayCardPositions.Place.self, of: {
+                            .init(minX: $0.frame(in: .scrollView(axis: .horizontal)).minX, width: $0.size.width)
+                        }) { positions.places[page.id] = $0 }
                         // Its own full height, never squeezed or stretched
                         // to the card's; then cut to the card from the top.
                         .fixedSize(horizontal: false, vertical: true)
@@ -149,6 +169,16 @@ struct TodayCard: View {
                 withAnimation(pageAnimation) {
                     if let height = heights[page] { shownHeight = height }
                     proxy.scrollTo(page, anchor: .leading)
+                }
+            }
+            // SwiftUI can drop that scroll while Today is still appearing (a
+            // widget tap changes tab and page at once; seen on iOS 26): the
+            // dots then say one page and the card shows another, for good.
+            .task(id: current) {
+                for _ in 0..<5 {
+                    try? await Task.sleep(for: .milliseconds(350))  // past the page animation
+                    guard !Task.isCancelled, let current else { return }
+                    if positions.restsOnAnotherPage(than: current) { proxy.scrollTo(current, anchor: .leading) }
                 }
             }
             }

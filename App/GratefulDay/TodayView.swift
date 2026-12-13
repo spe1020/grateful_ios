@@ -512,7 +512,7 @@ struct TodayView: View {
     private static let cardScrollID = "todayCard.scroll"
 
     private func refreshDay() {
-        day = TodayDayRefresh.refresh(current: day, editor: editor, now: .now, timeZone: .current)
+        day = TodayDayRefresh.refresh(current: day, editor: editor, now: TodayDayRefresh.now, timeZone: .current)
     }
 
     /// The Today card's pages, in fixed order: Wisdom, Affirmation, Readers.
@@ -809,6 +809,16 @@ enum TodayDayRefresh {
         .NSSystemTimeZoneDidChange,
         UIApplication.significantTimeChangeNotification,
     ]
+
+    /// The phone's clock. Debug builds can be moved on by a UI test.
+    @MainActor
+    static var now: Date {
+        #if DEBUG
+        Calendar.current.date(byAdding: .day, value: UITestLinks.daysAhead, to: .now) ?? .now
+        #else
+        .now
+        #endif
+    }
 
     static func publisher(center: NotificationCenter = .default) -> AnyPublisher<Notification, Never> {
         Publishers.MergeMany(notifications.map { center.publisher(for: $0) }).eraseToAnyPublisher()
