@@ -120,6 +120,12 @@ struct AccountView: View {
                 }
             }
 
+            // In every state, above Remove so that stays last.
+            Section {
+                NavigationLink(Acknowledgements.title) { AcknowledgementsView() }
+                    .accessibilityIdentifier("account.acknowledgements")
+            }
+
             switch account.state {
             case .connected, .signedOut, .keyMissing, .mismatch:
                 Section {

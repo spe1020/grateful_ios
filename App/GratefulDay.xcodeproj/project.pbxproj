@@ -12,6 +12,7 @@
 		A10000000000000000000304 /* DailyContent in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000803 /* DailyContent */; };
 		A10000000000000000000305 /* DailyContent in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000804 /* DailyContent */; };
 		A10000000000000000000306 /* GratefulDayWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A10000000000000000000206 /* GratefulDayWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A10000000000000000000303 /* THIRD_PARTY_NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000205 /* THIRD_PARTY_NOTICES.md */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -59,6 +60,7 @@
 		A10000000000000000000204 /* GratefulDay.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GratefulDay.entitlements; sourceTree = "<group>"; };
 		A10000000000000000000206 /* GratefulDayWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GratefulDayWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000207 /* GratefulDayWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GratefulDayWidgets-Info.plist"; sourceTree = "<group>"; };
+		A10000000000000000000205 /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = THIRD_PARTY_NOTICES.md; path = ../THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -133,6 +135,7 @@
 				A10000000000000000000404 /* Shared */,
 				A10000000000000000000405 /* GratefulDayWidgets */,
 				A10000000000000000000207 /* GratefulDayWidgets-Info.plist */,
+				A10000000000000000000205 /* THIRD_PARTY_NOTICES.md */,
 				A10000000000000000000403 /* GratefulDayTests */,
 				A10000000000000000000402 /* GratefulDayUITests */,
 				A10000000000000000000602 /* Products */,
@@ -307,6 +310,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000303 /* THIRD_PARTY_NOTICES.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
