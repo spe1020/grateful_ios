@@ -10,6 +10,7 @@
 		A10000000000000000000301 /* GratefulDayCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000801 /* GratefulDayCore */; };
 		A10000000000000000000302 /* NostrCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000802 /* NostrCore */; };
 		A10000000000000000000304 /* DailyContent in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000803 /* DailyContent */; };
+		A10000000000000000000303 /* THIRD_PARTY_NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000205 /* THIRD_PARTY_NOTICES.md */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -34,6 +35,7 @@
 		A10000000000000000000202 /* GratefulDayUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GratefulDayUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000203 /* GratefulDayTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GratefulDayTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000204 /* GratefulDay.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GratefulDay.entitlements; sourceTree = "<group>"; };
+		A10000000000000000000205 /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = THIRD_PARTY_NOTICES.md; path = ../THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -87,6 +89,7 @@
 			children = (
 				A10000000000000000000401 /* GratefulDay */,
 				A10000000000000000000204 /* GratefulDay.entitlements */,
+				A10000000000000000000205 /* THIRD_PARTY_NOTICES.md */,
 				A10000000000000000000403 /* GratefulDayTests */,
 				A10000000000000000000402 /* GratefulDayUITests */,
 				A10000000000000000000602 /* Products */,
@@ -229,6 +232,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000303 /* THIRD_PARTY_NOTICES.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

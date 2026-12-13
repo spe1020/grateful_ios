@@ -80,7 +80,7 @@ SOFTWARE.
 
 ## 3. libsecp256k1 (bundled inside swift-secp256k1)
 
-- **Source:** [bitcoin-core/secp256k1](https://github.com/bitcoin-core/secp256k1) `v0.7.1` (commit `833ca65c66b6e97b86489807103ca6e187ab25aa`), vendored by swift-secp256k1 `0.23.0` into its `libsecp256k1` target (`subtree.yaml`). This C library is compiled into the app.
+- **Source:** [bitcoin-core/secp256k1](https://github.com/bitcoin-core/secp256k1) `v0.7.1` (commit `1a53f4961f337b4d166c25fce72ef0dc88806618`), vendored by swift-secp256k1 `0.23.0` into its `libsecp256k1` target (`subtree.yaml`). This C library is compiled into the app.
 - **License:** MIT. Text below is `Vendor/secp256k1/COPYING` at swift-secp256k1 `0.23.0`.
 
 ```
@@ -107,7 +107,7 @@ THE SOFTWARE.
 
 ## 4. SwiftCrypto (portions bundled inside swift-secp256k1)
 
-- **Source:** [apple/swift-crypto](https://github.com/apple/swift-crypto) `4.3.0` (commit `fa308c07a6fa04a727212d793e761460e41049c3`). swift-secp256k1 `0.23.0` extracts a few SwiftCrypto files (errors, digest and signature protocols, `SecureBytes`, ASN.1 helpers) into `Sources/Shared/swift-crypto/`, and its `SharedSourcesPlugin` compiles them into the `P256K` target this app uses.
+- **Source:** [apple/swift-crypto](https://github.com/apple/swift-crypto) `4.3.0` (commit `fa308c07a6fa04a727212d793e761460e41049c3`). swift-secp256k1 `0.23.0` extracts a few SwiftCrypto files (errors, digest and signature protocols, `SecureBytes`, ASN.1 helpers) into `Sources/Shared/swift-crypto/`, and its `SharedSourcesPlugin` compiles them into the `P256K` target this app uses. Eight more files in `Sources/Shared/` (such as `HashDigest.swift` and `SafeCompare.swift`) are SwiftCrypto files modified by Timechain Software Initiative, Inc., and say so in their headers.
 - **License:** Apache License 2.0. The project's NOTICE and LICENSE at `4.3.0` follow.
 
 ```
@@ -390,8 +390,8 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <https://unlicense.org>
 ```
-- **Daily Wisdom texts:** `Sources/GratefulDayCore/Resources/wisdom.json` (ships in the app) is exported from Grateful Day's own web app (`spe1020/gratefulday`, MIT, © 2026 Seth Sager). The quoted passages are public-domain texts and translations, attributed per item in each item's `provenance`; the interpretations and prompts are Grateful Day's own writing.
-- **Daily Affirmations:** `Sources/GratefulDayCore/Resources/affirmations.json` (ships in the app) is exported from Grateful Day's own web app (`spe1020/gratefulday`, MIT, © 2026 Seth Sager; `src/lib/data/dailyAffirmations.ts` at 2b15ce6, unchanged since a33f42c). The 366 lines are Grateful Day's own writing (gratefulday commit 145863a and PR #37), with no third-party source.
+- **Daily Wisdom texts:** `Sources/GratefulDayCore/Resources/wisdom.json` (ships in the app) is exported from Grateful Day's own web app (`spe1020/gratefulday`, MIT, © 2026 Seth Sager). The quoted passages are public-domain texts and translations, attributed per item in each item's `provenance`; the interpretations and prompts were created for Grateful Day.
+- **Daily Affirmations:** `Sources/GratefulDayCore/Resources/affirmations.json` (ships in the app) is exported from Grateful Day's own web app (`spe1020/gratefulday`, MIT, © 2026 Seth Sager; `src/lib/data/dailyAffirmations.ts` at 2b15ce6, unchanged since a33f42c). The 366 lines were created for Grateful Day (gratefulday commit 145863a and PR #37).
 - **Daily Readers passages:** `Sources/GratefulDayCore/Resources/readers.json` (ships in the app) is exported from Grateful Day's own web app (`spe1020/gratefulday`, MIT, © 2026 Seth Sager; `src/lib/data/teachings.json` at 1f121d8, which includes #55). It holds only passages checked against the editions below and copied exactly. Each item records its work, reference, edition, translator, year, rights basis and source URL. Flagged items carry no text.
   - Christian, World English Bible (public-domain-us, 28 passages): World English Bible (protocanon edition, eBible.org engwebp, updated 2026-10-30).
   - Christian, King James Version (public-domain-us, 13 passages): King James Version (1769 Oxford standard text, eBible.org kjv).
