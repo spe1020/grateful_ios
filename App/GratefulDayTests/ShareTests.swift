@@ -3,6 +3,7 @@ import SwiftUI
 import UIKit
 import SwiftData
 import NostrCore
+import DailyContent
 import GratefulDayCore
 @testable import GratefulDay
 

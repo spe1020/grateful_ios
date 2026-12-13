@@ -52,7 +52,7 @@ public struct ReaderLibrary: Sendable {
         passagesSha256 = file.passagesSha256
     }
 
-    /// GratefulDayCore's resource bundle.
+    /// DailyContent's resource bundle.
     static var resourceBundle: Bundle { .module }
 
     public static func bundled() throws -> ReaderLibrary {

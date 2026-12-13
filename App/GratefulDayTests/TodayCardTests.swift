@@ -61,7 +61,7 @@ final class TodayCardTests: XCTestCase {
     }
 
     /// Criterion 8: nothing from the web's teachings ships in the app. Walks
-    /// the built app bundle, including GratefulDayCore's resource bundle.
+    /// the built app bundle, including DailyContent's resource bundle.
     func testNoTeachingDataInTheAppBundle() throws {
         let urls = try Self.appFiles()
         XCTAssertTrue(urls.contains { $0.lastPathComponent == "affirmations.json" }, "the walk reaches the core resources")
@@ -212,7 +212,7 @@ final class TodayCardTests: XCTestCase {
         return g
     }
 
-    /// Scans every text resource in the built app (and GratefulDayCore's
+    /// Scans every text resource in the built app (and DailyContent's
     /// bundle inside it) against hashes of the web's teachings. The test
     /// bundle holds hashes only, never the text.
     func testNoReadersTextInTheAppBundle() throws {

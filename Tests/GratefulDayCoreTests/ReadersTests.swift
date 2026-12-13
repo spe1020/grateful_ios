@@ -1,5 +1,6 @@
 import XCTest
 import CryptoKit
+@testable import DailyContent
 @testable import GratefulDayCore
 
 final class ReadersTests: XCTestCase {

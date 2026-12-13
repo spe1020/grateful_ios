@@ -1,4 +1,5 @@
 import SwiftUI
+import DailyContent
 import GratefulDayCore
 
 /// The bundled Daily Wisdom (shared with web, Phase 0 `WisdomLibrary`).
