@@ -72,6 +72,8 @@ ALLOWED_C = {
     "_memcpy", "_memmove", "_memset", "_bzero", "___chkstk_darwin", "___stack_chk_fail", "___stack_chk_guard",
     "_objc_allocWithZone", "_objc_opt_self", "_objc_release", "_objc_retain",
     "_objc_retainAutoreleasedReturnValue", "_objc_retainAutoreleaseReturnValue", "_objc_autoreleaseReturnValue",
+    # The Swift runtime's shared empty collections: data, not calls.
+    "__swiftEmptyArrayStorage", "__swiftEmptyDictionarySingleton", "__swiftEmptySetSingleton",
 }
 # The Swift runtime, and the markers that name libraries to link. Not
 # `_swift_stdlib_…`, which includes reading and printing.
