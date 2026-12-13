@@ -63,7 +63,7 @@ jobs:
           xcrun simctl terminate "$UDID" "$BUNDLE" || true
           xcrun simctl uninstall "$UDID" "$BUNDLE"
           xcodebuild test-without-building "${FLAGS[@]}" \
-            -only-testing:GratefulDayUITests/AppShellUITests/testP412_Dec13_1 -only-testing:GratefulDayUITests/AppShellUITests/testP412_Dec12_1 -only-testing:GratefulDayUITests/AppShellUITests/testP412_Dec13_2 -only-testing:GratefulDayUITests/AppShellUITests/testP412_Dec12_2 -only-testing:GratefulDayUITests/AppShellUITests/testP412_Dec13_3 -only-testing:GratefulDayUITests/AppShellUITests/testP412_Dec12_3 \
+            -only-testing:GratefulDayTests -only-testing:GratefulDayUITests/AppShellUITests \
             -resultBundlePath "$RUNNER_TEMP/AppTests.xcresult"
       - name: Upload test results
         # The .xcresult holds each failure's screenshots and accessibility
