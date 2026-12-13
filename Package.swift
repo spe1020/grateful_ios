@@ -9,6 +9,7 @@ let package = Package(
         .library(name: "NostrCore", targets: ["NostrCore"]),
         .library(name: "DailyContent", targets: ["DailyContent"]),
         .library(name: "GratefulDayCore", targets: ["GratefulDayCore"]),
+        .library(name: "CommunityCore", targets: ["CommunityCore"]),
     ],
     dependencies: [
         // Exact pin: THIRD_PARTY_NOTICES.md §2–4 are taken from this version.
@@ -29,6 +30,13 @@ let package = Package(
             name: "GratefulDayCore",
             dependencies: ["DailyContent", "NostrCore"]
         ),
+        // Rules for reading public posts. NostrCore only, on purpose: it must
+        // never reach the journal, an account or a key
+        // (scripts/check_community_core.sh).
+        .target(
+            name: "CommunityCore",
+            dependencies: ["NostrCore"]
+        ),
         .testTarget(
             name: "NostrCoreTests",
             dependencies: ["NostrCore"],
@@ -37,6 +45,11 @@ let package = Package(
         .testTarget(
             name: "GratefulDayCoreTests",
             dependencies: ["DailyContent", "GratefulDayCore", "NostrCore"],
+            resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "CommunityCoreTests",
+            dependencies: ["CommunityCore", "NostrCore"],
             resources: [.copy("Fixtures")]
         ),
     ]

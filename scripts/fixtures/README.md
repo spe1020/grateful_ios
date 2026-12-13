@@ -34,3 +34,12 @@ TZ=America/Chicago npx vite-node $G/scripts/fixtures/web_share_content.ts build 
 
 The template in the script is copied from `src/components/DayDetailDialog.tsx` (`handleShareToNostr`); check it still
 matches before regenerating.
+
+## Community feed rules
+
+`Tests/CommunityCoreTests/Fixtures/community_cases.json` holds signed test events and what web's own feed code does with
+them. Regenerate it from a checkout whose `src/lib` matches the commit you name:
+
+```sh
+GD_WEB_COMMIT=$(git rev-parse --short HEAD) npx vite-node $G/scripts/fixtures/community.ts $G/Tests/CommunityCoreTests/Fixtures/community_cases.json
+```
