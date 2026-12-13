@@ -46,9 +46,18 @@ final class AcknowledgementsUITests: XCTestCase {
         }
 
         let license = app.staticTexts["Copyright (c) 2025 Barry Deen"]
-        for _ in 0..<40 where !(license.exists && license.frame.midY < app.frame.midY) {
-            app.swipeUp()
+        // Fully between the navigation bar and the tab bar. A swipe can carry
+        // the line past the top (CI run 49053278224), so once it exists, held
+        // drags move it in whichever direction it needs.
+        let top = app.navigationBars["Acknowledgements"].frame.maxY, bottom = app.tabBars.firstMatch.frame.minY
+        func isClear() -> Bool { license.exists && license.frame.minY >= top && license.frame.maxY <= bottom }
+        for _ in 0..<60 where !isClear() {
+            guard license.exists else { app.swipeUp(); continue }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: license.frame.minY < top ? 200 : -200)),
+                        withVelocity: .default, thenHoldForDuration: 0.3)
         }
+        XCTAssertTrue(isClear(), "the license text is between the bars: \(license.frame), \(top) to \(bottom)")
         XCTAssertTrue(license.isHittable, "the license text can be scrolled to")
         attach(app, "License text")
     }
