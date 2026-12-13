@@ -85,9 +85,25 @@ final class WidgetDayScheduleTests: XCTestCase {
         }
     }
 
-    /// `current` follows the phone's zone, not one cached earlier.
-    func testCurrentUsesThePhonesZone() {
+    /// `current` follows the phone's zone, not one cached earlier: the zone
+    /// changes here while this process still holds the old one.
+    func testCurrentUsesThePhonesZone() throws {
+        let saved = ProcessInfo.processInfo.environment["TZ"]
+        defer {
+            if let saved { setenv("TZ", saved, 1) } else { unsetenv("TZ") }
+            NSTimeZone.resetSystemTimeZone()
+        }
+        // 25 hours apart, so the two never share a date.
+        let old = try XCTUnwrap(TimeZone(identifier: "Pacific/Pago_Pago"))
+        let new = try XCTUnwrap(TimeZone(identifier: "Pacific/Kiritimati"))
         let now = Date()
-        XCTAssertEqual(WidgetDaySchedule.current(now: now), WidgetDaySchedule.days(from: now, timeZone: .current))
+        setenv("TZ", old.identifier, 1)
+        NSTimeZone.resetSystemTimeZone()
+        XCTAssertEqual(WidgetDaySchedule.days(from: now, timeZone: .current), WidgetDaySchedule.days(from: now, timeZone: old))
+
+        setenv("TZ", new.identifier, 1)
+        XCTAssertEqual(WidgetDaySchedule.days(from: now, timeZone: .current), WidgetDaySchedule.days(from: now, timeZone: old),
+                       "the old zone is still cached, so this test proves the reset")
+        XCTAssertEqual(WidgetDaySchedule.current(now: now), WidgetDaySchedule.days(from: now, timeZone: new))
     }
 }
