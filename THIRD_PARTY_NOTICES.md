@@ -80,7 +80,7 @@ SOFTWARE.
 
 ## 3. libsecp256k1 (bundled inside swift-secp256k1)
 
-- **Source:** [bitcoin-core/secp256k1](https://github.com/bitcoin-core/secp256k1) `v0.7.1` (commit `833ca65c66b6e97b86489807103ca6e187ab25aa`), vendored by swift-secp256k1 `0.23.0` into its `libsecp256k1` target (`subtree.yaml`). This C library is compiled into the app.
+- **Source:** [bitcoin-core/secp256k1](https://github.com/bitcoin-core/secp256k1) `v0.7.1` (commit `1a53f4961f337b4d166c25fce72ef0dc88806618`), vendored by swift-secp256k1 `0.23.0` into its `libsecp256k1` target (`subtree.yaml`). This C library is compiled into the app.
 - **License:** MIT. Text below is `Vendor/secp256k1/COPYING` at swift-secp256k1 `0.23.0`.
 
 ```
