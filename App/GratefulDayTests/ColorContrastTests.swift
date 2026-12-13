@@ -45,6 +45,20 @@ final class ColorContrastTests: XCTestCase {
         XCTAssertEqual(Self.contrast(GDColor.mutedForeground, GDColor.card, UITraitCollection(userInterfaceStyle: .light)), 5.68, accuracy: 0.02)
     }
 
+    /// P412 pin: the "You also wrote today under another account." row is
+    /// `GDColor.foreground` text (TodayView, `today.otherAccount`) on
+    /// `GDColor.background`. The UI audit's contrast skip for that row relies
+    /// on this pair reaching AA, so a token change that breaks it fails here.
+    func testOtherAccountRowColoursReachAA() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let ratio = Self.contrast(GDColor.foreground, GDColor.background, UITraitCollection(userInterfaceStyle: style))
+            XCTAssertGreaterThanOrEqual(ratio, 4.5, "other-account row, \(style == .dark ? "dark" : "light"): \(String(format: "%.2f", ratio)):1")
+        }
+        // Light mode is what CI audits: 12.25:1 measured from the crops of
+        // runs 49053153875 and 49053278224.
+        XCTAssertEqual(Self.contrast(GDColor.foreground, GDColor.background, UITraitCollection(userInterfaceStyle: .light)), 12.25, accuracy: 0.1)
+    }
+
     /// Every text colour on Today, on the surface it's drawn on. Translucent
     /// colours are composited first: `surfaces` is bottom to top.
     func testTodayTextReachesAAOnItsSurface() {

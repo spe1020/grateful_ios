@@ -211,6 +211,39 @@ final class AppShellUITests: XCTestCase {
         XCTAssertFalse(Self.placeholderContrastSkips(type: .contrast, identifier: id, frame: frame, screen: .zero), "empty screen")
     }
 
+    /// P412: the "another account" skip applies only to contrast, only to
+    /// `today.otherAccount`, and only when its whole frame is on screen and
+    /// above the tab bar; every other case still fails. The frames are the
+    /// ones logged by runs 49053153875 and 49053278224. Pure arithmetic;
+    /// nothing is launched.
+    func testOtherAccountContrastSkipProbesBothSides() {
+        let id = Self.otherAccountID
+        let frame = CGRect(x: 16, y: 438.6666666666667, width: 370, height: 44)
+        let screen = CGRect(x: 0, y: 0, width: 402, height: 874)
+        func skips(_ type: XCUIAccessibilityAuditType = .contrast, _ identifier: String = id, _ frame: CGRect = frame,
+                   screen: CGRect? = screen, barTop: CGFloat? = 791) -> Bool {
+            Self.otherAccountContrastSkips(type: type, identifier: identifier, frame: frame, screen: screen, barTop: barTop)
+        }
+        XCTAssertTrue(skips(), "the issue both runs reported")
+        // Other elements' contrast still fails, including the other texts on Today.
+        for other in ["", "today.date", "today.editor", "today.placeholder", "today.localOnly", "wisdom.passage", "today.otherAccount.other"] {
+            XCTAssertFalse(skips(.contrast, other), "id \"\(other)\"")
+        }
+        // Other issue types on the row still fail.
+        for type: XCUIAccessibilityAuditType in [.dynamicType, .textClipped, .hitRegion, .elementDetection, .sufficientElementDescription, .trait, [.contrast, .dynamicType]] {
+            XCTAssertFalse(skips(type), "type \(type.rawValue)")
+        }
+        // Not entirely on screen, under the tab bar, or unreadable: fail closed.
+        XCTAssertFalse(skips(.contrast, id, frame.offsetBy(dx: 0, dy: -450)), "straddling the top edge")
+        XCTAssertFalse(skips(.contrast, id, frame.offsetBy(dx: 40, dy: 0)), "past the right edge")
+        XCTAssertFalse(skips(.contrast, id, CGRect(x: 16, y: 747.5, width: 370, height: 44)), "half a point into the tab bar")
+        XCTAssertTrue(skips(.contrast, id, CGRect(x: 16, y: 747, width: 370, height: 44)), "exactly touching the tab bar")
+        XCTAssertFalse(skips(.contrast, id, .zero), "no readable frame")
+        XCTAssertFalse(skips(screen: nil), "no readable screen")
+        XCTAssertFalse(skips(screen: .zero), "empty screen")
+        XCTAssertFalse(skips(barTop: nil), "no readable tab bar")
+    }
+
     /// P348: the `wisdom.question` Dynamic Type skip applies only to that
     /// audit type and only inside the group's frame, and fails closed. The
     /// issue frame is run 47694249562's; the group frame is illustrative.
@@ -431,8 +464,9 @@ final class AppShellUITests: XCTestCase {
         // contrast skip inside the wisdom card, P333's footer contrast
         // skip while the audit has scrolled the footer into the tab bar,
         // which can never apply at the position the test settled,
-        // P348's Dynamic Type skip inside `wisdom.question`, and P361's
-        // contrast skip for the editor placeholder.
+        // P348's Dynamic Type skip inside `wisdom.question`, P361's contrast
+        // skip for the editor placeholder, and P412's for the "another
+        // account" row, which saves screenshots each time it applies.
         XCTAssertFalse(Self.footerContrastSkips(label: footer.label, frame: footer.frame, barTop: Self.drawnTabBarTop(app)),
                        "the footer skip does not apply at the settled position")
         try app.performAccessibilityAudit { issue in
@@ -441,6 +475,7 @@ final class AppShellUITests: XCTestCase {
                 || Self.isFooterUnderTabBarContrast(issue, app)
                 || Self.isWisdomQuestionDynamicTypeFalsePositive(issue, app)
                 || Self.isPlaceholderContrastFalsePositive(issue, app)
+                || self.isOtherAccountContrastFalsePositive(issue, app)
         }
     }
 
@@ -808,6 +843,48 @@ final class AppShellUITests: XCTestCase {
         guard placeholderContrastSkips(type: issue.auditType, identifier: element.identifier,
                                        frame: element.frame, screen: screen) else { return false }
         print("A11Y-AUDIT-SKIPPED P361 type=\(issue.auditType.rawValue) id=\"\(element.identifier)\" label=\"\(element.label)\" frame=\(element.frame) screen=\(screen.map { "\($0)" } ?? "nil")")
+        return true
+    }
+
+    /// The "You also wrote today under another account." row (TodayView).
+    static let otherAccountID = "today.otherAccount"
+
+    /// P412 (Chief): Apple's contrast audit reported this row in main's run
+    /// 49053153875 and #80's run 49053278224 (frame 16, 438.7, 370×44). The
+    /// audit's own crops hold only rgb(56,49,46) on rgb(252,250,248),
+    /// 12.25:1, matching the tokens (`GDColor.foreground` on
+    /// `GDColor.background`, pinned by
+    /// `ColorContrastTests.testOtherAccountRowColoursReachAA`). What triggers
+    /// it is unknown. So only a `.contrast` issue whose element is
+    /// `today.otherAccount`, with a non-empty frame lying entirely inside the
+    /// Today screen's (window's) frame and above the drawn tab bar, is
+    /// skipped. Fails closed: any other issue type, any other element, an
+    /// empty frame, or an unreadable screen or tab bar fails the issue.
+    static func otherAccountContrastSkips(type: XCUIAccessibilityAuditType, identifier: String,
+                                          frame: CGRect, screen: CGRect?, barTop: CGFloat?) -> Bool {
+        guard type == .contrast, identifier == otherAccountID,
+              let screen, !screen.isEmpty, let barTop, !frame.isEmpty else { return false }
+        return screen.contains(frame) && frame.maxY <= barTop
+    }
+
+    /// Each skip is logged and keeps the row's and the screen's screenshots
+    /// with the results (P413), so a later skip can be checked for a real
+    /// contrast problem.
+    @MainActor
+    private func isOtherAccountContrastFalsePositive(_ issue: XCUIAccessibilityAuditIssue, _ app: XCUIApplication) -> Bool {
+        guard let element = issue.element else { return false }
+        let window = app.windows.firstMatch
+        let screen: CGRect? = window.exists ? window.frame : nil
+        let barTop = Self.drawnTabBarTop(app)
+        guard Self.otherAccountContrastSkips(type: issue.auditType, identifier: element.identifier,
+                                             frame: element.frame, screen: screen, barTop: barTop) else { return false }
+        for (name, image) in [("row", element.screenshot()), ("screen", app.screenshot())] {
+            let shot = XCTAttachment(screenshot: image)
+            shot.name = "P412 skipped contrast issue, \(name)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        print("A11Y-AUDIT-SKIPPED P412 type=\(issue.auditType.rawValue) id=\"\(element.identifier)\" label=\"\(element.label)\" frame=\(element.frame) screen=\(screen.map { "\($0)" } ?? "nil") barTop=\(barTop.map { "\($0)" } ?? "nil")")
         return true
     }
 
