@@ -15,7 +15,14 @@ enum UITestLinks {
     /// `unknown` stands for any link that isn't one of the three.
     static let places = TodayLink.allCases.map(\.rawValue) + ["unknown"]
 
+    /// How many days ahead Today takes the date to be. It changes nothing by
+    /// itself: Today moves at its next usual day check, such as a reopen.
+    @MainActor static var daysAhead = 0
+
     static func listen() {
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in
+            Task { @MainActor in UITestLinks.daysAhead += 1 }
+        }, (prefix + "nextDay") as CFString, nil, .deliverImmediately)
         for place in places {
             CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, name, _, _ in
                 guard let name = name?.rawValue as String? else { return }

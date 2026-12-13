@@ -41,7 +41,9 @@ final class WidgetLinkUITests: XCTestCase {
     private func assertPage(_ id: String, _ app: XCUIApplication, line: UInt = #line) {
         let element = app.staticTexts[id]
         XCTAssertTrue(element.waitForExistence(timeout: 5), id, line: line)
-        Thread.sleep(forTimeInterval: 0.7)
+        // Where the words are, not only what the dots and VoiceOver say: the
+        // card once stayed on the other page (CI run 49147746954).
+        Thread.sleep(forTimeInterval: 1.5)
         let card = app.descendants(matching: .any)["todayCard"].frame, f = element.frame
         XCTAssertTrue(f.minX >= card.minX - 1 && f.maxX <= card.maxX + 1, "\(id) is the page shown", line: line)
         XCTAssertGreaterThanOrEqual(f.minY, 0, "\(id) starts on screen", line: line)
@@ -51,18 +53,46 @@ final class WidgetLinkUITests: XCTestCase {
     @MainActor
     func testEachLinkReachesItsPlaceFromAnotherTab() throws {
         let app = launch()
-        for (place, id) in [("affirmation", "affirmation.text"), ("wisdom", "wisdom.passage")] {
-            app.openTab("Settings")
-            tap(place)
-            assertPage(id, app)
-            XCTAssertTrue(app.tabBars.buttons["Today"].isSelected)
-            XCTAssertFalse(app.buttons["today.keyboardDone"].exists, "reading opens no keyboard")
+        // Repeated, because the card dropped this page change only sometimes.
+        for _ in 0..<3 {
+            for tab in ["Settings", "Calendar"] {
+                for (place, id) in [("affirmation", "affirmation.text"), ("wisdom", "wisdom.passage")] {
+                    app.openTab(tab)
+                    tap(place)
+                    assertPage(id, app)
+                    XCTAssertTrue(app.tabBars.buttons["Today"].isSelected)
+                    XCTAssertFalse(app.buttons["today.keyboardDone"].exists, "reading opens no keyboard")
+                }
+            }
         }
         app.openTab("Calendar")
         tap("gratitude")
         assertReadyToType(app)
         app.typeText("Typed straight away")
         XCTAssertEqual(text(app), "Typed straight away")
+    }
+
+    /// The card was left on Affirmation and the app is reopened on a new day:
+    /// Wisdom itself is on screen, not only marked by the dots.
+    @MainActor
+    func testReopeningOnANewDayShowsWisdom() throws {
+        AppShellUITests.waitOutMidnight()
+        let app = launch()
+        let date = app.staticTexts["today.date"]
+        for _ in 0..<3 {
+            tap("affirmation")
+            assertPage("affirmation.text", app)
+            let before = date.label
+            tap("nextDay")
+            Thread.sleep(forTimeInterval: 0.5)
+            XCUIDevice.shared.press(.home)
+            XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
+            app.activate()
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: date)
+            XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 10), .completed, "Today moved to the next day")
+            assertPage("wisdom.passage", app)
+            XCTAssertFalse(app.staticTexts["affirmation.text"].exists)
+        }
     }
 
     /// The app isn't running. This launch uses the app's normal storage.
