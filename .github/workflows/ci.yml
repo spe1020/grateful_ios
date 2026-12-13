@@ -92,6 +92,21 @@ jobs:
             -disableAutomaticPackageResolution \
             -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO
+      - name: Check the widget's contents
+        # A Release build on purpose: Debug keeps the app's code in a separate
+        # debug dylib, so a search of the app's main file would find nothing.
+        run: |
+          xcodebuild build \
+            -project App/GratefulDay.xcodeproj \
+            -scheme GratefulDay \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-App" \
+            -disableAutomaticPackageResolution \
+            -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO
+          scripts/check_widget_contents.sh \
+            "$RUNNER_TEMP/DerivedData-App/Build/Products/Release-iphonesimulator/GratefulDay.app"
 
   app-ui-tests:
     name: App tests
