@@ -885,6 +885,85 @@ final class PublishPassTests: XCTestCase {
         XCTAssertEqual(w.map(\.publishedFrames.count), before)
     }
 
+    // MARK: After the account's write relays change
+
+    /// `B` saved to the old write relays, and the new ones (not yet holding
+    /// anything of this iPhone's later writing).
+    private func savedThenNewRelays() async throws -> [FakeRelay] {
+        let w = try syncedDay(reply: .accept)
+        try edit(stuckDay, "B", at: t0)
+        try await sync(w, after: 1)
+        XCTAssertEqual(try row(stuckDay).syncState, .synced)
+        return relays("c", "d", events: w[0].events)
+    }
+
+    func testVersionTakenAfterAWriteRelayChangeStaysSynced() async throws {
+        let n = try await savedThenNewRelays()
+        let web = try remote(stuckDay, "web", at: t0s + 600)
+        for r in n { r.events.append(web) }
+        for pass in 1...2 {
+            try await sync(n, after: 3600 * Double(pass))
+            try assertSettled(on: web)
+            XCTAssertEqual(try row(stuckDay).notesText, "web")
+        }
+        XCTAssertTrue(n.allSatisfy { $0.publishedFrames.isEmpty }, "the old edit isn't sent to the new relays")
+        try await assertNextEditReachesBoth(n, "web\n\nC", after: 20_000)
+    }
+
+    func testDeletionTakenAfterAWriteRelayChangeStaysSynced() async throws {
+        let n = try await savedThenNewRelays()
+        let k5 = try EntryDeletion.template(pubkey: owner, dateString: stuckDay, eventId: try XCTUnwrap(row(stuckDay).remoteEventID))
+            .signed(privateKey: secret, createdAt: t0s + 600)
+        for r in n { r.events.append(k5) }
+        for pass in 1...2 {
+            try await sync(n, after: 3600 * Double(pass))
+            try assertSettled(on: k5)
+            XCTAssertNotNil(try row(stuckDay).deletedAt)
+        }
+        XCTAssertTrue(n.allSatisfy { $0.publishedFrames.isEmpty })
+        try await assertNextEditReachesBoth(n, "written again", after: 20_000)
+    }
+
+    func testDayRewrittenElsewhereAfterADeletionHereStaysSynced() async throws {
+        let w = try syncedDay(reply: .accept)
+        try delete(stuckDay, at: t0)
+        try await sync(w, after: 1)
+        XCTAssertEqual(try row(stuckDay).syncState, .synced)
+        let n = relays("c", "d", events: w[0].events)
+        let web = try remote(stuckDay, "web", at: t0s + 600)
+        for r in n { r.events.append(web) }
+        for pass in 1...2 {
+            try await sync(n, after: 3600 * Double(pass))
+            try assertSettled(on: web)
+            XCTAssertNil(try row(stuckDay).deletedAt)
+            XCTAssertEqual(try row(stuckDay).notesText, "web")
+        }
+        XCTAssertTrue(n.allSatisfy { $0.publishedFrames.isEmpty }, "the old deletion isn't sent")
+        try await assertNextEditReachesBoth(n, "web\n\nC", after: 20_000)
+    }
+
+    /// Partly sent, then deleted before any version settled: the deletion is
+    /// still wanted, so another device's version asks instead of replacing it.
+    func testWaitingDeletionOfANeverSettledDayIsNotReplaced() async throws {
+        try entry(stuckDay, "A")
+        let w = relays("a", "b", reply: .reject)
+        w[0].okReply = .accept
+        try await sync(w, after: 1)
+        w[0].okReply = .reject
+        try delete(stuckDay, at: t0.addingTimeInterval(10))
+        try await sync(w, after: 11)
+        XCTAssertEqual(try outbox().liveRow(dateString: stuckDay)?.kind, 5)
+        XCTAssertNil(try row(stuckDay).remoteEventID)
+
+        let web = try remote(stuckDay, "web", at: t0s + 600)
+        for r in w { r.events.append(web) }
+        try await sync(w, after: 3600)
+        XCTAssertNotNil(try row(stuckDay).deletedAt)
+        XCTAssertEqual(try row(stuckDay).syncState, .conflict)
+        XCTAssertEqual(try outbox().liveRow(dateString: stuckDay)?.kind, 5)
+        XCTAssertEqual(try ConflictReview(context: context, owner: owner).load().items.map(\.kind), [.deletedHere])
+    }
+
     /// Only this day, and only this account.
     func testMatchRetiresNothingOfAnotherDayOrAccount() async throws {
         let w = try syncedDay()

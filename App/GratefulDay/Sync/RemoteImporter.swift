@@ -106,6 +106,9 @@ struct RemoteImporter {
                 // still applies.
                 if let id = by.sorted().first { row.remoteEventID = id }
                 row.remoteCreatedAt = at
+                // Already delivered, but a change of write relays would make
+                // it due again, and it isn't based on this.
+                try outbox.retireAll(dateString: dateString)
                 row.syncStateRaw = SyncState.synced.rawValue
                 summary.deleted += 1
 
@@ -137,7 +140,7 @@ struct RemoteImporter {
                 retireBlockedMarkers(dateString)
                 // A readable version is newer than any deletion already met.
                 retire(dateString, .deletedInAccountInConflict)
-                if hasPendingEdits(row) {
+                if try hasPendingEdits(row) || isWaitingDeletion(row, outbox) {
                     // A day still deleted here never matches, whatever the
                     // account's text: its waiting deletion stays (P452).
                     if row.deletedAt == nil, row.notesText == text {
@@ -169,6 +172,9 @@ struct RemoteImporter {
                 row.remoteCreatedAt = createdAt
                 row.syncStateRaw = SyncState.synced.rawValue
                 row.updatedAt = now()
+                // As above: nothing signed for the replaced text, or an old
+                // deletion, may be sent over this version.
+                try outbox.retireAll(dateString: dateString)
                 summary.replaced += 1
             }
         }
@@ -242,6 +248,14 @@ struct RemoteImporter {
         case .conflict: return true
         case .localOnly: return !row.notesText.isEmpty || row.remoteEventID != nil
         }
+    }
+
+    /// Deleted here after something of the day was signed, before any version
+    /// of it settled (so the row has no base): its deletion is still owed,
+    /// and an account version never replaces it unasked.
+    private func isWaitingDeletion(_ row: JournalEntry, _ outbox: Outbox) throws -> Bool {
+        guard row.syncState == .localOnly, row.deletedAt != nil else { return false }
+        return try !outbox.rows(dateString: row.dateString).isEmpty
     }
 
     /// P22: some note of the old text is missing from the new one (exact match).
