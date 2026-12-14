@@ -227,9 +227,13 @@ struct TodayView: View {
                     switch store.container.map({ JournalRepository(context: $0.mainContext, activeOwner: account.activeOwner)
                         .dayMark(day.dateString) }) ?? .localOnly {
                     case .localOnly:
-                        LocalOnlyFooter()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .overlay(alignment: .trailing) { ZZUnlabelled() } // PROBE
+                        if ProcessInfo.processInfo.arguments.contains("-zzPlain") { // PROBE: the app's own footer
+                            LocalOnlyFooter()
+                        } else {
+                            LocalOnlyFooter()
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .overlay(alignment: .trailing) { ZZUnlabelled() }
+                        }
                     case .saving:
                         SavingMark(detail: SyncService.savingDetail(
                             sync, text: store.container.flatMap { try? JournalRepository(context: $0.mainContext, activeOwner: account.activeOwner).text(for: day) } ?? "",

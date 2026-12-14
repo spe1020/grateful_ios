@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [canvasold, pale]
+        set: [plainfirst, wrappedfirst]
     runs-on: macos-26
     timeout-minutes: 100
     steps:
@@ -77,8 +77,8 @@ jobs:
               echo "PROBE-RESULT $i want=$want got=$got $t $*"
             done; }
           case ${{ matrix.set }} in
-            canvasold) run OLD $T17 14 TEST_RUNNER_ZZ_KIND=Canvas TEST_RUNNER_ZZ_OLD=1 ;;
-            pale) run WARM $T17 1 ZZ=1; for p in 1 2 3 4; do run FAIL $T17 1 TEST_RUNNER_ZZ_PALE=1; run OLD $T17 1 TEST_RUNNER_ZZ_PALE=1 TEST_RUNNER_ZZ_OLD=1; done ;;
+            plainfirst) run WARM $T17 1 ZZ=1; for p in 1 2 3 4; do run OLD $T17 1 TEST_RUNNER_ZZ_PALE=1 TEST_RUNNER_ZZ_OLD=1 TEST_RUNNER_ZZ_KIND=Plain; run OLD $T17 1 TEST_RUNNER_ZZ_PALE=1 TEST_RUNNER_ZZ_OLD=1; done ;;
+            wrappedfirst) run WARM $T17 1 ZZ=1; for p in 1 2 3 4; do run OLD $T17 1 TEST_RUNNER_ZZ_PALE=1 TEST_RUNNER_ZZ_OLD=1; run OLD $T17 1 TEST_RUNNER_ZZ_PALE=1 TEST_RUNNER_ZZ_OLD=1 TEST_RUNNER_ZZ_KIND=Plain; done ;;
           esac
       - name: Upload test results
         # The .xcresult holds each failure's screenshots and accessibility
