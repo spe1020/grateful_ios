@@ -236,6 +236,21 @@ final class AppShellUITests: XCTestCase {
         XCTAssertFalse(Self.stayedStill(before: [], after: []), "nothing measured")
     }
 
+    /// The move before a repeat audit. The first frames are run 49181058806's.
+    /// Pure arithmetic; nothing is launched.
+    func testMoveDownToClearTopEdgeDecisions() {
+        func text(_ minY: CGFloat, _ height: CGFloat) -> CGRect { CGRect(x: 32, y: minY, width: 300, height: height) }
+        let passage = text(-88.67, 74), author = text(1.33, 18), wording = text(23.33, 14.33)
+        XCTAssertEqual(Self.moveDownToClearTopEdge(texts: [passage, author, wording], room: 15), 7)
+        XCTAssertNil(Self.moveDownToClearTopEdge(texts: [passage, author, wording], room: 4), "the footer is in the way")
+        XCTAssertNil(Self.moveDownToClearTopEdge(texts: [passage, author, wording], room: -3), "the footer is already too low")
+        XCTAssertEqual(Self.moveDownToClearTopEdge(texts: [passage, author], room: 5), 5, "never past the room")
+        XCTAssertEqual(Self.moveDownToClearTopEdge(texts: [text(-74, 74), text(6, 18)], room: 0), 0, "already clear")
+        XCTAssertEqual(Self.moveDownToClearTopEdge(texts: [text(-4.7, 18)], room: 15), 13, "a line cut by the edge")
+        XCTAssertNil(Self.moveDownToClearTopEdge(texts: [text(-1, 74), text(-60, 58)], room: 15), "clearing one line cuts the next")
+        XCTAssertEqual(Self.moveDownToClearTopEdge(texts: [.zero, text(40, 18)], room: 15), 0, "unreadable frames are ignored")
+    }
+
     /// P415: only a contrast report on `today.otherAccount`, with its whole
     /// frame on screen and above the tab bar, can be set aside in an audit
     /// that moved Today; every other case fails at once. The frames are the
@@ -455,6 +470,12 @@ final class AppShellUITests: XCTestCase {
     /// `maxAudits` times in total. The test passes only if an audit that
     /// counts finishes with no report on the row. Any other issue, in any
     /// audit, fails at once, with the same exemptions as `auditToday`.
+    ///
+    /// The audit can stop Today with a line of text at the top edge, where
+    /// the next audit reports it as "Potentially inaccessible text" with no
+    /// element (P140): run 49181058806 began its second audit with
+    /// `wisdom.author` 1.3 pt below the edge. So each repeat audit first
+    /// moves Today clear of the edge, see `clearTopEdgeForRepeatAudit`.
     @MainActor
     private func auditTodayWithOtherAccountRow(_ app: XCUIApplication) throws {
         XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
@@ -462,6 +483,10 @@ final class AppShellUITests: XCTestCase {
         let row = app.buttons[Self.otherAccountID]
         let footer = app.staticTexts[Self.footerLabel].firstMatch
         for audit in 1...Self.maxAudits {
+            if ProcessInfo.processInfo.environment["P140_OLD"] == "1" { // PROBE: the test as at 6342963
+                print("PROBE old test, no move before audit \(audit)")
+                recordTopEdge(app, audit: audit)
+            } else if audit > 1, !clearTopEdgeForRepeatAudit(app, footer: footer, audit: audit) { return }
             // P333's footer skip must not be able to hide a pale footer at
             // the position being audited.
             XCTAssertFalse(Self.footerContrastSkips(label: footer.label, frame: footer.frame, barTop: Self.drawnTabBarTop(app)),
@@ -470,6 +495,7 @@ final class AppShellUITests: XCTestCase {
             var rowReported = false
             try app.performAccessibilityAudit { issue in
                 Self.log(issue)
+                if issue.element == nil { self.recordTopEdge(app, audit: audit) }
                 if self.isOtherAccountContrastReport(issue, app, audit: audit) {
                     rowReported = true
                     return true
@@ -489,6 +515,47 @@ final class AppShellUITests: XCTestCase {
                 return
             }
         }
+    }
+
+    /// Moves Today down, only as far as needed, until no line of text is cut
+    /// by the top edge or within `topEdgeMargin` of it. Down, not up: the
+    /// audit scrolls Today back down after any move up (10 of 10 distances,
+    /// 8 to 70 pt), so that audit could never count, while it leaves a small
+    /// move down alone. Returns false, with the failure already recorded, if
+    /// no such position keeps the footer clear of the tab bar.
+    @MainActor
+    private func clearTopEdgeForRepeatAudit(_ app: XCUIApplication, footer: XCUIElement, audit: Int) -> Bool {
+        let window = app.windows.firstMatch
+        let barTop = Self.tabBarTop(app)
+        for _ in 0..<4 {
+            let texts = app.staticTexts.allElementsBoundByIndex.filter(\.exists).map(\.frame)
+            let room = barTop - Self.repeatAuditFooterMargin - footer.frame.maxY
+            guard let down = Self.moveDownToClearTopEdge(texts: texts, room: room) else { break }
+            print("A11Y-CLEAR-TOP audit=\(audit)/\(Self.maxAudits) down=\(down) room=\(room) footer=\(footer.frame.maxY) barTop=\(barTop)")
+            if down == 0 { return true }
+            // A drag scrolls about 10 pt less than the finger moves. The
+            // loop measures again, so nothing depends on that being exact.
+            let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.frame.height * 0.5))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: down + 10)), withVelocity: .slow, thenHoldForDuration: 0.5)
+            Self.waitUntilStill(footer)
+        }
+        recordTopEdge(app, audit: audit)
+        XCTFail("audit \(audit): no small move down clears every text line of the top edge with the footer (maxY \(footer.frame.maxY)) at least \(Self.repeatAuditFooterMargin) pt above the tab bar's buttons (\(barTop))")
+        return false
+    }
+
+    /// Evidence for an audit report that names no element (P140): the text
+    /// near the top edge, and the screen.
+    @MainActor
+    private func recordTopEdge(_ app: XCUIApplication, audit: Int) {
+        let near = app.staticTexts.allElementsBoundByIndex.filter(\.exists)
+            .filter { $0.frame.maxY > -40 && $0.frame.minY < 80 }
+            .map { "\($0.identifier.isEmpty ? "(no id)" : $0.identifier) \($0.frame)" }
+        print("A11Y-TOP-EDGE audit=\(audit)/\(Self.maxAudits) texts=\(near)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Top edge, audit \(audit)"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     /// Scrolls Today to its end and settles it there for the audit. Returns
@@ -805,6 +872,29 @@ final class AppShellUITests: XCTestCase {
     /// above its buttons.
     static func footerClearsTabBarEdge(footerMaxY: CGFloat, barTop: CGFloat) -> Bool {
         footerMaxY <= barTop - auditFooterMargin
+    }
+
+    /// How close to the top edge a line may start when Today is audited
+    /// again. 1.3 pt was reported (run 49181058806); 8.7 pt was not, in the
+    /// same run.
+    static let topEdgeMargin: CGFloat = 6
+
+    /// The footer's distance above the tab bar's buttons that a move before
+    /// a repeat audit must leave. More than the 18 pt that failed (P232);
+    /// `auditFooterMargin` can't be used, because the audit itself stops
+    /// Today with less (43 pt in run 49181058806).
+    static let repeatAuditFooterMargin: CGFloat = 28
+
+    /// How far down to move Today so that no text is cut by the top edge or
+    /// starts within `topEdgeMargin` below it: 0 if none is, nil if no move
+    /// within `room` does it. Aims up to 2 pt past the shortest move.
+    static func moveDownToClearTopEdge(texts: [CGRect], room: CGFloat) -> CGFloat? {
+        func clear(_ down: CGFloat) -> Bool {
+            !texts.contains { !$0.isEmpty && $0.minY + down < topEdgeMargin && $0.maxY + down > 0 }
+        }
+        if clear(0) { return 0 }
+        guard room >= 1, let shortest = (1...Int(room)).map({ CGFloat($0) }).first(where: clear) else { return nil }
+        return [2, 1].map { shortest + $0 }.first { $0 <= room && clear($0) } ?? shortest
     }
 
     /// The top of the drawn tab bar, taken from its buttons (P59).
