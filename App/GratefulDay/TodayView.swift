@@ -54,7 +54,7 @@ struct TodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: GDSpacing.large) {
                     VStack(alignment: .leading, spacing: GDSpacing.dayLineGap) {
-                        Text(TodayView.title(for: day.day))
+                        Text(TodayView.title(for: shownDay.day))
                             .font(GDFont.dateTitle)
                             .foregroundStyle(GDColor.foreground)
                             .fixedSize(horizontal: false, vertical: true)
@@ -62,7 +62,7 @@ struct TodayView: View {
                             .accessibilityIdentifier("today.date")
                             // VoiceOver order: date, Today card, question, editor.
                             .accessibilitySortPriority(5)
-                        if let line = DayOfYear(day: day.day) {
+                        if let line = DayOfYear(day: shownDay.day) {
                             DayOfYearLine(line: line)
                                 .accessibilitySortPriority(4.8)
                         }
@@ -91,7 +91,7 @@ struct TodayView: View {
                             .accessibilitySortPriority(3)
                     }
 
-                    if let wisdom = DailyWisdom.item(for: day), pinnedDay == day.dateString, editor != nil {
+                    if let wisdom = DailyWisdom.item(for: shownDay), pinnedDay == day.dateString, editor != nil {
                         PinnedQuestion(question: DailyWisdom.prompt(wisdom)) { pinnedDay = nil }
                             .accessibilitySortPriority(2)
                     }
@@ -465,14 +465,24 @@ struct TodayView: View {
         day = TodayDayRefresh.refresh(current: day, editor: editor, now: .now, timeZone: .current)
     }
 
+    /// The day the date heading and the card show: always `day`, except in a
+    /// UI test that fixes it. Everything about the journal uses `day`.
+    private var shownDay: JournalDay {
+        #if DEBUG
+        UITestShownDay.day ?? day
+        #else
+        day
+        #endif
+    }
+
     /// The Today card's pages, in fixed order: Wisdom, Affirmation, Readers.
     private var cardPages: [TodayCardPage] {
         TodayCardPage.pages(
-            wisdom: DailyWisdom.item(for: day).map { wisdom in
+            wisdom: DailyWisdom.item(for: shownDay).map { wisdom in
                 AnyView(WisdomCard(item: wisdom, isPinned: pinnedDay == day.dateString) { pinnedDay = day.dateString })
             },
-            affirmation: DailyAffirmation.text(for: day).map { AnyView(AffirmationPage(text: $0)) },
-            readers: DailyReaders.reader(for: day, weights: DailyReaders.weights(stored: storedReaderWeights))
+            affirmation: DailyAffirmation.text(for: shownDay).map { AnyView(AffirmationPage(text: $0)) },
+            readers: DailyReaders.reader(for: shownDay, weights: DailyReaders.weights(stored: storedReaderWeights))
                 .map { AnyView(ReaderPage(item: $0)) })
     }
 
