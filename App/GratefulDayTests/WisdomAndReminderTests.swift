@@ -18,6 +18,15 @@ final class WisdomAndReminderTests: XCTestCase {
 
     private func day(_ s: String) -> JournalDay { TodayEditorModel.parse(s, timeZone: zone)! }
 
+    /// P417: the day a UI test asks Today to show, and none without it.
+    func testUITestShownDayArgument() {
+        XCTAssertNil(UITestShownDay.day(in: ["app", "-uiTestNoRelays"]))
+        XCTAssertNil(UITestShownDay.day(in: ["app", "-uiTestShownDay"]))
+        XCTAssertNil(UITestShownDay.day(in: ["app", "-uiTestShownDay", "tomorrow"]))
+        XCTAssertEqual(UITestShownDay.day(in: ["app", "-uiTestShownDay", "2026-12-17"])?.dateString, "2026-12-17")
+        XCTAssertNil(UITestShownDay.day, "unit tests see the real day")
+    }
+
     // Criterion 1: the same item web shows (Phase 0 rotation, tested against
     // web fixtures across 2026-09…2027-12, including the year boundary).
     func testTodayUsesThePhase0RotationForTheLocalDate() throws {

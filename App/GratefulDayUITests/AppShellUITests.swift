@@ -306,12 +306,43 @@ final class AppShellUITests: XCTestCase {
     /// with an empty journal in a new folder and a guest account
     /// (`-uiTestFreshStore`, Debug only), so no other test's other-account
     /// row or saved text changes the layout it audits.
+    /// P417: and it always shows the same day, see `auditedDay`.
     @MainActor
     func testTodayPassesAccessibilityAudit() throws {
-        let app = Self.app()
-        app.launchArguments.append("-uiTestFreshStore")
+        try auditFreshToday(showing: Self.auditedDay)
+    }
+
+    /// The same audit with another day's heading and passage.
+    @MainActor
+    func testTodayPassesAccessibilityAuditOnAnotherDay() throws {
+        try auditFreshToday(showing: ShownDay(date: "2026-12-20", heading: "Sunday, December 20", passage: "Frequently consider the connection of all"))
+    }
+
+    /// A day Today can be made to show, and how to tell that it does.
+    struct ShownDay { let date, heading, passage: String }
+
+    /// P417: where the audit stops Today depends on the day's heading and
+    /// passage. With December 15's, 2026, the other-account test had a line
+    /// cut by the top edge and no room to clear it, and the plain audit
+    /// measured the footer in the tab bar's fade; both failed on correct
+    /// code. December 17's leaves room at both ends.
+    static let auditedDay = ShownDay(date: "2026-12-17", heading: "Thursday, December 17", passage: "Poisonous insects will not sting him")
+
+    /// Only the heading and the card show `day`. The journal keeps the real day.
+    @MainActor
+    private func launch(_ app: XCUIApplication, showing day: ShownDay) {
+        app.launchArguments += ["-uiTestShownDay", day.date]
         app.launch()
         XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["today.date"].label, day.heading, "the fixed day's heading shows")
+        XCTAssertTrue(app.staticTexts["wisdom.passage"].label.hasPrefix(day.passage), "the fixed day's passage shows")
+    }
+
+    @MainActor
+    private func auditFreshToday(showing day: ShownDay) throws {
+        let app = Self.app()
+        app.launchArguments.append("-uiTestFreshStore")
+        launch(app, showing: day)
         XCTAssertFalse(app.buttons["today.otherAccount"].exists, "fresh store: no other-account row")
         XCTAssertFalse(app.buttons["today.delete"].exists, "fresh store: nothing written today")
         try auditToday(app)
@@ -323,7 +354,8 @@ final class AppShellUITests: XCTestCase {
     /// out (the reflection stays, under that account). It removes nothing
     /// afterwards (P320: Account → Remove would wipe the whole journal store),
     /// and it works whether or not an earlier run left such a row. Simulator
-    /// only, so it can never touch a real journal on a device.
+    /// only, so it can never touch a real journal on a device. It shows the
+    /// same day every time (P417), and writes under the real one.
     @MainActor
     func testOtherAccountRowPassesTheAudit() throws {
         #if !targetEnvironment(simulator)
@@ -331,9 +363,8 @@ final class AppShellUITests: XCTestCase {
         #endif
         Self.waitOutMidnight()
         let app = Self.app()
-        app.launch()
+        launch(app, showing: Self.auditedDay)
         let editor = app.textViews["today.editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10))
         openAccount(app)
         if app.buttons["account.signOut"].waitForExistence(timeout: 3) {
             // Left over from an earlier run: sign out first.
