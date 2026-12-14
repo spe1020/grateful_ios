@@ -8,6 +8,19 @@ import GratefulDayCore
 /// what ships in the bundle.
 @MainActor
 final class TodayCardTests: XCTestCase {
+    /// The card corrects itself only when it rests exactly on another page,
+    /// never during a swipe or an animation.
+    @MainActor
+    func testWhenTheCardRestsOnAnotherPage() {
+        let positions = TodayCardPositions()
+        XCTAssertFalse(positions.restsOnAnotherPage(than: "wisdom"), "not laid out yet")
+        for (minX, expected) in [(0, false), (0.4, false), (370, true), (-370, true), (740, true), (369.5, true),
+                                 (185, false), (-200, false), (360, false), (-12, false)] as [(CGFloat, Bool)] {
+            positions.places["wisdom"] = .init(minX: minX, width: 370)
+            XCTAssertEqual(positions.restsOnAnotherPage(than: "wisdom"), expected, "\(minX)")
+        }
+    }
+
     private let zone = TimeZone(identifier: "America/Chicago")!
     private func day(_ s: String) -> JournalDay { TodayEditorModel.parse(s, timeZone: zone)! }
 

@@ -6,6 +6,10 @@ import GratefulDayCore
 /// Today: the date, room for the day's wisdom (M4) and the editor, which
 /// saves as you type.
 struct TodayView: View {
+    /// A widget tap waiting to be acted on.
+    private let links: TodayLinkModel
+    /// See `RootView.isSheetWaiting`.
+    private let isSheetWaiting: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(JournalStore.self) private var store
     /// The local day, using the same day identity as entries on Nostr
@@ -45,8 +49,16 @@ struct TodayView: View {
     /// Whether the editor has focus: a held celebration waits until it
     /// doesn't (spec §6, don't interrupt typing).
     @State private var editorFocused = false
+    /// A widget link asks for the editor's focus (true) or to put the
+    /// keyboard away (false); the editor section clears it.
+    @State private var focusRequest: Bool?
     /// Today is the tab on screen (a held celebration waits for it).
     @State private var isVisible = false
+
+    init(links: TodayLinkModel = TodayLinkModel(), isSheetWaiting: Bool = false) {
+        self.links = links
+        self.isSheetWaiting = isSheetWaiting
+    }
 
     var body: some View {
         NavigationStack {
@@ -54,7 +66,7 @@ struct TodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: GDSpacing.large) {
                     VStack(alignment: .leading, spacing: GDSpacing.dayLineGap) {
-                        Text(TodayView.title(for: day.day))
+                        Text(TodayView.title(for: shownDay.day))
                             .font(GDFont.dateTitle)
                             .foregroundStyle(GDColor.foreground)
                             .fixedSize(horizontal: false, vertical: true)
@@ -62,7 +74,7 @@ struct TodayView: View {
                             .accessibilityIdentifier("today.date")
                             // VoiceOver order: date, Today card, question, editor.
                             .accessibilitySortPriority(5)
-                        if let line = DayOfYear(day: day.day) {
+                        if let line = DayOfYear(day: shownDay.day) {
                             DayOfYearLine(line: line)
                                 .accessibilitySortPriority(4.8)
                         }
@@ -91,7 +103,7 @@ struct TodayView: View {
                             .accessibilitySortPriority(3)
                     }
 
-                    if let wisdom = DailyWisdom.item(for: day), pinnedDay == day.dateString, editor != nil {
+                    if let wisdom = DailyWisdom.item(for: shownDay), pinnedDay == day.dateString, editor != nil {
                         PinnedQuestion(question: DailyWisdom.prompt(wisdom)) { pinnedDay = nil }
                             .accessibilitySortPriority(2)
                     }
@@ -173,7 +185,7 @@ struct TodayView: View {
                     if let editor {
                         let isPublicDay = store.container.map({ JournalRepository(context: $0.mainContext, activeOwner: account.activeOwner)
                             .showsPublicLabel(day.dateString) }) == true
-                        TodayEditorSection(model: editor, ownerPubkey: account.activeOwner, isFocused: $editorFocused, shareRow: ShareRowConfig(
+                        TodayEditorSection(model: editor, ownerPubkey: account.activeOwner, isFocused: $editorFocused, focusRequest: $focusRequest, shareRow: ShareRowConfig(
                             isPublicDay: isPublicDay,
                             showsButton: showsShareButton(editor),
                             isSending: share.isSending,
@@ -235,6 +247,11 @@ struct TodayView: View {
             .onChange(of: storedCardPage) { _, _ in
                 guard cardTopHidden else { return }
                 withAnimation(reduceMotion ? nil : TodayCard.pageChange) { scroll.scrollTo(Self.cardScrollID, anchor: .top) }
+            }
+            .onChange(of: linkGate, initial: true) { _, gate in
+                guard gate.canAct, let link = links.take(isAnythingOpen: isAnythingOpen) else { return }
+                open(link)
+                if link != .gratitude, cardTopHidden { scroll.scrollTo(Self.cardScrollID, anchor: .top) }
             }
             .scrollDismissesKeyboard(.interactively)
             // P59: room below the last line for the floating tab bar, so
@@ -361,8 +378,41 @@ struct TodayView: View {
     /// A held celebration shows only on a visible Today, with the editor
     /// unfocused and no other sheet up (spec §6).
     private var canPresentCelebration: Bool {
-        isVisible && scenePhase == .active && !editorFocused && sharePreview == nil && setAside == nil
-            && !showingConflicts && !showingRestore && !showingReminder && !showingOtherAccount
+        isVisible && scenePhase == .active && !editorFocused && !hasSheetUp
+    }
+
+    /// One of Today's own sheets, other than a celebration.
+    private var hasSheetUp: Bool {
+        sharePreview != nil || setAside != nil
+            || showingConflicts || showingRestore || showingReminder || showingOtherAccount
+    }
+
+    // MARK: Widget links
+
+    private var linkGate: TodayLinkGate {
+        TodayLinkGate(link: links.pending, isOnScreen: isVisible && scenePhase == .active, loadState: editor?.loadState)
+    }
+
+    /// Also counts sheets that were just asked for and that UIKit doesn't
+    /// show yet, including a celebration about to appear.
+    private var isAnythingOpen: Bool {
+        isSheetWaiting || hasSheetUp || editor?.celebration != nil
+            || (editor?.heldCelebration != nil && canPresentCelebration)
+            || PresentedScreens.isAnyOpen
+    }
+
+    /// Shows the link's place on today's date. It never reads, sets or
+    /// reloads the text; if the day changed, the usual day change saves first.
+    private func open(_ link: TodayLink) {
+        refreshDay()
+        switch link {
+        case .gratitude:
+            if editor?.isEditable == true { focusRequest = true }
+        case .affirmation, .wisdom:
+            let kind: TodayCardKind = link == .wisdom ? .wisdom : .affirmation
+            storedCardPage = TodayCardSelection.stored(today: day.dateString, pageId: kind.rawValue)
+            if editorFocused { focusRequest = false }
+        }
     }
 
     // MARK: Share publicly (spec r2 §3–5)
@@ -462,17 +512,27 @@ struct TodayView: View {
     private static let cardScrollID = "todayCard.scroll"
 
     private func refreshDay() {
-        day = TodayDayRefresh.refresh(current: day, editor: editor, now: .now, timeZone: .current)
+        day = TodayDayRefresh.refresh(current: day, editor: editor, now: TodayDayRefresh.now, timeZone: .current)
+    }
+
+    /// The day the date heading and the card show: always `day`, except in a
+    /// UI test that fixes it. Everything about the journal uses `day`.
+    private var shownDay: JournalDay {
+        #if DEBUG
+        UITestShownDay.day ?? day
+        #else
+        day
+        #endif
     }
 
     /// The Today card's pages, in fixed order: Wisdom, Affirmation, Readers.
     private var cardPages: [TodayCardPage] {
         TodayCardPage.pages(
-            wisdom: DailyWisdom.item(for: day).map { wisdom in
+            wisdom: DailyWisdom.item(for: shownDay).map { wisdom in
                 AnyView(WisdomCard(item: wisdom, isPinned: pinnedDay == day.dateString) { pinnedDay = day.dateString })
             },
-            affirmation: DailyAffirmation.text(for: day).map { AnyView(AffirmationPage(text: $0)) },
-            readers: DailyReaders.reader(for: day, weights: DailyReaders.weights(stored: storedReaderWeights))
+            affirmation: DailyAffirmation.text(for: shownDay).map { AnyView(AffirmationPage(text: $0)) },
+            readers: DailyReaders.reader(for: shownDay, weights: DailyReaders.weights(stored: storedReaderWeights))
                 .map { AnyView(ReaderPage(item: $0)) })
     }
 
@@ -545,6 +605,7 @@ private struct TodayEditorSection: View {
     /// The connected account, for S13's own-key check; nil for a guest.
     let ownerPubkey: String?
     @Binding var isFocused: Bool
+    @Binding var focusRequest: Bool?
     let shareRow: ShareRowConfig
     let onDeleted: () -> Void
     @State private var confirmingDelete = false
@@ -552,7 +613,7 @@ private struct TodayEditorSection: View {
     @State private var deleteFailed = false
     @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = 180
 
-    static let placeholder = "What are you grateful for today?"
+    static let placeholder = GratitudeQuestion.text
 
     /// The share row shows under a ready editor that has text.
     static func showsShareRow(_ model: TodayEditorModel) -> Bool { model.isEditable && model.hasReflection }
@@ -609,6 +670,11 @@ private struct TodayEditorSection: View {
                 .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
                 .focused($editorFocused)
                 .onChange(of: editorFocused, initial: true) { _, focused in isFocused = focused }
+                .onChange(of: focusRequest, initial: true) { _, request in
+                    guard let request else { return }
+                    editorFocused = request
+                    focusRequest = nil
+                }
                 .accessibilityLabel("Today's reflection")
                 .accessibilityIdentifier("today.editor")
                 .toolbar {
@@ -753,6 +819,16 @@ enum TodayDayRefresh {
         .NSSystemTimeZoneDidChange,
         UIApplication.significantTimeChangeNotification,
     ]
+
+    /// The phone's clock. Debug builds can be moved on by a UI test.
+    @MainActor
+    static var now: Date {
+        #if DEBUG
+        Calendar.current.date(byAdding: .day, value: UITestLinks.daysAhead, to: .now) ?? .now
+        #else
+        .now
+        #endif
+    }
 
     static func publisher(center: NotificationCenter = .default) -> AnyPublisher<Notification, Never> {
         Publishers.MergeMany(notifications.map { center.publisher(for: $0) }).eraseToAnyPublisher()
