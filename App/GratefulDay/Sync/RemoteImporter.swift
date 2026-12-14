@@ -127,6 +127,10 @@ struct RemoteImporter {
                 retire(dateString, .deletedInAccountInConflict)
                 if hasPendingEdits(row) {
                     if row.notesText == text {
+                        // Made private elsewhere with the same text: private
+                        // here too, or the next edit would publish it readable.
+                        // Never the reverse: this can't make a day public.
+                        if isPrivate { row.isPrivate = true }
                         row.remoteEventID = eventId
                         row.remoteCreatedAt = createdAt
                         row.syncStateRaw = SyncState.synced.rawValue
