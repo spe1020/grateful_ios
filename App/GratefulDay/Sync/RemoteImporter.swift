@@ -47,7 +47,7 @@ struct RemoteImporter {
             if let row, let base = row.remoteCreatedAt, let at = remote.createdAt, at < base { continue }
             switch remote {
             case .blocked(let eventId, let createdAt):
-                if let row, hasPendingEdits(row) {
+                if let row, try hasPendingEdits(row) || isWaitingDeletion(row, outbox) {
                     // Audit L2 / Chief P27: unsent local edits meeting a version
                     // we can't read never look clean. The day becomes a conflict,
                     // keeps its pending state and its base, and the local text is
@@ -252,7 +252,8 @@ struct RemoteImporter {
 
     /// Deleted here after something of the day was signed, before any version
     /// of it settled (so the row has no base): its deletion is still owed,
-    /// and an account version never replaces it unasked.
+    /// and an account version never replaces it unasked, nor one that can't
+    /// be read yet, which would replace it once it can.
     private func isWaitingDeletion(_ row: JournalEntry, _ outbox: Outbox) throws -> Bool {
         guard row.syncState == .localOnly, row.deletedAt != nil else { return false }
         return try !outbox.rows(dateString: row.dateString).isEmpty

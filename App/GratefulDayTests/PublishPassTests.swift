@@ -964,6 +964,36 @@ final class PublishPassTests: XCTestCase {
         XCTAssertEqual(try ConflictReview(context: context, owner: owner).load().items.map(\.kind), [.deletedHere])
     }
 
+    /// The same deletion, but the other device's version can't be read: the
+    /// deletion waits and nothing is sent. Once it can be read, the person is
+    /// asked; the day never comes back by itself.
+    func testWaitingDeletionOfANeverSettledDayOutlastsAnUnreadableVersion() async throws {
+        try entry(stuckDay, "A")
+        let w = relays("a", "b", reply: .reject)
+        w[0].okReply = .accept
+        try await sync(w, after: 1)
+        w[0].okReply = .reject
+        try delete(stuckDay, at: t0.addingTimeInterval(10))
+        try await sync(w, after: 11)
+        let waiting = try XCTUnwrap(outbox().liveRow(dateString: stuckDay))
+        XCTAssertEqual(waiting.kind, 5)
+
+        let web = try remote(stuckDay, "web", at: t0s + 600)
+        for r in w { r.okReply = .accept; r.events.append(web) }
+        try RemoteImporter(context: context, owner: owner, now: { self.t0 })
+            .apply([stuckDay: .blocked(eventId: web.id, createdAt: web.createdAt)], zone: zone)
+        let before = w.map(\.publishedFrames.count)
+        _ = try await pass(w, write: w.map(\.url), at: t0.addingTimeInterval(3600)).run()
+        XCTAssertEqual(w.map(\.publishedFrames.count), before, "nothing is sent while it can't be read")
+        XCTAssertTrue(waiting.isLive)
+        XCTAssertNotNil(try row(stuckDay).deletedAt)
+
+        try await sync(w, after: 7200)
+        XCTAssertNotNil(try row(stuckDay).deletedAt, "the day came back by itself")
+        XCTAssertTrue(waiting.isLive)
+        XCTAssertEqual(try ConflictReview(context: context, owner: owner).load().items.map(\.kind), [.deletedHere])
+    }
+
     /// Only this day, and only this account.
     func testMatchRetiresNothingOfAnotherDayOrAccount() async throws {
         let w = try syncedDay()
