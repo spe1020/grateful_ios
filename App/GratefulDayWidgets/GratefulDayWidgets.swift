@@ -8,6 +8,8 @@ import WidgetKit
 struct GratefulDayWidgets: WidgetBundle {
     var body: some Widget {
         GratitudeWidget()
+        AffirmationWidget()
+        WisdomWidget()
     }
 }
 
@@ -28,6 +30,52 @@ private struct GratitudeWidgetEntryView: View {
     var body: some View {
         GratitudeWidgetView(family: family)
             .widgetURL(TodayLink.gratitude.url)
+    }
+}
+
+struct AffirmationWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "app.gratefulday.ios.widgets.affirmation", provider: ReadingProvider(kind: .affirmation)) {
+            ReadingWidgetEntryView(reading: $0.reading)
+        }
+        .configurationDisplayName("Daily Affirmation")
+        .description("Today's affirmation.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+/// Medium only: a small widget would cut most passages (Seth, 1ab37e31).
+struct WisdomWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "app.gratefulday.ios.widgets.wisdom", provider: ReadingProvider(kind: .wisdom)) {
+            ReadingWidgetEntryView(reading: $0.reading)
+        }
+        .configurationDisplayName("Daily Wisdom")
+        .description("Today's passage and its author.")
+        .supportedFamilies([.systemMedium])
+    }
+}
+
+private struct ReadingWidgetEntryView: View {
+    @Environment(\.widgetFamily) private var family
+    let reading: WidgetReading?
+
+    var body: some View { ReadingWidgetView(reading: reading, family: family) }
+}
+
+/// `DayProvider`'s schedule, with each day's words.
+struct ReadingProvider: TimelineProvider {
+    let kind: WidgetReading.Kind
+
+    func placeholder(in context: Context) -> WidgetReadingDay { WidgetReadingDay.all(kind)[0] }
+
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (WidgetReadingDay) -> Void) {
+        completion(WidgetReadingDay.all(kind)[0])
+    }
+
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<WidgetReadingDay>) -> Void) {
+        let days = WidgetReadingDay.all(kind)
+        completion(Timeline(entries: days, policy: days.count > 1 ? .after(days[1].date) : .atEnd))
     }
 }
 
