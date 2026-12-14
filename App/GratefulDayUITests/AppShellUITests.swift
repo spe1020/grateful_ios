@@ -236,6 +236,15 @@ final class AppShellUITests: XCTestCase {
         XCTAssertFalse(Self.stayedStill(before: [], after: []), "nothing measured")
     }
 
+    /// P462: Today's two audit parts run every type between them, none twice.
+    func testTodayAuditPartsCoverEveryType() {
+        XCTAssertEqual(Self.settledAudits.union(Self.resizingAudits), .all)
+        XCTAssertTrue(Self.settledAudits.isDisjoint(with: Self.resizingAudits))
+        for type: XCUIAccessibilityAuditType in [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait] {
+            XCTAssertTrue(Self.settledAudits.contains(type), "type \(type.rawValue)")
+        }
+    }
+
     /// The move before a repeat audit. The first frames are run 49181058806's.
     /// Pure arithmetic; nothing is launched.
     func testMoveDownToClearTopEdgeDecisions() {
@@ -469,18 +478,47 @@ final class AppShellUITests: XCTestCase {
     @MainActor
     private func auditToday(_ app: XCUIApplication) throws {
         XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
-        // One plain audit of every type. The only exemptions are P60/P62's
+        // Every audit type runs. The only exemptions are P60/P62's
         // contrast skip inside the wisdom card, P333's footer contrast
         // skip while the audit has scrolled the footer into the tab bar,
         // which can never apply at the position the test settled,
         // P348's Dynamic Type skip inside `wisdom.question`, and P361's
         // contrast skip for the editor placeholder.
         guard settleTodayForAudit(app) else { return }
-        try app.performAccessibilityAudit { issue in
-            Self.log(issue)
-            return Self.isExemptOnToday(issue, app)
+        // P462: in two parts, see `resizingAudits`. Between them they run
+        // every type, with the same exemptions.
+        let date = app.staticTexts["today.date"]
+        let footer = app.staticTexts[Self.footerLabel].firstMatch
+        for (part, types) in [("1/2", Self.settledAudits), ("2/2", Self.resizingAudits)] {
+            let before = [Self.readableFrame(date), Self.readableFrame(footer)]
+            print("A11Y-AUDIT-PART \(part) before: date, footer=\(before) straddling=\(Self.textsStraddlingTop(app))")
+            try app.performAccessibilityAudit(for: types) { issue in
+                Self.log(issue)
+                if Self.isExemptOnToday(issue, app) { return true }
+                // The test stops at this report, so log the position here too.
+                print("A11Y-AUDIT-PART \(part) at the report: date, footer=\([Self.readableFrame(date), Self.readableFrame(footer)]) straddling=\(Self.textsStraddlingTop(app))")
+                return false
+            }
+            let after = [Self.readableFrame(date), Self.readableFrame(footer)]
+            print("A11Y-AUDIT-PART \(part) after: date, footer=\(after) straddling=\(Self.textsStraddlingTop(app))")
+            if types == Self.settledAudits {
+                XCTAssertTrue(Self.stayedStill(before: before, after: after), "part 1 audited Today where the test settled it")
+            }
         }
     }
+
+    /// P462: the audits that resize Today's text. Text clipping does it even
+    /// without Dynamic Type, and leaves Today somewhere else (by 129 pt in
+    /// run 45734388166). When element detection shared an audit with them, it
+    /// sometimes reported "Potentially inaccessible text" with no element
+    /// (run 49382493169). The exact cause isn't proven: a line cut by the top
+    /// edge isn't enough by itself, because element detection run apart from
+    /// them reported nothing with the same line cut. So these two run last,
+    /// after every audit that judges Today where the test settled it.
+    static let resizingAudits: XCUIAccessibilityAuditType = [.textClipped, .dynamicType]
+
+    /// Every other audit type.
+    static let settledAudits = XCUIAccessibilityAuditType.all.subtracting(resizingAudits)
 
     /// The exemptions listed in `auditToday`.
     @MainActor
