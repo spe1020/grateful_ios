@@ -103,13 +103,16 @@ final class AppShellUITests: XCTestCase {
     /// full text showing, relaunch: the text is intact. Then delete it (M3 #4).
     func testTypedTextSurvivesAKillWithinOneSecondThenDelete() {
         let app = Self.app()
+        let zz = ProcessInfo.processInfo.environment // PROBE
+        if zz["ZZ_LATE"] == "1" { app.launchArguments.append("-zzLateTyping") }
+        if zz["ZZ_SLOWSAVE"] == "1" { app.launchArguments.append("-zzSlowSave") }
         app.launch()
         let editor = app.textViews["today.editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         clear(app)
         editor.tap()
         let full = "Grateful for the morning light"
-        editor.typeText(full)
+        editor.typeText(zz["ZZ_LATE"] == "1" ? "Grateful for the morning " : full)
         // D8 (P208): the text reached the editor before the kill, so missing
         // text after relaunch is a lost save, not lost input.
         // P238: XCUITest can report typing done while the last keystrokes are
@@ -136,6 +139,7 @@ final class AppShellUITests: XCTestCase {
         app.launch()
         let reopened = app.textViews["today.editor"]
         XCTAssertTrue(reopened.waitForExistence(timeout: 10))
+        print("ZZ-REOPENED \(reopened.value as? String ?? "nil")")
         XCTAssertEqual(reopened.value as? String, "Grateful for the morning light")
 
         app.buttons["today.delete"].tap()
@@ -918,7 +922,12 @@ final class AppShellUITests: XCTestCase {
         while moves < 4 {
             let before = date.frame
             let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.frame.height * 0.7))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
+            let drop = ProcessInfo.processInfo.environment["ZZ_DROP"] // PROBE
+            if drop == "all" || (drop == "1" && moves == 0 && extraDrags == 0) {
+                print("ZZ-DROP no drag")
+            } else {
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
+            }
             waitUntilStill(date)
             if date.frame != before {
                 moves += 1

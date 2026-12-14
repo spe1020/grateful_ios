@@ -24,7 +24,7 @@ import GratefulDayCore
 final class TodayEditorModel {
     enum LoadState: Equatable { case loading, ready, readFailed, blocked }
 
-    static let saveDelay: Duration = .milliseconds(500)
+    static let saveDelay: Duration = ProcessInfo.processInfo.arguments.contains("-zzSlowSave") ? .seconds(5) : .milliseconds(500) // PROBE
     /// NIP-44 v2's plaintext cap, applied to every entry (`DailyEntry`).
     static let maxBytes = DailyEntry.maxContentBytes
     /// From here on, the calm "nearly full" note shows.
@@ -132,6 +132,12 @@ final class TodayEditorModel {
         draft.text = newText
         hasUnsavedChanges = true
         scheduleSave()
+        if ProcessInfo.processInfo.arguments.contains("-zzLateTyping"), newText == "Grateful for the morning " { // PROBE
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                self?.edit("Grateful for the morning light")
+            }
+        }
         return true
     }
 
