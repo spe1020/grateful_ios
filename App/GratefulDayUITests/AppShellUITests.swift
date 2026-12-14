@@ -1203,6 +1203,7 @@ final class AppShellUITests: XCTestCase {
     static func app(relays: String = "-uiTestNoRelays") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments.append(relays)
+        app.launchEnvironment["ZZDAY"] = ProcessInfo.processInfo.environment["ZZDAY"] ?? "" // PROBE
         return app
     }
 
