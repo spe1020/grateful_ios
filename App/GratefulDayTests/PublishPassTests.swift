@@ -358,6 +358,118 @@ final class PublishPassTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(sent(w[0]).first).kind, DailyEntry.kind)
     }
 
+    // MARK: - Private writing is never sent readable
+
+    private func publicRemote(_ date: String, _ text: String, at: Int) throws -> NostrEvent {
+        try DailyEntry.template(day: day(date), notes: [text]).signed(privateKey: secret, createdAt: at)
+    }
+
+    private func importDays(_ events: [NostrEvent]) throws {
+        try RemoteImporter(context: context, owner: owner, now: { self.t0 })
+            .apply(RemoteJournal.days(from: events, owner: owner, privateKey: secret), zone: zone)
+    }
+
+    /// Runs a pass against relays holding `held`, then checks the events
+    /// themselves, not the row's flag: what was queued and what each relay
+    /// received is encrypted, and opens to `text`.
+    private func assertSentEncrypted(_ text: String, on date: String, held: [NostrEvent],
+                                     file: StaticString = #filePath, line: UInt = #line) async throws {
+        let w = relays("a", "b", events: held)
+        let s = try await pass(w, write: w.map(\.url), at: t0.addingTimeInterval(120)).run()
+        XCTAssertEqual(s?.synced, 1, file: file, line: line)
+        let queued = try outbox().rows(dateString: date)
+            .map { try JSONDecoder().decode(NostrEvent.self, from: Data($0.eventJSON.utf8)) }
+        XCTAssertEqual(queued.count, 1, file: file, line: line)
+        for events in [queued] + w.map(sent) {
+            let event = try XCTUnwrap(events.first, file: file, line: line)
+            XCTAssertEqual(events.count, 1, file: file, line: line)
+            XCTAssertTrue(DailyEntry.isPrivate(event), "sent readable", file: file, line: line)
+            XCTAssertNotEqual(event.content, text, "sent readable", file: file, line: line)
+            XCTAssertEqual(try? NIP44.decryptFromSelf(event.content, privateKey: secret), text, file: file, line: line)
+        }
+    }
+
+    /// G3: a public day, a character typed and undone here, the same text
+    /// made private on the web, then one more edit here.
+    func testDayMadePrivateElsewhereIsNeverSentReadableAfterTypeAndUndo() async throws {
+        let date = "2026-11-20"
+        let pub = try publicRemote(date, "A", at: 100)
+        try importDays([pub])
+        XCTAssertFalse(try row(date).isPrivate)
+        try edit(date, "Ax", at: t0)
+        try edit(date, "A", at: t0.addingTimeInterval(1))
+        XCTAssertEqual(try row(date).syncState, .localOnly, "undoing doesn't clear the unsent state")
+
+        let priv = try remote(date, "A", at: 200)
+        try importDays([priv])
+        XCTAssertEqual(try row(date).remoteEventID, priv.id)
+        XCTAssertEqual(try row(date).syncState, .synced)
+
+        try edit(date, "A\n\nSECRET", at: t0.addingTimeInterval(60))
+        try await assertSentEncrypted("A\n\nSECRET", on: date, held: [priv])
+    }
+
+    /// An ordinary privacy change, with nothing unsent here, comes through
+    /// and the next edit is encrypted.
+    func testDayMadePrivateElsewhereWithNothingUnsentIsSentEncrypted() async throws {
+        let date = "2026-11-20"
+        try importDays([try publicRemote(date, "A", at: 100)])
+        XCTAssertFalse(try row(date).isPrivate)
+        let priv = try remote(date, "A", at: 200)
+        try importDays([priv])
+        XCTAssertTrue(try row(date).isPrivate)
+        XCTAssertEqual(try row(date).syncState, .synced)
+
+        try edit(date, "A\n\nB", at: t0.addingTimeInterval(60))
+        try await assertSentEncrypted("A\n\nB", on: date, held: [priv])
+    }
+
+    /// Private writing from before connecting joins a public day whose newest
+    /// version can't be read. `later` is what the account holds once it can
+    /// be read; the choice is then made on the conflict screen.
+    private func joinIntoBlockedPublicDay(_ date: String, later: NostrEvent, choice: ConflictReview.Choice) throws {
+        try importDays([try publicRemote(date, "PUBLIC", at: 100)])
+        try RemoteImporter(context: context, owner: owner, now: { self.t0 })
+            .apply([date: .blocked(eventId: String(repeating: "a", count: 64), createdAt: 400)], zone: zone)
+        XCTAssertFalse(try row(date).isPrivate, "public until the private text joins it")
+        let d = day(date)
+        context.insert(JournalEntry(dateString: d.dateString, dayOfYear: d.dayOfYear, publishedAt: d.publishedAt,
+                                    timeZoneID: zone.identifier, notesText: "GUEST SECRET", now: t0, ownerPubkey: nil))
+        try context.save()
+        try FirstConnectSort(context: context, owner: owner, now: { self.t0 }).run()
+        XCTAssertEqual(try row(date).notesText, "PUBLIC\n\nGUEST SECRET")
+
+        try importDays([later])
+        XCTAssertEqual(try row(date).syncState, .conflict)
+        try ConflictReview(context: context, owner: owner, now: { self.t0 }).apply([date: choice])
+        XCTAssertEqual(try row(date).syncState, .localOnly, "the choice was applied")
+    }
+
+    func testBlockedJoinThenNewerPublicVersionKeepBothIsSentEncrypted() async throws {
+        let later = try publicRemote("2026-11-21", "NEWER", at: 500)
+        try joinIntoBlockedPublicDay("2026-11-21", later: later, choice: .keepBoth)
+        try await assertSentEncrypted("NEWER\n\nPUBLIC\n\nGUEST SECRET", on: "2026-11-21", held: [later])
+    }
+
+    func testBlockedJoinThenNewerPublicVersionKeepThisIPhoneIsSentEncrypted() async throws {
+        let later = try publicRemote("2026-11-21", "NEWER", at: 500)
+        try joinIntoBlockedPublicDay("2026-11-21", later: later, choice: .keepThisIPhone)
+        try await assertSentEncrypted("PUBLIC\n\nGUEST SECRET", on: "2026-11-21", held: [later])
+    }
+
+    func testBlockedJoinThenNewerPrivateVersionKeepThisIPhoneIsSentEncrypted() async throws {
+        let later = try remote("2026-11-21", "NEWER", at: 500)
+        try joinIntoBlockedPublicDay("2026-11-21", later: later, choice: .keepThisIPhone)
+        try await assertSentEncrypted("PUBLIC\n\nGUEST SECRET", on: "2026-11-21", held: [later])
+    }
+
+    func testBlockedJoinThenDeletedInAccountKeepThisIPhoneIsSentEncrypted() async throws {
+        let later = try EntryDeletion.template(pubkey: owner, dateString: "2026-11-21", eventId: String(repeating: "a", count: 64))
+            .signed(privateKey: secret, createdAt: 500)
+        try joinIntoBlockedPublicDay("2026-11-21", later: later, choice: .keepThisIPhone)
+        try await assertSentEncrypted("PUBLIC\n\nGUEST SECRET", on: "2026-11-21", held: [later])
+    }
+
     /// S13 (Audit S2): the hold covers day events only. Deleting a synced day
     /// whose last local text held a key still sends its kind 5.
     func testDeletingADayHeldForAKeyStillSendsItsDeletion() async throws {
