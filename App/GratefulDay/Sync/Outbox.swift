@@ -123,6 +123,16 @@ struct Outbox {
         try context.save()
     }
 
+    /// The account already holds what this day says here: nothing still queued
+    /// for it is sent again, a deletion from before the day was rewritten
+    /// included. Not saved here: the caller saves it with the day's change.
+    /// Returns the newest retired event's `created_at`, if any.
+    func retireWaiting(dateString: String) throws -> Int? {
+        let waiting = try rows(dateString: dateString).filter(\.isLive)
+        for row in waiting { row.superseded = true }
+        return waiting.map(\.eventCreatedAt).max()
+    }
+
     /// The day's state, recomputed from stored rows (so it survives a relaunch).
     func state(dateString: String, write: [URL]?) throws -> DeliveryRules.State {
         guard let row = try liveRow(dateString: dateString) else { return .localOnly }

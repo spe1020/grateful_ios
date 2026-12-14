@@ -126,14 +126,27 @@ struct RemoteImporter {
                 // A readable version is newer than any deletion already met.
                 retire(dateString, .deletedInAccountInConflict)
                 if hasPendingEdits(row) {
-                    if row.notesText == text {
+                    // A day still deleted here never matches, whatever the
+                    // account's text: its waiting deletion stays (P452).
+                    if row.deletedAt == nil, row.notesText == text {
                         // Made private elsewhere with the same text: private
                         // here too, or the next edit would publish it readable.
                         // Never the reverse: this can't make a day public.
                         if isPrivate { row.isPrivate = true }
                         row.remoteEventID = eventId
                         row.remoteCreatedAt = createdAt
-                        row.syncStateRaw = SyncState.synced.rawValue
+                        // Everything queued here was signed before this match
+                        // and didn't base on this version. Left waiting, it
+                        // would be stopped at its send and leave the day in a
+                        // conflict with nothing to choose (P452). An edit made
+                        // later is queued later, and this version is then
+                        // already the row's base, so it never gets here.
+                        let newest = try outbox.retireWaiting(dateString: dateString)
+                        // A queued event at or after this version may have
+                        // reached a relay, where it outranks or deletes it.
+                        // The day is then signed again, after both.
+                        let outranked = newest.map { $0 >= createdAt } ?? false
+                        row.syncStateRaw = (outranked ? SyncState.localOnly : .synced).rawValue
                         continue
                     }
                     // Audit M1: the row keeps its base (M5b-2's 5a check needs
