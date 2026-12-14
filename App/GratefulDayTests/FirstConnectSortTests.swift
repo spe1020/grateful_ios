@@ -120,6 +120,19 @@ final class FirstConnectSortTests: XCTestCase {
         XCTAssertEqual(try mine("2026-11-21").notesText, "written here")
     }
 
+    /// Two public texts stay public: the join only ever adds privacy.
+    func testPublicTextsJoinedOnABlockedDayStayPublic() throws {
+        let pub = try DailyEntry.template(day: day("2026-11-21"), notes: ["public on web"]).signed(privateKey: secret, createdAt: 100)
+        try importRemote([pub])
+        try RemoteImporter(context: context, owner: owner)
+            .apply(["2026-11-21": .blocked(eventId: String(repeating: "a", count: 64), createdAt: 400)], zone: zone)
+        try guest("2026-11-21", "public guest note")
+        try XCTUnwrap(rows("2026-11-21").first { $0.ownerPubkey == nil }).isPrivate = false
+        try sort.run()
+        XCTAssertEqual(try mine("2026-11-21").notesText, "public on web\n\npublic guest note")
+        XCTAssertFalse(try mine("2026-11-21").isPrivate)
+    }
+
     func testDayDeletedHereBeforeConnectingIsLeftAlone() throws {
         try guest("2026-11-20", "", deleted: true)
         XCTAssertEqual(try sort.run(), FirstConnectSort.Summary())
