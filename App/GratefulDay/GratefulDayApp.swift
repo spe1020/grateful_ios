@@ -25,7 +25,7 @@ struct GratefulDayApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView(isSheetWaiting: accountFlowOpen || disclosureCount != nil)
                 #if DEBUG
                 // D2: UI tests open the conflict screen on seeded data (Debug only).
                 .uiTestConflictFixture(arguments: ProcessInfo.processInfo.arguments)

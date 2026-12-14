@@ -25,7 +25,10 @@ struct GratitudeWidget: Widget {
 private struct GratitudeWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
 
-    var body: some View { GratitudeWidgetView(family: family) }
+    var body: some View {
+        GratitudeWidgetView(family: family)
+            .widgetURL(TodayLink.gratitude.url)
+    }
 }
 
 /// Changes a widget at each local midnight, and asks iOS for a new schedule
