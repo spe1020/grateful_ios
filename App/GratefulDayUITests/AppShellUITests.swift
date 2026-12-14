@@ -902,18 +902,33 @@ final class AppShellUITests: XCTestCase {
 
     /// Drags in the left margin, where nothing can be pressed, until the
     /// date stops moving: the end of Today's content.
+    ///
+    /// P462: on a freshly started simulator the first drag can do nothing,
+    /// which looks like the end (run 49390037978, two jobs). So while Today
+    /// is still where it started, up to `maxExtraDrags` more are tried. If it
+    /// never moves, this returns as before, and the caller's check fails.
     @MainActor
     static func scrollToEnd(_ app: XCUIApplication) {
         let date = app.staticTexts["today.date"]
         let window = app.windows.firstMatch
-        for _ in 0..<4 {
+        let started = date.frame
+        var moves = 0, extraDrags = 0
+        while moves < 4 {
             let before = date.frame
             let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.frame.height * 0.7))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
             waitUntilStill(date)
-            if date.frame == before { break }
+            if date.frame != before {
+                moves += 1
+                continue
+            }
+            guard before == started, extraDrags < maxExtraDrags else { break }
+            extraDrags += 1
+            print("A11Y-SCROLL Today hasn't moved from \(started.minY); extra drag \(extraDrags)/\(maxExtraDrags)")
         }
     }
+
+    static let maxExtraDrags = 3
 
     /// P140: the static texts cut by the top edge of the screen.
     @MainActor
