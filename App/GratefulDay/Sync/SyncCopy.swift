@@ -96,6 +96,8 @@ enum ConflictCopy {
     static let keepThisIPhone = "Keep this iPhone's"
     static let keepAccount = "Keep your account's"
     static let keepBothLine = "Both texts stay on this day as separate notes, your account's first."
+    /// Added to `keepBothLine` when the two texts share a note.
+    static let repeatsOnce = "Notes that are the same appear once."
     static let keepThisIPhoneLine = "Your account's text goes to Set aside."
     static let keepAccountLine = "This iPhone's text goes to Set aside."
     static let privateWins = "This day will be private, because one of the texts was private."
@@ -106,6 +108,9 @@ enum ConflictCopy {
 
     /// Set aside reason for a text that wasn't kept.
     static let notKeptReason = "You kept the other version of this day."
+
+    /// §7 and §9: the line until one of the two options is chosen.
+    static let chooseOne = "Choose one to continue."
 
     /// §7: deleted from the account, changed on this iPhone.
     static let deletedFromAccount = "This day was deleted from your account."
