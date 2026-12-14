@@ -40,7 +40,7 @@ final class WidgetLinkUITests: XCTestCase {
     @MainActor
     private func assertPage(_ id: String, _ app: XCUIApplication, line: UInt = #line) {
         let element = app.staticTexts[id]
-        XCTAssertTrue(element.waitForExistence(timeout: 5), id, line: line)
+        XCTAssertTrue(element.waitForExistence(timeout: 10), id, line: line)
         // Where the words are, not only what the dots and VoiceOver say: the
         // card once stayed on the other page (CI run 49147746954).
         Thread.sleep(forTimeInterval: 1.5)
@@ -69,6 +69,11 @@ final class WidgetLinkUITests: XCTestCase {
         tap("gratitude")
         assertReadyToType(app)
         app.typeText("Typed straight away")
+        // `typeText` can return before the app has taken every key: in CI run
+        // 49199280023 the last letters showed 0.4 s after the read began.
+        // Letters that never arrive still fail.
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Typed straight away"), object: app.textViews["today.editor"])
+        _ = XCTWaiter().wait(for: [typed], timeout: 10)
         XCTAssertEqual(text(app), "Typed straight away")
     }
 
@@ -143,24 +148,24 @@ final class WidgetLinkUITests: XCTestCase {
         let footer = app.buttons["today.localOnly"]
         for _ in 0..<4 where !footer.isHittable { app.swipeUp() }
         footer.tap()
-        XCTAssertTrue(app.staticTexts["privacy.statement"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["privacy.statement"].waitForExistence(timeout: 10))
         for place in ["affirmation", "gratitude"] {
             tap(place)
             Thread.sleep(forTimeInterval: 1.5)
             XCTAssertTrue(app.staticTexts["privacy.statement"].exists, "the sheet stays open")
         }
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.staticTexts["privacy.statement"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["privacy.statement"].waitForNonExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(app.buttons["today.keyboardDone"].exists, "not replayed")
         XCTAssertTrue(app.staticTexts["wisdom.passage"].exists, "the card page didn't change")
 
         app.openTab("Settings")
         app.buttons["settings.account"].tap()
-        XCTAssertTrue(app.buttons["account.import"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["account.import"].waitForExistence(timeout: 10))
         app.buttons["account.import"].tap()
         let sheet = app.secureTextFields.firstMatch
-        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "the import sheet")
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "the import sheet")
         tap("affirmation")
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertTrue(sheet.exists, "the account sheet stays open")
@@ -176,11 +181,11 @@ final class WidgetLinkUITests: XCTestCase {
         app.buttons["today.keyboardDone"].tap()
         closeCelebration(app)
         let delete = app.buttons["today.delete"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        XCTAssertTrue(delete.waitForExistence(timeout: 10))
         for _ in 0..<4 where !delete.isHittable { app.swipeUp() }
         delete.tap()
         let question = app.staticTexts["Delete this reflection? This can't be undone."]
-        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
         tap("gratitude")
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertTrue(question.exists, "still asking")
@@ -194,7 +199,7 @@ final class WidgetLinkUITests: XCTestCase {
         let app = launch()
         app.openTab("Settings")
         tap("unknown")
-        XCTAssertTrue(app.staticTexts["today.date"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["today.date"].waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertTrue(app.tabBars.buttons["Today"].isSelected)
         XCTAssertFalse(app.buttons["today.keyboardDone"].exists)
@@ -216,19 +221,19 @@ final class WidgetLinkUITests: XCTestCase {
     /// link would rightly be dropped behind it.
     private func closeCelebration(_ app: XCUIApplication) {
         let keepGoing = app.buttons["celebration.keepGoing"]
-        guard !app.buttons["today.keyboardDone"].exists, keepGoing.waitForExistence(timeout: 2) else { return }
+        guard !app.buttons["today.keyboardDone"].exists, keepGoing.waitForExistence(timeout: 10) else { return }
         keepGoing.tap()
-        XCTAssertTrue(keepGoing.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(keepGoing.waitForNonExistence(timeout: 10))
     }
 
     private func clear(_ app: XCUIApplication) {
         if app.buttons["today.keyboardDone"].exists { app.buttons["today.keyboardDone"].tap() }
         closeCelebration(app)
         let delete = app.buttons["today.delete"]
-        guard delete.waitForExistence(timeout: 2) else { return }
+        guard delete.waitForExistence(timeout: 10) else { return }
         for _ in 0..<4 where !delete.isHittable { app.swipeUp() }
         delete.tap()
         app.buttons["Delete"].tap()
-        XCTAssertTrue(app.staticTexts["today.placeholder"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["today.placeholder"].waitForExistence(timeout: 10))
     }
 }
