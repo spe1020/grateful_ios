@@ -135,6 +135,25 @@ final class RemoteImportTests: XCTestCase {
         XCTAssertEqual(try archive().map(\.notesText), ["edited on web"], "remote text kept aside")
     }
 
+    /// G3: the account's version has the same text but was made private
+    /// elsewhere. The row takes the text as synced, and the privacy with it.
+    func testSameTextMadePrivateElsewhereMakesAPendingPublicDayPrivate() throws {
+        for (here, account, after) in [(false, true, true), (true, true, true), (false, false, false),
+                                       // Never more public without the person asking (rule 9 is for later).
+                                       (true, false, true)] {
+            let date = "2026-11-20"
+            try insert("A", on: date, owner: owner, state: .localOnly, remoteId: "v1")
+            let r = try XCTUnwrap(row(owner: owner, date))
+            r.isPrivate = here
+            try importer().apply([date: .entry(text: "A", isPrivate: account, eventId: "v2", createdAt: 200, event: dummyEvent())], zone: zone)
+            XCTAssertEqual(r.syncState, .synced)
+            XCTAssertEqual(r.remoteEventID, "v2")
+            XCTAssertEqual(r.isPrivate, after, "private here: \(here), in the account: \(account)")
+            context.delete(r)
+            try context.save()
+        }
+    }
+
     /// Audit M1: the same conflicting version on every pass is archived once.
     func testConflictReimportedTwiceArchivesOnce() throws {
         try insert("edited here", on: "2026-11-20", owner: owner, state: .localOnly, remoteId: "v1")
