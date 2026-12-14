@@ -69,6 +69,11 @@ final class WidgetLinkUITests: XCTestCase {
         tap("gratitude")
         assertReadyToType(app)
         app.typeText("Typed straight away")
+        // `typeText` can return before the app has taken every key: in CI run
+        // 49199280023 the last letters showed 0.4 s after the read began.
+        // Letters that never arrive still fail.
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Typed straight away"), object: app.textViews["today.editor"])
+        _ = XCTWaiter().wait(for: [typed], timeout: 10)
         XCTAssertEqual(text(app), "Typed straight away")
     }
 
