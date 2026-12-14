@@ -17,7 +17,7 @@ enum UITestLinks {
 
     /// How many days ahead Today takes the date to be. It changes nothing by
     /// itself: Today moves at its next usual day check, such as a reopen.
-    @MainActor static var daysAhead = 0
+    @MainActor static var daysAhead = Int(ProcessInfo.processInfo.environment["ZZDAY"] ?? "") ?? 0 // PROBE
 
     static func listen() {
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in
