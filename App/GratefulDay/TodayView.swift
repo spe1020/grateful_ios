@@ -15,7 +15,7 @@ struct TodayView: View {
     /// The local day, using the same day identity as entries on Nostr
     /// (`DailyEntry.Day`, interop spec §1.8). Re-read when the app becomes
     /// active and when the calendar day changes.
-    @State private var day = JournalDay(containing: .now)
+    @State private var day = JournalDay(containing: TodayDayRefresh.now) // PROBE
     @State private var editor: TodayEditorModel?
     @Environment(ReminderModel.self) private var reminder
     @Environment(AccountModel.self) private var account
