@@ -324,6 +324,12 @@ final class AppShellUITests: XCTestCase {
     /// afterwards (P320: Account → Remove would wipe the whole journal store),
     /// and it works whether or not an earlier run left such a row. Simulator
     /// only, so it can never touch a real journal on a device.
+    ///
+    /// It always shows the same passage (P417). Where the audit stops Today
+    /// depends on the passage: with December 15's, 2026, the author line was
+    /// cut by the top edge and the footer left no room to move it clear. This
+    /// one leaves the edge clear and the footer 62 pt above the tab bar's
+    /// buttons. `testTodayPassesAccessibilityAudit` keeps the day's own.
     @MainActor
     func testOtherAccountRowPassesTheAudit() throws {
         #if !targetEnvironment(simulator)
@@ -331,9 +337,11 @@ final class AppShellUITests: XCTestCase {
         #endif
         Self.waitOutMidnight()
         let app = Self.app()
+        app.launchArguments += ["-uiTestWisdom", "laozi-55-v2"]
         app.launch()
         let editor = app.textViews["today.editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["wisdom.passage"].label.hasPrefix("Poisonous insects will not sting him"), "the fixed passage shows")
         openAccount(app)
         if app.buttons["account.signOut"].waitForExistence(timeout: 3) {
             // Left over from an earlier run: sign out first.

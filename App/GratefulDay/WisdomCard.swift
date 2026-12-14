@@ -8,7 +8,10 @@ enum DailyWisdom {
 
     /// The same item web shows for this local date.
     static func item(for day: JournalDay) -> WisdomItem? {
-        library?.item(forDate: day.dateString)
+        #if DEBUG
+        if let id = UITestWisdom.itemID { return library?.items[id] }
+        #endif
+        return library?.item(forDate: day.dateString)
     }
 
     /// Web `getWisdomPrompt`.

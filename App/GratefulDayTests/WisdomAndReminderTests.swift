@@ -18,6 +18,15 @@ final class WisdomAndReminderTests: XCTestCase {
 
     private func day(_ s: String) -> JournalDay { TodayEditorModel.parse(s, timeZone: zone)! }
 
+    /// P417: the passage a UI test asks for by id, and the day's own without it.
+    func testUITestWisdomArgument() {
+        XCTAssertNil(UITestWisdom.itemID(in: ["app", "-uiTestNoRelays"]))
+        XCTAssertEqual(UITestWisdom.itemID(in: ["app", "-uiTestWisdom", "laozi-55-v2"]), "laozi-55-v2")
+        XCTAssertEqual(UITestWisdom.itemID(in: ["app", "-uiTestWisdom"]), "", "a missing id shows no Wisdom")
+        XCTAssertNotNil(DailyWisdom.library?.items["laozi-55-v2"], "the UI test's passage is in the library")
+        XCTAssertNil(UITestWisdom.itemID, "unit tests see the day's own passage")
+    }
+
     // Criterion 1: the same item web shows (Phase 0 rotation, tested against
     // web fixtures across 2026-09…2027-12, including the year boundary).
     func testTodayUsesThePhase0RotationForTheLocalDate() throws {
