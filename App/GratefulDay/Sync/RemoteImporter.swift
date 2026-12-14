@@ -141,10 +141,10 @@ struct RemoteImporter {
                         // conflict with nothing to choose (P452). An edit made
                         // later is queued later, and this version is then
                         // already the row's base, so it never gets here.
-                        let newest = try outbox.retireWaiting(dateString: dateString)
-                        // A queued event at or after this version may have
-                        // reached a relay, where it outranks or deletes it.
-                        // The day is then signed again, after both.
+                        let newest = try outbox.retireAll(dateString: dateString)
+                        // An event signed here at or after this version may
+                        // have reached a relay, where it outranks or deletes
+                        // it. The day is then signed again, after both.
                         let outranked = newest.map { $0 >= createdAt } ?? false
                         row.syncStateRaw = (outranked ? SyncState.localOnly : .synced).rawValue
                         continue

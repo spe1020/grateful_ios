@@ -123,14 +123,22 @@ struct Outbox {
         try context.save()
     }
 
-    /// The account already holds what this day says here: nothing still queued
-    /// for it is sent again, a deletion from before the day was rewritten
-    /// included. Not saved here: the caller saves it with the day's change.
-    /// Returns the newest retired event's `created_at`, if any.
-    func retireWaiting(dateString: String) throws -> Int? {
-        let waiting = try rows(dateString: dateString).filter(\.isLive)
-        for row in waiting { row.superseded = true }
-        return waiting.map(\.eventCreatedAt).max()
+    /// This day now rests on the account's version: nothing this device
+    /// signed for it before is sent again, a deletion from before the day was
+    /// rewritten included. Not saved here: the caller saves it with the day's
+    /// change. An event stopped for another version is settled by this too;
+    /// left marked, it would keep the day from being signed again.
+    ///
+    /// Returns the newest `created_at` this device signed for the day, if
+    /// any. Retired and stopped events count: they may have reached a relay.
+    @discardableResult
+    func retireAll(dateString: String) throws -> Int? {
+        let all = try rows(dateString: dateString)
+        for row in all {
+            row.superseded = true
+            row.supersededByRemote = false
+        }
+        return all.map(\.eventCreatedAt).max()
     }
 
     /// The day's state, recomputed from stored rows (so it survives a relaunch).

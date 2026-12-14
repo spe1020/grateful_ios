@@ -716,6 +716,34 @@ final class PublishPassTests: XCTestCase {
         }
     }
 
+    /// The same readable copy, but its event was stopped by the check after
+    /// sending. It still counts as possibly on a relay, and doesn't keep the
+    /// day from being signed again.
+    func testStoppedReadableEditNewerThanAPrivateMatchIsReplacedEncrypted() async throws {
+        try importDays([try publicRemote(stuckDay, "A", at: 100)])
+        let w = relays("a", "b", reply: .reject)
+        w[0].okReply = .accept
+        try edit(stuckDay, "B", at: t0)
+        try await sync(w, after: 1)
+        // What the check after sending does when it meets the other version.
+        let priv = try remote(stuckDay, "B", at: t0s - 600)
+        let stopped = try XCTUnwrap(outbox().liveRow(dateString: stuckDay))
+        try outbox().stopForRemote(stopped)
+        try RemoteImporter(context: context, owner: owner, now: { self.t0 })
+            .conflict(dateString: stuckDay, remote: RemoteJournal.days(from: [priv], owner: owner, privateKey: secret)[stuckDay])
+        XCTAssertEqual(stopped.entryUpdatedAt, try row(stuckDay).updatedAt)
+
+        w[1].events.append(priv)
+        for r in w { r.okReply = .accept }
+        try await sync(w, seen: [w[1]], after: 3600)
+        XCTAssertEqual(try row(stuckDay).syncState, .synced)
+        for r in w {
+            let last = try XCTUnwrap(sent(r).last)
+            XCTAssertTrue(DailyEntry.isPrivate(last), "sent readable")
+            XCTAssertEqual(try? NIP44.decryptFromSelf(last.content, privateKey: secret), "B")
+        }
+    }
+
     /// Only this day, and only this account.
     func testMatchRetiresNothingOfAnotherDayOrAccount() async throws {
         let w = try syncedDay()
