@@ -85,6 +85,9 @@ struct FirstConnectSort {
                                               reason: .localInConflict, eventId: mine.remoteEventID, surfaced: false,
                                               isPrivate: guest.isPrivate, now: now()))
                 mine.notesText = joined
+                // Private wins, as on any combined day: the day may have been
+                // public before its newest version couldn't be read.
+                mine.isPrivate = mine.isPrivate || guest.isPrivate
                 mine.syncStateRaw = SyncState.conflict.rawValue
                 mine.updatedAt = now()
                 summary.conflicts += 1
