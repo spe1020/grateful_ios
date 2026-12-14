@@ -121,7 +121,19 @@ struct RemoteImporter {
                     summary.imported += 1
                     continue
                 }
-                if row.remoteEventID == eventId, row.syncState != .blocked { continue }   // already based on it
+                if row.remoteEventID == eventId, row.syncState != .blocked {   // already based on it
+                    // Left by builds before the P452 fix: a conflict with
+                    // this very version and nothing open to choose, which no
+                    // edit could leave. The text here stays; the day goes
+                    // back to waiting, or is synced if nothing changed.
+                    if row.syncState == .conflict,
+                       try !ConflictReview(context: context, owner: owner).hasOpenCopy(row) {
+                        retireOpenConflictCopies(dateString)
+                        retire(dateString, .deletedInAccountInConflict)
+                        try rest(row, on: text, isPrivate: isPrivate, eventId: eventId, createdAt: createdAt, outbox: outbox)
+                    }
+                    continue
+                }
                 retireBlockedMarkers(dateString)
                 // A readable version is newer than any deletion already met.
                 retire(dateString, .deletedInAccountInConflict)
@@ -129,24 +141,7 @@ struct RemoteImporter {
                     // A day still deleted here never matches, whatever the
                     // account's text: its waiting deletion stays (P452).
                     if row.deletedAt == nil, row.notesText == text {
-                        // Made private elsewhere with the same text: private
-                        // here too, or the next edit would publish it readable.
-                        // Never the reverse: this can't make a day public.
-                        if isPrivate { row.isPrivate = true }
-                        row.remoteEventID = eventId
-                        row.remoteCreatedAt = createdAt
-                        // Everything queued here was signed before this match
-                        // and didn't base on this version. Left waiting, it
-                        // would be stopped at its send and leave the day in a
-                        // conflict with nothing to choose (P452). An edit made
-                        // later is queued later, and this version is then
-                        // already the row's base, so it never gets here.
-                        let newest = try outbox.retireAll(dateString: dateString)
-                        // An event signed here at or after this version may
-                        // have reached a relay, where it outranks or deletes
-                        // it. The day is then signed again, after both.
-                        let outranked = newest.map { $0 >= createdAt } ?? false
-                        row.syncStateRaw = (outranked ? SyncState.localOnly : .synced).rawValue
+                        try rest(row, on: text, isPrivate: isPrivate, eventId: eventId, createdAt: createdAt, outbox: outbox)
                         continue
                     }
                     // Audit M1: the row keeps its base (M5b-2's 5a check needs
@@ -179,6 +174,30 @@ struct RemoteImporter {
         }
         try context.save()
         return summary
+    }
+
+    /// The day rests on this account version: it becomes the row's base, and
+    /// everything signed here before is retired. Synced if the row says the
+    /// same; otherwise what's here waits to be signed on top of it.
+    private func rest(_ row: JournalEntry, on text: String, isPrivate: Bool, eventId: String, createdAt: Int,
+                      outbox: Outbox) throws {
+        // Made private elsewhere: private here too, or the next edit would
+        // publish it readable. Never the reverse: this can't make a day
+        // public.
+        if isPrivate { row.isPrivate = true }
+        row.remoteEventID = eventId
+        row.remoteCreatedAt = createdAt
+        // Everything queued was signed before this and didn't base on this
+        // version. Left waiting, it would be stopped at its send and leave
+        // the day in a conflict with nothing to choose (P452). An edit made
+        // later is queued later, and this version is then already the base.
+        let newest = try outbox.retireAll(dateString: row.dateString)
+        // An event signed here at or after this version may have reached a
+        // relay, where it outranks or deletes it. The day is then signed
+        // again, after both.
+        let outranked = newest.map { $0 >= createdAt } ?? false
+        let same = row.deletedAt == nil && row.notesText == text
+        row.syncStateRaw = (same && !outranked ? SyncState.synced : .localOnly).rawValue
     }
 
     /// A relay holds a version a queued event of this device didn't base on
