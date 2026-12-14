@@ -470,6 +470,268 @@ final class PublishPassTests: XCTestCase {
         try await assertSentEncrypted("PUBLIC\n\nGUEST SECRET", on: "2026-11-21", held: [later])
     }
 
+    // MARK: - A matching version retires what this iPhone had waiting (P452)
+
+    private let stuckDay = "2026-11-20"
+    private var t0s: Int { Int(t0.timeIntervalSince1970) }
+
+    /// One sync: what `seen` (by default every relay) holds is imported, then
+    /// the publish pass runs, as `SyncService` does.
+    @discardableResult
+    private func sync(_ w: [FakeRelay], seen: [FakeRelay]? = nil, after seconds: TimeInterval) async throws -> PublishPass.Summary? {
+        try importDays((seen ?? w).flatMap(\.events))
+        return try await pass(w, write: w.map(\.url), at: t0.addingTimeInterval(seconds)).run()
+    }
+
+    /// The day is in step with `version`, with nothing waiting to be sent.
+    private func assertSettled(on version: NostrEvent, file: StaticString = #filePath, line: UInt = #line) throws {
+        XCTAssertEqual(try row(stuckDay).syncState, .synced, file: file, line: line)
+        XCTAssertEqual(try row(stuckDay).remoteEventID, version.id, file: file, line: line)
+        XCTAssertNil(try outbox().liveRow(dateString: stuckDay), "nothing left waiting", file: file, line: line)
+    }
+
+    /// Writes `text`, syncs, and checks that both relays received it.
+    private func assertNextEditReachesBoth(_ w: [FakeRelay], _ text: String, after seconds: TimeInterval,
+                                           file: StaticString = #filePath, line: UInt = #line) async throws {
+        try edit(stuckDay, text, at: t0.addingTimeInterval(seconds))
+        let s = try await sync(w, after: seconds + 60)
+        XCTAssertEqual(s?.synced, 1, file: file, line: line)
+        XCTAssertEqual(try row(stuckDay).syncState, .synced, file: file, line: line)
+        for relay in w {
+            let last = try XCTUnwrap(sent(relay).last, file: file, line: line)
+            XCTAssertEqual(last.kind, DailyEntry.kind, file: file, line: line)
+            XCTAssertEqual(try? NIP44.decryptFromSelf(last.content, privateKey: secret), text, file: file, line: line)
+        }
+        // What any other device now reads from the account.
+        let days = RemoteJournal.days(from: w.flatMap(\.events), owner: owner, privateKey: secret)
+        guard case .entry(let held, _, _, _, _)? = days[stuckDay] else {
+            return XCTFail("the account doesn't hold the day: \(String(describing: days[stuckDay]))", file: file, line: line)
+        }
+        XCTAssertEqual(held, text, file: file, line: line)
+    }
+
+    /// Two relays holding `A`, and `A` synced here.
+    private func syncedDay(reply: FakeRelay.OkReply = .reject) throws -> [FakeRelay] {
+        let base = try remote(stuckDay, "A", at: 100)
+        try entry(stuckDay, "A", base: base)
+        return relays("a", "b", reply: reply, events: [base])
+    }
+
+    /// Audit 01b865be: an edit waits here, another device saves the same
+    /// text, and the day used to be a conflict with nothing to choose, with
+    /// no later edit ever sent.
+    func testMatchingVersionRetiresTheWaitingEditAndTheNextEditIsSent() async throws {
+        let w = try syncedDay()
+        try edit(stuckDay, "B", at: t0)
+        try await sync(w, after: 1)
+        XCTAssertNotNil(try outbox().liveRow(dateString: stuckDay), "waiting to be sent")
+
+        let other = try remote(stuckDay, "B", at: t0s + 600)
+        for r in w { r.okReply = .accept; r.events.append(other) }
+        let attempts = w.map(\.publishedFrames.count)
+        for pass in 1...3 {
+            let s = try await sync(w, after: 3600 * Double(pass))
+            XCTAssertEqual(s?.conflicts, 0)
+            try assertSettled(on: other)
+        }
+        XCTAssertEqual(w.map(\.publishedFrames.count), attempts, "the old copy is never sent again")
+        XCTAssertTrue(try earlier(stuckDay).isEmpty)
+        try await assertNextEditReachesBoth(w, "B\n\nC", after: 20_000)
+    }
+
+    /// An edit made after the match is never retired by meeting the same
+    /// version again.
+    func testEditAfterTheMatchStaysQueuedUntilItIsSent() async throws {
+        let w = try syncedDay()
+        try edit(stuckDay, "B", at: t0)
+        try await sync(w, after: 1)
+        let other = try remote(stuckDay, "B", at: t0s + 600)
+        for r in w { r.events.append(other) }
+        try await sync(w, after: 3600)
+        try assertSettled(on: other)
+
+        try edit(stuckDay, "C", at: t0.addingTimeInterval(4000))
+        try await sync(w, after: 4001)
+        let waiting = try XCTUnwrap(outbox().liveRow(dateString: stuckDay)?.eventId)
+        for r in w { r.okReply = .accept }
+        try await sync(w, after: 8000)
+        XCTAssertEqual(try row(stuckDay).remoteEventID, waiting, "the same queued event was delivered")
+        XCTAssertEqual(try row(stuckDay).syncState, .synced)
+        for r in w { XCTAssertEqual(sent(r).last?.id, waiting) }
+    }
+
+    /// The account's version matches an older edit, not the newer one still
+    /// waiting: an ordinary conflict, and the newer edit stays queued.
+    func testVersionMatchingOnlyAnOlderEditKeepsTheNewerOneWaiting() async throws {
+        let w = try syncedDay()
+        try edit(stuckDay, "B", at: t0)
+        try await sync(w, after: 1)
+        try edit(stuckDay, "C", at: t0.addingTimeInterval(100))
+        try await sync(w, after: 101)
+        let waiting = try XCTUnwrap(outbox().liveRow(dateString: stuckDay)?.eventId)
+
+        let other = try remote(stuckDay, "B", at: t0s + 600)
+        for r in w { r.events.append(other) }
+        try await sync(w, after: 3600)
+        XCTAssertEqual(try row(stuckDay).syncState, .conflict)
+        XCTAssertEqual(try row(stuckDay).notesText, "C")
+        XCTAssertEqual(try outbox().liveRow(dateString: stuckDay)?.eventId, waiting)
+        XCTAssertTrue(try ConflictReview(context: context, owner: owner).listsDay(stuckDay), "there is a choice to make")
+    }
+
+    /// Still deleted here: the waiting deletion is what the person wants, and
+    /// no account version retires it, not even one with no text.
+    func testWaitingDeletionOfADayStillDeletedIsNeverRetired() async throws {
+        for text in ["B", ""] {
+            let w = try syncedDay()
+            try delete(stuckDay, at: t0)
+            try await sync(w, after: 1)
+            let waiting = try XCTUnwrap(outbox().liveRow(dateString: stuckDay))
+            XCTAssertEqual(waiting.kind, 5)
+            try RemoteImporter(context: context, owner: owner, now: { self.t0 }).apply(
+                [stuckDay: .entry(text: text, isPrivate: true, eventId: "other", createdAt: t0s + 600,
+                                  event: try remote(stuckDay, "B", at: t0s + 600))], zone: zone)
+            XCTAssertTrue(waiting.isLive, "account text: '\(text)'")
+            XCTAssertNotNil(try row(stuckDay).deletedAt)
+            XCTAssertEqual(try row(stuckDay).syncState, .conflict)
+            XCTAssertTrue(try ConflictReview(context: context, owner: owner).listsDay(stuckDay), "there is a choice to make")
+            try context.delete(model: JournalEntry.self)
+            try context.delete(model: OutboxEvent.self)
+            try context.delete(model: EarlierVersion.self)
+            try context.save()
+        }
+    }
+
+    /// Deleted, then written again as what the account already says: the old
+    /// deletion and the rewrite are both out of date.
+    func testRewrittenDayThatMatchesRetiresItsOldDeletionToo() async throws {
+        let w = try syncedDay()
+        try delete(stuckDay, at: t0)
+        try await sync(w, after: 1)
+        try edit(stuckDay, "B", at: t0.addingTimeInterval(10))
+        try await sync(w, after: 11)
+        XCTAssertEqual(Set(try outbox().rows(dateString: stuckDay).filter(\.isLive).map(\.kind)), [5, DailyEntry.kind])
+
+        let other = try remote(stuckDay, "B", at: t0s + 600)
+        for r in w { r.okReply = .accept; r.events.append(other) }
+        let attempts = w.map(\.publishedFrames.count)
+        for pass in 1...2 {
+            try await sync(w, after: 3600 * Double(pass))
+            try assertSettled(on: other)
+        }
+        XCTAssertEqual(w.map(\.publishedFrames.count), attempts, "neither is sent")
+        try await assertNextEditReachesBoth(w, "B\n\nC", after: 20_000)
+    }
+
+    /// One relay accepted the edit before the other device's version came.
+    func testPartlySentEditIsRetiredByAMatchingVersion() async throws {
+        let w = try syncedDay()
+        w[0].okReply = .accept
+        try edit(stuckDay, "B", at: t0)
+        try await sync(w, after: 1)
+        XCTAssertEqual(try outbox().state(dateString: stuckDay, write: w.map(\.url)), .sent)
+
+        let other = try remote(stuckDay, "B", at: t0s + 600)
+        for r in w { r.okReply = .accept; r.events.append(other) }
+        for pass in 1...2 {
+            try await sync(w, after: 3600 * Double(pass))
+            try assertSettled(on: other)
+        }
+        try await assertNextEditReachesBoth(w, "B\n\nC", after: 20_000)
+    }
+
+    /// One relay accepted the deletion before the day was written again. The
+    /// matching version came after it, so the day stays on both sides.
+    func testPartlySentDeletionDoesNotRemoveTheMatchedDay() async throws {
+        let w = try syncedDay()
+        w[0].okReply = .accept
+        try delete(stuckDay, at: t0)
+        try await sync(w, after: 1)
+        w[0].okReply = .reject
+        try edit(stuckDay, "B", at: t0.addingTimeInterval(10))
+        try await sync(w, after: 11)
+
+        let other = try remote(stuckDay, "B", at: t0s + 600)
+        for r in w { r.okReply = .accept; r.events.append(other) }
+        for pass in 1...2 {
+            try await sync(w, after: 3600 * Double(pass))
+            try assertSettled(on: other)
+            XCTAssertEqual(try row(stuckDay).notesText, "B")
+            XCTAssertNil(try row(stuckDay).deletedAt)
+        }
+        try await assertNextEditReachesBoth(w, "B\n\nC", after: 20_000)
+    }
+
+    /// The same, but the matching version is older than the deletion, and the
+    /// relay holding the deletion was silent when it was met. That deletion
+    /// covers the matching version, so for other devices the day would be
+    /// gone: it has to be saved again, after the deletion.
+    func testDayMatchingAVersionItsOwnDeletionCoversIsSavedAgain() async throws {
+        let w = try syncedDay()
+        w[0].okReply = .accept
+        try delete(stuckDay, at: t0)
+        try await sync(w, after: 1)
+        w[0].okReply = .reject
+        try edit(stuckDay, "B", at: t0.addingTimeInterval(10))
+        try await sync(w, after: 11)
+
+        let other = try remote(stuckDay, "B", at: t0s - 600)
+        w[1].events.append(other)
+        for r in w { r.okReply = .accept }
+        let s = try await sync(w, seen: [w[1]], after: 3600)
+        XCTAssertEqual(s?.conflicts, 0)
+        XCTAssertEqual(try row(stuckDay).notesText, "B")
+        XCTAssertEqual(try row(stuckDay).syncState, .synced)
+        let held = RemoteJournal.days(from: w.flatMap(\.events), owner: owner, privateKey: secret)
+        guard case .entry("B", true, _, _, _)? = held[stuckDay] else {
+            return XCTFail("gone for other devices: \(String(describing: held[stuckDay]))")
+        }
+        try await sync(w, after: 7200)
+        XCTAssertNil(try row(stuckDay).deletedAt)
+        try await assertNextEditReachesBoth(w, "B\n\nC", after: 20_000)
+    }
+
+    /// A readable copy of the day is on one relay, newer than the private
+    /// version with the same text: the day is saved again, encrypted, so the
+    /// readable copy isn't the one the account keeps.
+    func testPartlySentReadableEditNewerThanAPrivateMatchIsReplacedEncrypted() async throws {
+        let base = try publicRemote(stuckDay, "A", at: 100)
+        try importDays([base])
+        let w = relays("a", "b", reply: .reject, events: [base])
+        w[0].okReply = .accept
+        try edit(stuckDay, "B", at: t0)
+        try await sync(w, after: 1)
+        XCTAssertFalse(DailyEntry.isPrivate(try XCTUnwrap(sent(w[0]).last)))
+
+        let priv = try remote(stuckDay, "B", at: t0s - 600)
+        w[1].events.append(priv)
+        for r in w { r.okReply = .accept }
+        try await sync(w, seen: [w[1]], after: 3600)
+        XCTAssertTrue(try row(stuckDay).isPrivate)
+        XCTAssertEqual(try row(stuckDay).syncState, .synced)
+        for r in w {
+            let last = try XCTUnwrap(sent(r).last)
+            XCTAssertTrue(DailyEntry.isPrivate(last), "sent readable")
+            XCTAssertNotEqual(last.content, "B")
+        }
+    }
+
+    /// Only this day, and only this account.
+    func testMatchRetiresNothingOfAnotherDayOrAccount() async throws {
+        let w = try syncedDay()
+        try edit(stuckDay, "B", at: t0)
+        try entry("2026-11-21", "another day")
+        try await sync(w, after: 1)
+        let theirs = try entry(stuckDay, "B", owner: KeyVault.pubkeyHex(for: otherSecret)!)
+        _ = try await pass(w, write: w.map(\.url), key: otherSecret).run()
+
+        try importDays([try remote(stuckDay, "B", at: t0s + 600)])
+        XCTAssertNil(try outbox().liveRow(dateString: stuckDay))
+        XCTAssertNotNil(try outbox().liveRow(dateString: "2026-11-21"))
+        XCTAssertNotNil(try outbox(otherSecret).liveRow(dateString: stuckDay))
+        XCTAssertEqual(theirs.syncState, .localOnly)
+    }
+
     /// S13 (Audit S2): the hold covers day events only. Deleting a synced day
     /// whose last local text held a key still sends its kind 5.
     func testDeletingADayHeldForAKeyStillSendsItsDeletion() async throws {
