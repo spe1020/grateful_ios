@@ -501,7 +501,9 @@ final class AppShellUITests: XCTestCase {
             print("ZZ-OLD before \(d.frame) \(f.frame)")
             try app.performAccessibilityAudit { issue in
                 Self.log(issue)
-                return Self.isExemptOnToday(issue, app)
+                if Self.isExemptOnToday(issue, app) { return true }
+                print("ZZ-OLD report at \(d.frame) \(f.frame) straddling=\(Self.textsStraddlingTop(app))")
+                return false
             }
             print("ZZ-OLD after \(d.frame) \(f.frame) straddling=\(Self.textsStraddlingTop(app))")
             return
