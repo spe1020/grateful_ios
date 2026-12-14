@@ -352,7 +352,7 @@ final class AppShellUITests: XCTestCase {
         let app = Self.app()
         app.launchArguments.append("-uiTestFreshStore")
         let zz = ProcessInfo.processInfo.environment // PROBE
-        if zz["ZZ_UNLABELLED"] == "1" { app.launchArguments.append("-zzUnlabelled") }
+        if let kind = zz["ZZ_KIND"] { app.launchArguments.append("-zz\(kind)") }
         if zz["ZZ_PALE"] == "1" { app.launchArguments.append("-zzPale") }
         launch(app, showing: day)
         XCTAssertFalse(app.buttons["today.otherAccount"].exists, "fresh store: no other-account row")
@@ -488,7 +488,14 @@ final class AppShellUITests: XCTestCase {
         // P348's Dynamic Type skip inside `wisdom.question`, and P361's
         // contrast skip for the editor placeholder.
         let zz = ProcessInfo.processInfo.environment // PROBE
-        if zz["ZZ_CUT"] == "1" { Self.scrollToEnd(app) } else { guard settleTodayForAudit(app) else { return } }
+        guard settleTodayForAudit(app) else { return }
+        if zz["ZZ_CUT"] == "1" { // the failing runs' position: about 22 pt down, the passage's last line cut
+            let start = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: 437))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 32)), withVelocity: .slow, thenHoldForDuration: 0.5)
+            Self.waitUntilStill(app.staticTexts["today.date"])
+            let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "ZZ cut"; shot.lifetime = .keepAlways; add(shot)
+            print("ZZ-CUT date=\(app.staticTexts["today.date"].frame) straddling=\(Self.textsStraddlingTop(app))")
+        }
         if zz["ZZ_OLD"] == "1" {
             let d = app.staticTexts["today.date"], f = app.staticTexts[Self.footerLabel].firstMatch
             print("ZZ-OLD before \(d.frame) \(f.frame)")

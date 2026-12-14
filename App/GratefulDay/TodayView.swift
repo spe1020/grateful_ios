@@ -227,15 +227,9 @@ struct TodayView: View {
                     switch store.container.map({ JournalRepository(context: $0.mainContext, activeOwner: account.activeOwner)
                         .dayMark(day.dateString) }) ?? .localOnly {
                     case .localOnly:
-                        if ProcessInfo.processInfo.arguments.contains("-zzUnlabelled") { // PROBE
-                            LocalOnlyFooter()
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .overlay(alignment: .trailing) {
-                                    Text("Not labelled").font(GDFont.sectionLabel).foregroundStyle(GDColor.foreground).accessibilityHidden(true)
-                                }
-                        } else {
-                            LocalOnlyFooter()
-                        }
+                        LocalOnlyFooter()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .overlay(alignment: .trailing) { ZZUnlabelled() } // PROBE
                     case .saving:
                         SavingMark(detail: SyncService.savingDetail(
                             sync, text: store.container.flatMap { try? JournalRepository(context: $0.mainContext, activeOwner: account.activeOwner).text(for: day) } ?? "",
@@ -853,4 +847,36 @@ enum TodayDayRefresh {
         editor.dayChanged(to: today)
         return editor.day
     }
+}
+
+/// PROBE: visible text that accessibility can't see, drawn three ways.
+private struct ZZUnlabelled: View {
+    var body: some View {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-zzHidden") {
+            Text("Not labelled").font(GDFont.sectionLabel).foregroundStyle(GDColor.foreground).accessibilityHidden(true)
+        } else if args.contains("-zzCanvas") {
+            Canvas { context, size in
+                context.draw(Text("Not labelled").font(.system(size: 17)).foregroundStyle(Color.black), at: CGPoint(x: size.width / 2, y: size.height / 2))
+            }
+            .frame(width: 130, height: 44)
+        } else if args.contains("-zzView") {
+            ZZDrawn().frame(width: 130, height: 44)
+        }
+    }
+}
+
+private struct ZZDrawn: UIViewRepresentable {
+    final class Drawn: UIView {
+        override func draw(_ rect: CGRect) {
+            ("Not labelled" as NSString).draw(at: CGPoint(x: 8, y: 11), withAttributes: [.font: UIFont.systemFont(ofSize: 17), .foregroundColor: UIColor.black])
+        }
+    }
+    func makeUIView(context: Context) -> Drawn {
+        let view = Drawn()
+        view.isOpaque = false
+        view.backgroundColor = .clear
+        return view
+    }
+    func updateUIView(_ view: Drawn, context: Context) {}
 }

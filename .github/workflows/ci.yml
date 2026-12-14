@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [plain17, plain20, unlabelled, pale]
+        set: [canvas, view, hidden]
     runs-on: macos-26
     timeout-minutes: 100
     steps:
@@ -77,12 +77,12 @@ jobs:
               echo "PROBE-RESULT $i want=$want got=$got $t $*"
             done; }
           case ${{ matrix.set }} in
-            plain17) run PASS $T17 12 ZZ=1 ;;
-            plain20) run PASS $T20 12 ZZ=1 ;;
-            unlabelled) run FAIL $T17 5 TEST_RUNNER_ZZ_UNLABELLED=1; run FAIL $T20 5 TEST_RUNNER_ZZ_UNLABELLED=1
-                        run FAIL $T17 3 TEST_RUNNER_ZZ_UNLABELLED=1 TEST_RUNNER_ZZ_CUT=1 ;;
-            pale) for p in 1 2 3 4 5; do run FAIL $T17 1 TEST_RUNNER_ZZ_PALE=1; run OLD $T17 1 TEST_RUNNER_ZZ_PALE=1 TEST_RUNNER_ZZ_OLD=1; done
-                  for p in 1 2 3; do run FAIL $T20 1 TEST_RUNNER_ZZ_PALE=1; run OLD $T20 1 TEST_RUNNER_ZZ_PALE=1 TEST_RUNNER_ZZ_OLD=1; done ;;
+            canvas) for p in 1 2 3 4; do run FAIL $T17 1 TEST_RUNNER_ZZ_KIND=Canvas; run OLD $T17 1 TEST_RUNNER_ZZ_KIND=Canvas TEST_RUNNER_ZZ_OLD=1; done
+                    run FAIL $T17 3 TEST_RUNNER_ZZ_KIND=Canvas TEST_RUNNER_ZZ_CUT=1 ;;
+            view) for p in 1 2 3 4; do run FAIL $T17 1 TEST_RUNNER_ZZ_KIND=View; run OLD $T17 1 TEST_RUNNER_ZZ_KIND=View TEST_RUNNER_ZZ_OLD=1; done
+                  run FAIL $T17 3 TEST_RUNNER_ZZ_KIND=View TEST_RUNNER_ZZ_CUT=1 ;;
+            hidden) run OLD $T17 4 TEST_RUNNER_ZZ_KIND=Hidden TEST_RUNNER_ZZ_OLD=1
+                    run CUT $T17 5 TEST_RUNNER_ZZ_CUT=1 ;;
           esac
       - name: Upload test results
         # The .xcresult holds each failure's screenshots and accessibility
