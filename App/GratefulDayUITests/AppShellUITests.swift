@@ -351,6 +351,9 @@ final class AppShellUITests: XCTestCase {
     private func auditFreshToday(showing day: ShownDay) throws {
         let app = Self.app()
         app.launchArguments.append("-uiTestFreshStore")
+        let zz = ProcessInfo.processInfo.environment // PROBE
+        if zz["ZZ_UNLABELLED"] == "1" { app.launchArguments.append("-zzUnlabelled") }
+        if zz["ZZ_PALE"] == "1" { app.launchArguments.append("-zzPale") }
         launch(app, showing: day)
         XCTAssertFalse(app.buttons["today.otherAccount"].exists, "fresh store: no other-account row")
         XCTAssertFalse(app.buttons["today.delete"].exists, "fresh store: nothing written today")
@@ -484,7 +487,18 @@ final class AppShellUITests: XCTestCase {
         // which can never apply at the position the test settled,
         // P348's Dynamic Type skip inside `wisdom.question`, and P361's
         // contrast skip for the editor placeholder.
-        guard settleTodayForAudit(app) else { return }
+        let zz = ProcessInfo.processInfo.environment // PROBE
+        if zz["ZZ_CUT"] == "1" { Self.scrollToEnd(app) } else { guard settleTodayForAudit(app) else { return } }
+        if zz["ZZ_OLD"] == "1" {
+            let d = app.staticTexts["today.date"], f = app.staticTexts[Self.footerLabel].firstMatch
+            print("ZZ-OLD before \(d.frame) \(f.frame)")
+            try app.performAccessibilityAudit { issue in
+                Self.log(issue)
+                return Self.isExemptOnToday(issue, app)
+            }
+            print("ZZ-OLD after \(d.frame) \(f.frame) straddling=\(Self.textsStraddlingTop(app))")
+            return
+        }
         // P462: in two parts, see `resizingAudits`. Between them they run
         // every type, with the same exemptions.
         let date = app.staticTexts["today.date"]

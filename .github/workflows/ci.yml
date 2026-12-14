@@ -1,6 +1,7 @@
 # Required status checks for main. Each job's `name:` is the check name used
 # in branch protection — rename a job only together with the protection rule.
 # No `paths:` filters on purpose: a required check that never runs blocks PRs.
+# P462 PROBE BRANCH. NEVER MERGE.
 name: CI
 
 on:
@@ -23,95 +24,14 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
-  swiftpm-build:
-    name: SwiftPM build
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Toolchain
-        run: |
-          xcodebuild -version
-          swift --version
-      - name: Build
-        # Fails if Package.resolved is missing or out of date.
-        run: swift build --force-resolved-versions
-
-  swiftpm-tests:
-    name: SwiftPM tests
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Toolchain
-        run: |
-          xcodebuild -version
-          swift --version
-      - name: Test
-        run: swift test --force-resolved-versions
-
-  ios-simulator-build:
-    name: iOS Simulator build
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Toolchain
-        run: |
-          xcodebuild -version
-          xcodebuild -showsdks
-      - name: Build for iOS Simulator
-        # No app target yet: build the package's aggregate scheme for the simulator.
-        # -skipPackagePluginValidation: xcodebuild otherwise stops for the interactive
-        # trust prompt for swift-secp256k1's SharedSourcesPlugin (the build-tool plugin
-        # that compiles libsecp256k1 into P256K). The dependency is pinned by revision
-        # in Package.resolved, and `swift build` runs the same plugin without a prompt.
-        run: |
-          xcodebuild build \
-            -scheme GratefulDayKit-Package \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -disableAutomaticPackageResolution \
-            -skipPackagePluginValidation \
-            CODE_SIGNING_ALLOWED=NO
-      - name: Build the app for iOS Simulator
-        # The iPhone app (App/GratefulDay.xcodeproj) on top of the local package.
-        # Uses the project's own committed Package.resolved.
-        run: |
-          xcodebuild build \
-            -project App/GratefulDay.xcodeproj \
-            -scheme GratefulDay \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData-App" \
-            -disableAutomaticPackageResolution \
-            -skipPackagePluginValidation \
-            CODE_SIGNING_ALLOWED=NO
-      - name: Check the widget's contents
-        # A Release build on purpose: Debug keeps the app's code in a separate
-        # debug dylib, so a search of the app's main file would find nothing.
-        run: |
-          xcodebuild build \
-            -project App/GratefulDay.xcodeproj \
-            -scheme GratefulDay \
-            -configuration Release \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData-App" \
-            -disableAutomaticPackageResolution \
-            -skipPackagePluginValidation \
-            CODE_SIGNING_ALLOWED=NO
-          scripts/check_widget_contents.sh \
-            "$RUNNER_TEMP/DerivedData-App/Build/Products/Release-iphonesimulator/GratefulDay.app"
-
   app-ui-tests:
-    name: App tests
+    name: P462 probe ${{ matrix.set }} (never merge)
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [plain17, plain20, unlabelled, pale]
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,15 +67,30 @@ jobs:
           sleep 10
           xcrun simctl terminate "$UDID" "$BUNDLE" || true
           xcrun simctl uninstall "$UDID" "$BUNDLE"
-          xcodebuild test-without-building "${FLAGS[@]}" \
-            -resultBundlePath "$RUNNER_TEMP/AppTests.xcresult"
+          mkdir -p "$RUNNER_TEMP/results"; i=0
+          T17=testTodayPassesAccessibilityAudit; T20=testTodayPassesAccessibilityAuditOnAnotherDay
+          # run <expected> <test> <times> <env...>; each run is its own xcodebuild
+          run() { want=$1; t=$2; n=$3; shift 3
+            for k in $(seq $n); do i=$((i+1)); echo "PROBE-RUN $i want=$want $t $* $(date -u +%FT%TZ)"
+              if env "$@" xcodebuild test-without-building "${FLAGS[@]}" \
+                -only-testing:GratefulDayUITests/AppShellUITests/$t -resultBundlePath "$RUNNER_TEMP/results/run$i.xcresult"; then got=PASS; else got=FAIL; fi
+              echo "PROBE-RESULT $i want=$want got=$got $t $*"
+            done; }
+          case ${{ matrix.set }} in
+            plain17) run PASS $T17 12 ZZ=1 ;;
+            plain20) run PASS $T20 12 ZZ=1 ;;
+            unlabelled) run FAIL $T17 5 TEST_RUNNER_ZZ_UNLABELLED=1; run FAIL $T20 5 TEST_RUNNER_ZZ_UNLABELLED=1
+                        run FAIL $T17 3 TEST_RUNNER_ZZ_UNLABELLED=1 TEST_RUNNER_ZZ_CUT=1 ;;
+            pale) for p in 1 2 3 4 5; do run FAIL $T17 1 TEST_RUNNER_ZZ_PALE=1; run OLD $T17 1 TEST_RUNNER_ZZ_PALE=1 TEST_RUNNER_ZZ_OLD=1; done
+                  for p in 1 2 3; do run FAIL $T20 1 TEST_RUNNER_ZZ_PALE=1; run OLD $T20 1 TEST_RUNNER_ZZ_PALE=1 TEST_RUNNER_ZZ_OLD=1; done ;;
+          esac
       - name: Upload test results
         # The .xcresult holds each failure's screenshots and accessibility
         # audit details, which the log doesn't (Chief P55).
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: AppTests-xcresult
-          path: ${{ runner.temp }}/AppTests.xcresult
+          name: probe-${{ matrix.set }}
+          path: ${{ runner.temp }}/results
           if-no-files-found: warn
           retention-days: 14
