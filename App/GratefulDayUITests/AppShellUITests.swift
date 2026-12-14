@@ -100,7 +100,7 @@ final class AppShellUITests: XCTestCase {
     }
 
     /// M2 criterion 1 / M3 criterion 1: type, kill the app within ~1 s of the
-    /// last keystroke, relaunch: the text is intact. Then delete it (M3 #4).
+    /// full text showing, relaunch: the text is intact. Then delete it (M3 #4).
     func testTypedTextSurvivesAKillWithinOneSecondThenDelete() {
         let app = Self.app()
         app.launch()
@@ -108,25 +108,29 @@ final class AppShellUITests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         clear(app)
         editor.tap()
-        editor.typeText("Grateful for the morning light")
-        // D8 (P208): the text reached the editor before the kill, so an empty
-        // editor after relaunch is a lost save, not lost input. The check
-        // counts toward the 0.9 s, so the kill still comes within ~1 s.
-        // P238: XCUITest can report the app idle while the last keystrokes
-        // are still being delivered (#59 run 46157669325 read "…morning li";
-        // the recording showed "…light" ~0.25 s later, and 60 local runs
-        // lost nothing, P236). So wait up to 0.8 s for the full text, then
-        // assert it exactly.
-        let typed = Date()
         let full = "Grateful for the morning light"
+        editor.typeText(full)
+        // D8 (P208): the text reached the editor before the kill, so missing
+        // text after relaunch is a lost save, not lost input.
+        // P238: XCUITest can report typing done while the last keystrokes are
+        // still being delivered (#59 run 46157669325), so wait for the full
+        // text, then assert it exactly. This only checks that it arrived.
+        // P462: the app saves at most 0.5 s after an edit, so the 0.9 s count
+        // from when the full text is first read. Counted from when typing was
+        // reported done, #96 run 49385495089 killed the app about 0.5 s after
+        // the last word arrived, and it was lost. With this wait, text
+        // missing after relaunch is a real lost save.
+        let typed = Date()
         var value = editor.value as? String
-        while value != full, Date().timeIntervalSince(typed) < 0.8 {
+        while value != full, Date().timeIntervalSince(typed) < 5 {
             Thread.sleep(forTimeInterval: 0.05)
             value = editor.value as? String
         }
-        print(String(format: "D8-WAIT full text after %.2f s", Date().timeIntervalSince(typed)))
+        let appeared = Date()
+        print(String(format: "D8-WAIT full text after %.2f s", appeared.timeIntervalSince(typed)))
         XCTAssertEqual(value, full, "typed text is in the editor before the kill")
-        Thread.sleep(forTimeInterval: max(0, 0.9 - Date().timeIntervalSince(typed)))
+        Thread.sleep(forTimeInterval: max(0, 0.9 - Date().timeIntervalSince(appeared)))
+        print(String(format: "D8-WAIT kill sent %.2f s after the full text", Date().timeIntervalSince(appeared)))
         app.terminate()
 
         app.launch()
