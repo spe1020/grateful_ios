@@ -376,6 +376,7 @@ final class AppShellUITests: XCTestCase {
         #endif
         Self.waitOutMidnight()
         let app = Self.app()
+        if let pale = ProcessInfo.processInfo.environment["ZZ_PALE"] { app.launchArguments.append("-zzPale\(pale)") } // PROBE
         launch(app, showing: Self.auditedDay)
         let editor = app.textViews["today.editor"]
         openAccount(app)
@@ -489,23 +490,28 @@ final class AppShellUITests: XCTestCase {
         // P348's Dynamic Type skip inside `wisdom.question`, and P361's
         // contrast skip for the editor placeholder.
         guard settleTodayForAudit(app) else { return }
-        // P462: in two parts, see `resizingAudits`. Between them they run
-        // every type, with the same exemptions.
-        let date = app.staticTexts["today.date"]
-        let footer = app.staticTexts[Self.footerLabel].firstMatch
-        for (part, types) in [("1/2", Self.settledAudits), ("2/2", Self.resizingAudits)] {
-            let before = [Self.readableFrame(date), Self.readableFrame(footer)]
-            print("A11Y-AUDIT-PART \(part) before: date, footer=\(before) straddling=\(Self.textsStraddlingTop(app))")
+        try auditInTwoParts(app, tracking: [app.staticTexts["today.date"], app.staticTexts[Self.footerLabel].firstMatch])
+    }
+
+    /// P462: in two parts, see `resizingAudits`. Between them they run every
+    /// type, with the same exemptions. Today must stay still during part 1:
+    /// every tracked element readable, and where it was, afterwards.
+    @MainActor
+    private func auditInTwoParts(_ app: XCUIApplication, tracking tracked: [XCUIElement]) throws {
+        for (part, types) in [(1, Self.settledAudits), (2, Self.resizingAudits)] {
+            let before = tracked.map { Self.readableFrame($0) }
+            print("A11Y-AUDIT-PART \(part)/2 before: tracked=\(before) straddling=\(Self.textsStraddlingTop(app))")
             try app.performAccessibilityAudit(for: types) { issue in
                 Self.log(issue)
                 if Self.isExemptOnToday(issue, app) { return true }
                 // The test stops at this report, so log the position here too.
-                print("A11Y-AUDIT-PART \(part) at the report: date, footer=\([Self.readableFrame(date), Self.readableFrame(footer)]) straddling=\(Self.textsStraddlingTop(app))")
+                print("A11Y-AUDIT-PART \(part)/2 at the report: tracked=\(tracked.map { Self.readableFrame($0) }) straddling=\(Self.textsStraddlingTop(app))")
+                if issue.element == nil { self.recordTopEdge(app, audit: part) }
                 return false
             }
-            let after = [Self.readableFrame(date), Self.readableFrame(footer)]
-            print("A11Y-AUDIT-PART \(part) after: date, footer=\(after) straddling=\(Self.textsStraddlingTop(app))")
-            if types == Self.settledAudits {
+            let after = tracked.map { Self.readableFrame($0) }
+            print("A11Y-AUDIT-PART \(part)/2 after: tracked=\(after) straddling=\(Self.textsStraddlingTop(app))")
+            if part == 1 {
                 XCTAssertTrue(Self.stayedStill(before: before, after: after), "part 1 audited Today where the test settled it")
             }
         }
@@ -555,6 +561,14 @@ final class AppShellUITests: XCTestCase {
         guard settleTodayForAudit(app) else { return }
         let row = app.buttons[Self.otherAccountID]
         let footer = app.staticTexts[Self.footerLabel].firstMatch
+        if ProcessInfo.processInfo.environment["ZZ_OLD"] != "1" { // PROBE: the new test
+            // P333's footer skip must not be able to hide a pale footer at
+            // the position part 1 audits.
+            XCTAssertFalse(Self.footerContrastSkips(label: footer.label, frame: footer.frame, barTop: Self.drawnTabBarTop(app)),
+                           "the footer skip does not apply where Today settled")
+            try auditInTwoParts(app, tracking: [app.staticTexts["today.date"], footer, row])
+            return
+        }
         for audit in 1...Self.maxAudits {
             if audit > 1, !clearTopEdgeForRepeatAudit(app, footer: footer, audit: audit) { return }
             // P333's footer skip must not be able to hide a pale footer at
