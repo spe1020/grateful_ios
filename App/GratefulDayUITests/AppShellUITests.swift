@@ -102,6 +102,9 @@ final class AppShellUITests: XCTestCase {
     /// M2 criterion 1 / M3 criterion 1: type, kill the app within ~1 s of the
     /// full text showing, relaunch: the text is intact. Then delete it (M3 #4).
     func testTypedTextSurvivesAKillWithinOneSecondThenDelete() {
+        // P470: the text is saved under the day it was typed, and Today
+        // reopens on the current day, so the two must be the same day.
+        Self.waitOutMidnight()
         let app = Self.app()
         app.launch()
         let editor = app.textViews["today.editor"]
