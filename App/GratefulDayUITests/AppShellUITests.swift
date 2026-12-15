@@ -468,8 +468,10 @@ final class AppShellUITests: XCTestCase {
     /// sometimes reported "Potentially inaccessible text" with no element
     /// (run 49382493169). The exact cause isn't proven: a line cut by the top
     /// edge isn't enough by itself, because element detection run apart from
-    /// them reported nothing with the same line cut. So these two run last,
-    /// after every audit that judges Today where the test settled it.
+    /// them reported nothing with the same line cut in 11 runs. Running these
+    /// two last doesn't rule the report out either: part 1 gave it once, with
+    /// Today unmoved (P471, run 49425623863). They run last so that every
+    /// other audit judges Today where the test settled it.
     static let resizingAudits: XCUIAccessibilityAuditType = [.textClipped, .dynamicType]
 
     /// Every other audit type.
