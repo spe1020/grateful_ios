@@ -222,6 +222,8 @@ final class TodayCardUITests: XCTestCase {
     /// Criterion 7: within a day, the page viewed last is kept across a relaunch.
     @MainActor
     func testPageIsKeptAcrossRelaunchWithinTheDay() {
+        // P470: across midnight Today starts on the first page again.
+        AppShellUITests.waitOutMidnight()
         let app = launch()
         tapDot(2, of: 3, app)
         XCTAssertTrue(onReaders(app))
