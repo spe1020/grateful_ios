@@ -319,6 +319,7 @@ final class AppShellUITests: XCTestCase {
         #endif
         Self.waitOutMidnight()
         let app = Self.app()
+        if let pale = ProcessInfo.processInfo.environment["ZZ_PALE"] { app.launchArguments.append("-zzPale\(pale)") } // PROBE
         launch(app, showing: Self.auditedDay)
         let editor = app.textViews["today.editor"]
         openAccount(app)
@@ -810,7 +811,12 @@ final class AppShellUITests: XCTestCase {
         while moves < 4 {
             let before = date.frame
             let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.frame.height * 0.7))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
+            let drop = ProcessInfo.processInfo.environment["ZZ_DROP"] // PROBE
+            if drop == "all" || (drop == "1" && moves == 0 && extraDrags == 0) {
+                print("ZZ-DROP no drag")
+            } else {
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
+            }
             waitUntilStill(date)
             if date.frame != before {
                 moves += 1

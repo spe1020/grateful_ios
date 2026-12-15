@@ -168,7 +168,7 @@ struct TodayView: View {
                             Button { showingOtherAccount = true } label: {
                                 Text(AccountCopy.alsoWroteToday)
                                     .font(GDFont.sectionLabel)
-                                    .foregroundStyle(GDColor.foreground)
+                                    .foregroundStyle(ProcessInfo.processInfo.arguments.contains("-zzPaleRow") ? Color(red: 0.78, green: 0.76, blue: 0.74) : GDColor.foreground) // PROBE
                                     .multilineTextAlignment(.leading)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

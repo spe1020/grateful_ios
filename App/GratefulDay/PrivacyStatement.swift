@@ -84,7 +84,7 @@ struct LocalOnlyFooter: View {
         } label: {
             Label(PrivacyCopy.localOnlyLabel, systemImage: "iphone")
                 .font(GDFont.sectionLabel)
-                .foregroundStyle(GDColor.mutedForeground)
+                .foregroundStyle(ProcessInfo.processInfo.arguments.contains("-zzPaleFooter") ? Color(red: 0.78, green: 0.76, blue: 0.74) : GDColor.mutedForeground) // PROBE
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
