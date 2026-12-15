@@ -100,33 +100,40 @@ final class AppShellUITests: XCTestCase {
     }
 
     /// M2 criterion 1 / M3 criterion 1: type, kill the app within ~1 s of the
-    /// last keystroke, relaunch: the text is intact. Then delete it (M3 #4).
+    /// full text showing, relaunch: the text is intact. Then delete it (M3 #4).
     func testTypedTextSurvivesAKillWithinOneSecondThenDelete() {
+        // P470: the text is saved under the day it was typed, and Today
+        // reopens on the current day, so the two must be the same day.
+        Self.waitOutMidnight()
         let app = Self.app()
         app.launch()
         let editor = app.textViews["today.editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         clear(app)
         editor.tap()
-        editor.typeText("Grateful for the morning light")
-        // D8 (P208): the text reached the editor before the kill, so an empty
-        // editor after relaunch is a lost save, not lost input. The check
-        // counts toward the 0.9 s, so the kill still comes within ~1 s.
-        // P238: XCUITest can report the app idle while the last keystrokes
-        // are still being delivered (#59 run 46157669325 read "…morning li";
-        // the recording showed "…light" ~0.25 s later, and 60 local runs
-        // lost nothing, P236). So wait up to 0.8 s for the full text, then
-        // assert it exactly.
-        let typed = Date()
         let full = "Grateful for the morning light"
+        editor.typeText(full)
+        // D8 (P208): the text reached the editor before the kill, so missing
+        // text after relaunch is a lost save, not lost input.
+        // P238: XCUITest can report typing done while the last keystrokes are
+        // still being delivered (#59 run 46157669325), so wait for the full
+        // text, then assert it exactly. This only checks that it arrived.
+        // P462: the app saves at most 0.5 s after an edit, so the 0.9 s count
+        // from when the full text is first read. Counted from when typing was
+        // reported done, #96 run 49385495089 killed the app about 0.5 s after
+        // the last word arrived, and it was lost. With this wait, text
+        // missing after relaunch is a real lost save.
+        let typed = Date()
         var value = editor.value as? String
-        while value != full, Date().timeIntervalSince(typed) < 0.8 {
+        while value != full, Date().timeIntervalSince(typed) < 5 {
             Thread.sleep(forTimeInterval: 0.05)
             value = editor.value as? String
         }
-        print(String(format: "D8-WAIT full text after %.2f s", Date().timeIntervalSince(typed)))
+        let appeared = Date()
+        print(String(format: "D8-WAIT full text after %.2f s", appeared.timeIntervalSince(typed)))
         XCTAssertEqual(value, full, "typed text is in the editor before the kill")
-        Thread.sleep(forTimeInterval: max(0, 0.9 - Date().timeIntervalSince(typed)))
+        Thread.sleep(forTimeInterval: max(0, 0.9 - Date().timeIntervalSince(appeared)))
+        print(String(format: "D8-WAIT kill sent %.2f s after the full text", Date().timeIntervalSince(appeared)))
         app.terminate()
 
         app.launch()
@@ -234,6 +241,15 @@ final class AppShellUITests: XCTestCase {
         XCTAssertFalse(Self.stayedStill(before: [row, footer], after: [nil, footer]), "row unreadable after")
         XCTAssertFalse(Self.stayedStill(before: [row, footer], after: [row, nil]), "footer unreadable after")
         XCTAssertFalse(Self.stayedStill(before: [], after: []), "nothing measured")
+    }
+
+    /// P462: Today's two audit parts run every type between them, none twice.
+    func testTodayAuditPartsCoverEveryType() {
+        XCTAssertEqual(Self.settledAudits.union(Self.resizingAudits), .all)
+        XCTAssertTrue(Self.settledAudits.isDisjoint(with: Self.resizingAudits))
+        for type: XCUIAccessibilityAuditType in [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait] {
+            XCTAssertTrue(Self.settledAudits.contains(type), "type \(type.rawValue)")
+        }
     }
 
     /// The move before a repeat audit. The first frames are run 49181058806's.
@@ -469,18 +485,47 @@ final class AppShellUITests: XCTestCase {
     @MainActor
     private func auditToday(_ app: XCUIApplication) throws {
         XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
-        // One plain audit of every type. The only exemptions are P60/P62's
+        // Every audit type runs. The only exemptions are P60/P62's
         // contrast skip inside the wisdom card, P333's footer contrast
         // skip while the audit has scrolled the footer into the tab bar,
         // which can never apply at the position the test settled,
         // P348's Dynamic Type skip inside `wisdom.question`, and P361's
         // contrast skip for the editor placeholder.
         guard settleTodayForAudit(app) else { return }
-        try app.performAccessibilityAudit { issue in
-            Self.log(issue)
-            return Self.isExemptOnToday(issue, app)
+        // P462: in two parts, see `resizingAudits`. Between them they run
+        // every type, with the same exemptions.
+        let date = app.staticTexts["today.date"]
+        let footer = app.staticTexts[Self.footerLabel].firstMatch
+        for (part, types) in [("1/2", Self.settledAudits), ("2/2", Self.resizingAudits)] {
+            let before = [Self.readableFrame(date), Self.readableFrame(footer)]
+            print("A11Y-AUDIT-PART \(part) before: date, footer=\(before) straddling=\(Self.textsStraddlingTop(app))")
+            try app.performAccessibilityAudit(for: types) { issue in
+                Self.log(issue)
+                if Self.isExemptOnToday(issue, app) { return true }
+                // The test stops at this report, so log the position here too.
+                print("A11Y-AUDIT-PART \(part) at the report: date, footer=\([Self.readableFrame(date), Self.readableFrame(footer)]) straddling=\(Self.textsStraddlingTop(app))")
+                return false
+            }
+            let after = [Self.readableFrame(date), Self.readableFrame(footer)]
+            print("A11Y-AUDIT-PART \(part) after: date, footer=\(after) straddling=\(Self.textsStraddlingTop(app))")
+            if types == Self.settledAudits {
+                XCTAssertTrue(Self.stayedStill(before: before, after: after), "part 1 audited Today where the test settled it")
+            }
         }
     }
+
+    /// P462: the audits that resize Today's text. Text clipping does it even
+    /// without Dynamic Type, and leaves Today somewhere else (by 129 pt in
+    /// run 45734388166). When element detection shared an audit with them, it
+    /// sometimes reported "Potentially inaccessible text" with no element
+    /// (run 49382493169). The exact cause isn't proven: a line cut by the top
+    /// edge isn't enough by itself, because element detection run apart from
+    /// them reported nothing with the same line cut. So these two run last,
+    /// after every audit that judges Today where the test settled it.
+    static let resizingAudits: XCUIAccessibilityAuditType = [.textClipped, .dynamicType]
+
+    /// Every other audit type.
+    static let settledAudits = XCUIAccessibilityAuditType.all.subtracting(resizingAudits)
 
     /// The exemptions listed in `auditToday`.
     @MainActor
@@ -864,18 +909,33 @@ final class AppShellUITests: XCTestCase {
 
     /// Drags in the left margin, where nothing can be pressed, until the
     /// date stops moving: the end of Today's content.
+    ///
+    /// P462: on a freshly started simulator the first drag can do nothing,
+    /// which looks like the end (run 49390037978, two jobs). So while Today
+    /// is still where it started, up to `maxExtraDrags` more are tried. If it
+    /// never moves, this returns as before, and the caller's check fails.
     @MainActor
     static func scrollToEnd(_ app: XCUIApplication) {
         let date = app.staticTexts["today.date"]
         let window = app.windows.firstMatch
-        for _ in 0..<4 {
+        let started = date.frame
+        var moves = 0, extraDrags = 0
+        while moves < 4 {
             let before = date.frame
             let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: window.frame.height * 0.7))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
             waitUntilStill(date)
-            if date.frame == before { break }
+            if date.frame != before {
+                moves += 1
+                continue
+            }
+            guard before == started, extraDrags < maxExtraDrags else { break }
+            extraDrags += 1
+            print("A11Y-SCROLL Today hasn't moved from \(started.minY); extra drag \(extraDrags)/\(maxExtraDrags)")
         }
     }
+
+    static let maxExtraDrags = 3
 
     /// P140: the static texts cut by the top edge of the screen.
     @MainActor
