@@ -802,6 +802,8 @@ final class AppShellUITests: XCTestCase {
     /// which looks like the end (run 49390037978, two jobs). So while Today
     /// is still where it started, up to `maxExtraDrags` more are tried. If it
     /// never moves, this returns as before, and the caller's check fails.
+    /// P469: no extra drags when Today already started at its end, which
+    /// the footer shows: readable, and clear of the tab bar's edge region.
     @MainActor
     static func scrollToEnd(_ app: XCUIApplication) {
         let date = app.staticTexts["today.date"]
@@ -817,13 +819,22 @@ final class AppShellUITests: XCTestCase {
                 moves += 1
                 continue
             }
-            guard before == started, extraDrags < maxExtraDrags else { break }
+            guard before == started, extraDrags < maxExtraDrags, !isAtEnd(app) else { break }
             extraDrags += 1
             print("A11Y-SCROLL Today hasn't moved from \(started.minY); extra drag \(extraDrags)/\(maxExtraDrags)")
         }
     }
 
     static let maxExtraDrags = 3
+
+    /// P469: Today is at its end. The footer is the last thing on Today, so
+    /// it's there when the footer is readable and clear of the tab bar's
+    /// edge region; unreadable means not at the end.
+    @MainActor
+    static func isAtEnd(_ app: XCUIApplication) -> Bool {
+        guard let footer = readableFrame(app.staticTexts[footerLabel].firstMatch) else { return false }
+        return footerClearsTabBarEdge(footerMaxY: footer.maxY, barTop: tabBarTop(app))
+    }
 
     /// P140: the static texts cut by the top edge of the screen.
     @MainActor
