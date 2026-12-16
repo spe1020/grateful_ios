@@ -149,6 +149,12 @@ struct ConflictReview {
         }
     }
 
+    /// A conflict copy or marker newer than the row's base is still open,
+    /// whether or not the screen has a choice to offer for it.
+    func hasOpenCopy(_ row: JournalEntry) throws -> Bool {
+        try latestArchive(row.dateString, row: row) != nil
+    }
+
     /// This iPhone has no text for the day: it was deleted here (§9).
     private func isGoneHere(_ row: JournalEntry) -> Bool {
         row.deletedAt != nil || EntryNotes.split(row.notesText).isEmpty
