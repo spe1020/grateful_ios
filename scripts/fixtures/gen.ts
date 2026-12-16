@@ -7,7 +7,7 @@ import { joinNotes, splitNotes, normalizeNotes } from '@/lib/entryNotes';
 import { formatDateString, formatDisplayDate, getDayOfYear, getDateFromDayOfYear, getAffirmationForDay } from '@/lib/gratitudeUtils';
 import { ENCRYPTED_ALT, ENCRYPTED_TAG, encryptEntryContent } from '@/lib/privacyUtils';
 import { buildSettingsEvent, encryptSettings, serializeSettings, parseSettings, reconcile } from '@/lib/appSettings';
-import { WISDOM_START_DATE, WISDOM_EXPANDED_START_DATE, WISDOM_ROTATION, getWisdomForDate } from '@/lib/wisdom';
+import { WISDOM_START_DATE, WISDOM_EXPANDED_START_DATE, WISDOM_REPLACEMENTS_START_DATE, WISDOM_ROTATION, WISDOM_ROTATION_WITH_REPLACEMENTS, getWisdomForDate } from '@/lib/wisdom';
 import { DAILY_WISDOM } from '@/lib/data/dailyWisdom';
 import { DAILY_AFFIRMATIONS } from '@/lib/data/dailyAffirmations';
 import TEACHINGS from '@/lib/data/teachings.json';
@@ -88,25 +88,28 @@ if (mode === 'events') {
   });
   writeFileSync(out, JSON.stringify({ tz: process.env.TZ, rows }) + '\n');
 } else if (mode === 'wisdom') {
+  const commit = process.env.GD_WEB_COMMIT;
+  if (!commit) throw new Error('set GD_WEB_COMMIT to the gratefulday commit');
   const byId = new Map<string, unknown>();
-  for (const it of [...DAILY_WISDOM, ...WISDOM_ROTATION]) byId.set(it.id, it);
+  for (const it of [...DAILY_WISDOM, ...WISDOM_ROTATION, ...WISDOM_ROTATION_WITH_REPLACEMENTS]) byId.set(it.id, it);
   writeFileSync(out, JSON.stringify({
-    _about: 'Daily Wisdom data exported from spe1020/gratefulday @ a33f42c (src/lib/wisdom.ts and src/lib/data). Selection: pick the last schedule whose `from` <= the local date (YYYY-MM-DD); index = whole days from `from` (UTC-normalized) mod itemIds.length.',
+    _about: 'Daily Wisdom data exported from spe1020/gratefulday @ ' + commit + ' (src/lib/wisdom.ts and src/lib/data). Selection: pick the last schedule whose `from` <= the local date (YYYY-MM-DD); index = whole days from `from` (UTC-normalized) mod itemIds.length.',
     version: 1,
     schedules: [
       { from: WISDOM_START_DATE, itemIds: DAILY_WISDOM.map((w) => w.id) },
       { from: WISDOM_EXPANDED_START_DATE, itemIds: WISDOM_ROTATION.map((w) => w.id) },
+      { from: WISDOM_REPLACEMENTS_START_DATE, itemIds: WISDOM_ROTATION_WITH_REPLACEMENTS.map((w) => w.id) },
     ],
     items: [...byId.values()],
   }, null, 1) + '\n');
 } else if (mode === 'wisdom-samples') {
   const rows: { date: string; id: string | null }[] = [];
   const d = new Date(2026, 8, 1);
-  while (d < new Date(2028, 0, 1)) {
+  while (d < new Date(2029, 0, 1)) {
     rows.push({ date: formatDateString(d), id: getWisdomForDate(d)?.id ?? null });
     d.setDate(d.getDate() + 1);
   }
-  writeFileSync(out, JSON.stringify({ _about: 'getWisdomForDate at a33f42c for every local date 2026-09-01..2027-12-31 (null = no wisdom item; web falls back to the legacy quote).', rows }) + '\n');
+  writeFileSync(out, JSON.stringify({ _about: 'getWisdomForDate at ' + (process.env.GD_WEB_COMMIT ?? 'unset') + ' for every local date 2026-09-01..2028-12-31 (null = no wisdom item; web falls back to the legacy quote).', rows }) + '\n');
 } else if (mode === 'affirmations') {
   // Strides are those in gratitudeUtils.ts getAffirmationForDay; the
   // affirmation-samples fixture pins them against the web function itself.
