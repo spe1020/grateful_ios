@@ -47,7 +47,7 @@ struct RemoteImporter {
             if let row, let base = row.remoteCreatedAt, let at = remote.createdAt, at < base { continue }
             switch remote {
             case .blocked(let eventId, let createdAt):
-                if let row, hasPendingEdits(row) {
+                if let row, try hasPendingEdits(row) || isWaitingDeletion(row, outbox) {
                     // Audit L2 / Chief P27: unsent local edits meeting a version
                     // we can't read never look clean. The day becomes a conflict,
                     // keeps its pending state and its base, and the local text is
@@ -106,6 +106,9 @@ struct RemoteImporter {
                 // still applies.
                 if let id = by.sorted().first { row.remoteEventID = id }
                 row.remoteCreatedAt = at
+                // Already delivered, but a change of write relays would make
+                // it due again, and it isn't based on this.
+                try outbox.retireAll(dateString: dateString)
                 row.syncStateRaw = SyncState.synced.rawValue
                 summary.deleted += 1
 
@@ -121,19 +124,27 @@ struct RemoteImporter {
                     summary.imported += 1
                     continue
                 }
-                if row.remoteEventID == eventId, row.syncState != .blocked { continue }   // already based on it
+                if row.remoteEventID == eventId, row.syncState != .blocked {   // already based on it
+                    // Left by builds before the P452 fix: a conflict with
+                    // this very version and nothing open to choose, which no
+                    // edit could leave. The text here stays; the day goes
+                    // back to waiting, or is synced if nothing changed.
+                    if row.syncState == .conflict,
+                       try !ConflictReview(context: context, owner: owner).hasOpenCopy(row) {
+                        retireOpenConflictCopies(dateString)
+                        retire(dateString, .deletedInAccountInConflict)
+                        try rest(row, on: text, isPrivate: isPrivate, eventId: eventId, createdAt: createdAt, outbox: outbox)
+                    }
+                    continue
+                }
                 retireBlockedMarkers(dateString)
                 // A readable version is newer than any deletion already met.
                 retire(dateString, .deletedInAccountInConflict)
-                if hasPendingEdits(row) {
-                    if row.notesText == text {
-                        // Made private elsewhere with the same text: private
-                        // here too, or the next edit would publish it readable.
-                        // Never the reverse: this can't make a day public.
-                        if isPrivate { row.isPrivate = true }
-                        row.remoteEventID = eventId
-                        row.remoteCreatedAt = createdAt
-                        row.syncStateRaw = SyncState.synced.rawValue
+                if try hasPendingEdits(row) || isWaitingDeletion(row, outbox) {
+                    // A day still deleted here never matches, whatever the
+                    // account's text: its waiting deletion stays (P452).
+                    if row.deletedAt == nil, row.notesText == text {
+                        try rest(row, on: text, isPrivate: isPrivate, eventId: eventId, createdAt: createdAt, outbox: outbox)
                         continue
                     }
                     // Audit M1: the row keeps its base (M5b-2's 5a check needs
@@ -161,11 +172,38 @@ struct RemoteImporter {
                 row.remoteCreatedAt = createdAt
                 row.syncStateRaw = SyncState.synced.rawValue
                 row.updatedAt = now()
+                // As above: nothing signed for the replaced text, or an old
+                // deletion, may be sent over this version.
+                try outbox.retireAll(dateString: dateString)
                 summary.replaced += 1
             }
         }
         try context.save()
         return summary
+    }
+
+    /// The day rests on this account version: it becomes the row's base, and
+    /// everything signed here before is retired. Synced if the row says the
+    /// same; otherwise what's here waits to be signed on top of it.
+    private func rest(_ row: JournalEntry, on text: String, isPrivate: Bool, eventId: String, createdAt: Int,
+                      outbox: Outbox) throws {
+        // Made private elsewhere: private here too, or the next edit would
+        // publish it readable. Never the reverse: this can't make a day
+        // public.
+        if isPrivate { row.isPrivate = true }
+        row.remoteEventID = eventId
+        row.remoteCreatedAt = createdAt
+        // Everything queued was signed before this and didn't base on this
+        // version. Left waiting, it would be stopped at its send and leave
+        // the day in a conflict with nothing to choose (P452). An edit made
+        // later is queued later, and this version is then already the base.
+        let newest = try outbox.retireAll(dateString: row.dateString)
+        // An event signed here at or after this version may have reached a
+        // relay, where it outranks or deletes it. The day is then signed
+        // again, after both.
+        let outranked = newest.map { $0 >= createdAt } ?? false
+        let same = row.deletedAt == nil && row.notesText == text
+        row.syncStateRaw = (same && !outranked ? SyncState.synced : .localOnly).rawValue
     }
 
     /// A relay holds a version a queued event of this device didn't base on
@@ -210,6 +248,15 @@ struct RemoteImporter {
         case .conflict: return true
         case .localOnly: return !row.notesText.isEmpty || row.remoteEventID != nil
         }
+    }
+
+    /// Deleted here after something of the day was signed, before any version
+    /// of it settled (so the row has no base): its deletion is still owed,
+    /// and an account version never replaces it unasked, nor one that can't
+    /// be read yet, which would replace it once it can.
+    private func isWaitingDeletion(_ row: JournalEntry, _ outbox: Outbox) throws -> Bool {
+        guard row.syncState == .localOnly, row.deletedAt != nil else { return false }
+        return try !outbox.rows(dateString: row.dateString).isEmpty
     }
 
     /// P22: some note of the old text is missing from the new one (exact match).

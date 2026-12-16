@@ -123,6 +123,24 @@ struct Outbox {
         try context.save()
     }
 
+    /// This day now rests on the account's version: nothing this device
+    /// signed for it before is sent again, a deletion from before the day was
+    /// rewritten included. Not saved here: the caller saves it with the day's
+    /// change. An event stopped for another version is settled by this too;
+    /// left marked, it would keep the day from being signed again.
+    ///
+    /// Returns the newest `created_at` this device signed for the day, if
+    /// any. Retired and stopped events count: they may have reached a relay.
+    @discardableResult
+    func retireAll(dateString: String) throws -> Int? {
+        let all = try rows(dateString: dateString)
+        for row in all {
+            row.superseded = true
+            row.supersededByRemote = false
+        }
+        return all.map(\.eventCreatedAt).max()
+    }
+
     /// The day's state, recomputed from stored rows (so it survives a relaunch).
     func state(dateString: String, write: [URL]?) throws -> DeliveryRules.State {
         guard let row = try liveRow(dateString: dateString) else { return .localOnly }
