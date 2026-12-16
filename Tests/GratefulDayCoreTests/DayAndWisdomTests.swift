@@ -126,6 +126,32 @@ final class DayAndWisdomTests: XCTestCase {
         }
     }
 
+    /// The new passages exactly as Seth approved them (W55, W56). Taken from
+    /// the approved list, not from wisdom.json, so a typo there fails.
+    private static let approvedWording = [
+        "epictetus-li-v2": "Let whatever appears to be the best be to you an inviolable law.",
+        "marcus-vii-22-v2": "It is peculiar to man to love even those who do wrong. And this happens, if when they do wrong it occurs to thee that they are kinsmen, and that they do wrong through ignorance and unintentionally.",
+        "laozi-79-v2": "In the Way of Heaven, there is no partiality of love; it is always on the side of the good man.",
+        "marcus-vii-27-v2": "Think not so much of what thou hast not as of what thou hast: but of the things which thou hast select the best, and then reflect how eagerly they would have been sought, if thou hadst them not.",
+        "dhammapada-118-v2": "If a man does what is good, let him do it again; let him delight in it: happiness is the outcome of good.",
+        "marcus-vii-15-v2": "Whatever any one does or says, I must be good; just as if the gold, or the emerald, or the purple were always saying this, Whatever any one does or says, I must be emerald and keep my color.",
+        "dhammapada-223-v2": "Let a man overcome anger by love, let him overcome evil by good; let him overcome the greedy by liberality, the liar by truth!",
+        "dhammapada-6-v2": "The world does not know that we must all come to an end here;—but those who know it, their quarrels cease at once.",
+        "marcus-xii-17-v2": "If it is not right, do not do it: if it is not true, do not say it.",
+        "marcus-vii-73-v2": "When thou hast done a good act and another has received it, why dost thou still look for a third thing besides these, as fools do, either to have the reputation of having done a good act or to obtain a return?",
+        "dhammapada-163-v2": "Bad deeds, and deeds hurtful to ourselves, are easy to do; what is beneficial and good, that is very difficult to do.",
+        "marcus-iii-7-v2": "Never value anything as profitable to thyself which shall compel thee to break thy promise, to lose thy self-respect, to hate any man, to suspect, to curse, to act the hypocrite, to desire anything which needs walls and curtains.",
+        "epictetus-xx-v3": "Try, therefore, in the first place, not to be bewildered by appearances. For if you once gain time and respite, you will more easily command yourself.",
+        "marcus-viii-59-v2": "Men exist for the sake of one another. Teach them then or bear with them.",
+        "epictetus-xxxv-v2": "When you do anything from a clear judgment that it ought to be done, never shrink from being seen to do it, even though the world should misunderstand it.",
+    ]
+
+    func testNewPassagesHaveTheApprovedWording() throws {
+        let lib = try WisdomLibrary.bundled()
+        XCTAssertEqual(Set(Self.approvedWording.keys), Set(Self.replaced.map { $0.2 }))
+        for (id, text) in Self.approvedWording { XCTAssertEqual(lib.items[id]?.text, text, id) }
+    }
+
     /// Spec §1.8: a day rebuilt from stored identity keeps every web-computed
     /// field, in every zone, including the alt text's date.
     func testDayFromStoredIdentityMatchesWeb() throws {
