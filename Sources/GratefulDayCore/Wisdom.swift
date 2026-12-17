@@ -1,7 +1,7 @@
 import Foundation
 
 /// Daily Wisdom, shared with web via `Resources/wisdom.json` (exported from
-/// gratefulday @ a33f42c). Port of `getWisdomForDate` in `src/lib/wisdom.ts`.
+/// gratefulday; its `_about` names the commit). Port of `getWisdomForDate` in `src/lib/wisdom.ts`.
 public struct WisdomItem: Codable, Equatable, Sendable {
     public struct Provenance: Codable, Equatable, Sendable {
         public let wording: String
