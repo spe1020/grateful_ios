@@ -400,6 +400,8 @@ final class AppShellUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Delete your account?"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["remove.unchecked"].exists)
         XCTAssertFalse(app.staticTexts["remove.skipped"].exists)
+        XCTAssertTrue(Self.deleteWarning(app).exists)
+        XCTAssertTrue(Self.saveKeyFirst(app).exists, "connected, so Advanced is there")
         let step1 = app.buttons["remove.step1"]
         if !step1.isHittable { app.swipeUp() }
         step1.tap()
@@ -414,6 +416,43 @@ final class AppShellUITests: XCTestCase {
         app.buttons["account.usedBefore"].tap()
         XCTAssertTrue(app.staticTexts["restore.noneYet"].waitForExistence(timeout: 5), "no backup left to restore")
         XCTAssertFalse(app.buttons["restore.backup"].exists)
+    }
+
+    /// Signed out, Account has no Advanced section: Delete account still
+    /// warns about relays, but doesn't send anyone there.
+    @MainActor
+    func testDeleteScreenWhenSignedOutDoesNotPointToAdvanced() {
+        let app = Self.app()
+        app.launchArguments.append("-uiTestFreshStore")
+        app.launch()
+        XCTAssertTrue(app.textViews["today.editor"].waitForExistence(timeout: 10))
+        openAccount(app)
+        XCTAssertTrue(app.buttons["account.create"].waitForExistence(timeout: 5), "fresh store: a guest")
+        app.buttons["account.create"].tap()
+        app.buttons["Make a new key"].tap()
+        XCTAssertTrue(app.buttons["backup.yes"].waitForExistence(timeout: 5))
+        app.buttons["backup.yes"].tap()
+        if app.buttons["disclosure.notNow"].waitForExistence(timeout: 5) { app.buttons["disclosure.notNow"].tap() }
+        XCTAssertTrue(app.buttons["account.signOut"].waitForExistence(timeout: 5), "connected")
+        app.buttons["account.signOut"].tap()
+        XCTAssertTrue(app.buttons["signOut.confirm"].waitForExistence(timeout: 5))
+        app.buttons["signOut.confirm"].tap()
+        XCTAssertTrue(app.buttons["account.usedBefore"].waitForExistence(timeout: 5), "signed out")
+        XCTAssertFalse(app.buttons["account.export"].exists)
+
+        app.buttons["account.remove"].tap()
+        XCTAssertTrue(app.staticTexts["Delete your account?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(Self.deleteWarning(app).exists)
+        XCTAssertFalse(Self.saveKeyFirst(app).exists, "no Advanced to go to")
+    }
+
+    /// The Delete account screen's line about relays, always shown.
+    private static func deleteWarning(_ app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "This iPhone may have the only full copy")).firstMatch
+    }
+
+    private static func saveKeyFirst(_ app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "To keep the account, save your journal key")).firstMatch
     }
 
     /// The Settings tab keeps its pushed Account screen across tab switches.
