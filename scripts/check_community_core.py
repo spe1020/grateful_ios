@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Proves CommunityCore can't reach the journal, an account, a key, files, the
-network or a log (Audit P6, U9). Run after `swift build`.
+"""Proves CommunityCore can't reach the journal, an account, a key, files or a
+log, and that it uses the network in one file only (Audit P6, U9; plan C17).
+Run after `swift build`.
 
 Usage: scripts/check_community_core.py [build folder, default .build/debug]
 
 1. Its only package dependency is NostrCore.
 2. Its source imports only Foundation and NostrCore, and has no `#if`, which
-   could hide code from this build.
+   could hide code from this build. Only RelaySocket.swift names URLSession.
 3. Everything its compiled code calls outside itself is on the lists below.
    They say what's allowed, not what's forbidden, so any new call fails until
-   someone reviews it and adds it here.
+   someone reviews it and adds it here. The network calls on them are the ones
+   needed to open a web socket, send text, receive and close: no plain web
+   requests, cookies, stored passwords or files.
 
 The Swift standard library is allowed as a whole, because a list of its calls
 changes with every compiler. It has no file, network or key code; the few ways
@@ -56,18 +59,54 @@ ALLOWED_SWIFT = {
     "(extension in Foundation):Swift.String._bridgeToObjectiveC",
     "static (extension in Foundation):Swift.Array._unconditionallyBridgeFromObjectiveC",
     "Foundation._convertNSErrorToError",
+    # Relay messages to and from JSON text, in memory.
+    "dispatch thunk of Foundation.JSONDecoder.decode(from:)",
+    "Foundation.JSONDecoder.__allocating_init",
+    "dispatch thunk of Foundation.JSONEncoder.encode",
+    "Foundation.JSONEncoder.__allocating_init",
+    "Foundation.Data.init",
+    "Foundation.Data._Representation.init",
+    "Foundation.__DataStorage._deallocator.getter",
+    "Foundation.__DataStorage._bytes.getter",
+    "Foundation.__DataStorage._length.getter",
+    "Foundation.__DataStorage._offset.getter",
+    # The web socket (RelaySocket.swift only, see NETWORK_FILE).
+    "Foundation.URL._bridgeToObjectiveC",
+    "(extension in Foundation):__C.NSURLSessionWebSocketTask.send(completionHandler:)",
+    "(extension in Foundation):__C.NSURLSessionWebSocketTask.receive(completionHandler:)",
+}
+
+# Compared whole, because a shortened name would also match other cases.
+ALLOWED_EXACT = {
+    "enum case for (extension in Foundation):__C.NSURLSessionWebSocketTask.Message.string("
+    "(extension in Foundation):__C.NSURLSessionWebSocketTask.Message.Type) -> (Swift.String) -> "
+    "(extension in Foundation):__C.NSURLSessionWebSocketTask.Message",
 }
 
 # Types whose descriptions may be used. Calls on them still need the list above.
 ALLOWED_TYPES = {
     "NostrCore.NostrEvent", "NostrCore.NostrReference",
     "Foundation.URL", "Foundation.URLComponents", "Foundation.CharacterSet", "Foundation.Locale",
+    "Foundation.Data", "Foundation.Data._Representation", "Foundation.JSONDecoder", "Foundation.JSONEncoder",
+    "(extension in Foundation):__C.NSURLSessionWebSocketTask.Message",
 }
+
+# The one source file that may name the network.
+NETWORK_FILE = "Reading/RelaySocket.swift"
+NETWORK_NAME = re.compile(r"URLSession|URLRequest|URLProtocol|NWConnection|CFNetwork|CFStream|NSStream|InputStream|OutputStream")
 
 ALLOWED_C = {
     "_OBJC_CLASS_$_NSRegularExpression", "_OBJC_CLASS_$_NSTextCheckingResult",
     "_objc_msgSend$initWithPattern:options:error:", "_objc_msgSend$matchesInString:options:range:",
     "_objc_msgSend$range", "_objc_msgSend$rangeAtIndex:",
+    # The web socket (RelaySocket.swift only). The session is always the
+    # ephemeral kind, which stores nothing.
+    "_OBJC_CLASS_$_NSURLSession", "_OBJC_CLASS_$_NSURLSessionConfiguration",
+    "_objc_msgSend$ephemeralSessionConfiguration", "_objc_msgSend$sessionWithConfiguration:",
+    "_objc_msgSend$webSocketTaskWithURL:", "_objc_msgSend$setMaximumMessageSize:",
+    "_objc_msgSend$resume", "_objc_msgSend$cancelWithCloseCode:reason:",
+    # The base class of Swift's own classes and actors.
+    "_OBJC_CLASS_$__TtCs12_SwiftObject", "_OBJC_METACLASS_$__TtCs12_SwiftObject", "__objc_empty_cache",
     # Memory and the Objective-C runtime.
     "_memcpy", "_memmove", "_memset", "_bzero", "___chkstk_darwin", "___stack_chk_fail", "___stack_chk_guard",
     "_objc_allocWithZone", "_objc_opt_self", "_objc_release", "_objc_retain",
@@ -77,7 +116,9 @@ ALLOWED_C = {
 }
 # The Swift runtime, and the markers that name libraries to link. Not
 # `_swift_stdlib_…`, which includes reading and printing.
-ALLOWED_C_PATTERN = re.compile(r"_swift_(?!stdlib_)[A-Za-z0-9]+|__swift_FORCE_LOAD_\$_swift\w+")
+ALLOWED_C_PATTERN = re.compile(r"_swift_(?!stdlib_)[A-Za-z0-9]+"
+                               # Tasks, actors and async calls.
+                               r"|_swift_(?:task|taskGroup|continuation|defaultActor|asyncLet)_\w+|__swift_FORCE_LOAD_\$_swift\w+")
 
 # Standard library calls that print, read the terminal, or put text that isn't
 # a fixed message into a crash log.
@@ -87,7 +128,8 @@ REFUSED_STDLIB = re.compile(
 
 DESCRIPTION = re.compile(
     r"(?:nominal type descriptor|type metadata|type metadata accessor|protocol conformance descriptor"
-    r"|protocol witness table|value witness table|associated type descriptor|metaclass) for ([\w.]+)(?: : ([\w.]+) in \w+)?")
+    r"|protocol witness table|value witness table|associated type descriptor|metaclass)"
+    r" for ((?:\(extension in Foundation\):)?[\w.]+)(?: : ([\w.]+) in \w+)?")
 
 
 def run(*command, **options):
@@ -149,7 +191,7 @@ def is_allowed(raw, symbol):
     if described:
         conformance = described.group(2)
         return described.group(1) in ALLOWED_TYPES and (conformance is None or conformance.startswith("Swift."))
-    return short_name(symbol) in ALLOWED_SWIFT
+    return symbol in ALLOWED_EXACT or short_name(symbol) in ALLOWED_SWIFT
 
 
 def main():
@@ -170,6 +212,8 @@ def main():
                 problems.append(f"import not allowed: {where}")
             if re.match(r"\s*#\s*(if|elseif|else)\b", line):
                 problems.append(f"conditional code could hide a call from this check: {where}")
+            if NETWORK_NAME.search(line) and file != SOURCE / NETWORK_FILE:
+                problems.append(f"only {NETWORK_FILE} may use the network: {where}")
 
     merged = build / "CommunityCore.o"  # Xcode 27: one file for the module
     objects = [merged] if merged.exists() else sorted((build / "CommunityCore.build").glob("*.o"))
