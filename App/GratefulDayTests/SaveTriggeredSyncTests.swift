@@ -344,7 +344,7 @@ final class SaveTriggeredSyncTests: XCTestCase {
 
     /// Prep §2.3 copy, word for word.
     func testDisclosureCopyForAutomaticBackup() {
-        XCTAssertEqual(DisclosureCopy.automatic, "After this, what you write is backed up to your account automatically.")
+        XCTAssertEqual(DisclosureCopy.automatic, "After this, what you write is saved to your account automatically.")
         let seen = DisclosureCopy.learnMoreSections.first { $0.title == "Can be seen by others" }
         XCTAssertTrue(seen?.after.contains("Grateful Day backs up a reflection a little while after you stop writing, so one sitting usually shows as one edit.") == true)
     }
