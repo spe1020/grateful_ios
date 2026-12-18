@@ -40,7 +40,7 @@ struct ConflictReviewView: View {
                 ForEach(days.items) { item in
                     Section {
                         ConflictRow(item: item, choice: Binding(
-                            get: { choices[item.dateString] ?? item.defaultChoice },
+                            get: { choice(for: item) },
                             set: { choices[item.dateString] = $0 }))
                     }
                 }
@@ -67,11 +67,18 @@ struct ConflictReviewView: View {
             }
             if !days.items.isEmpty {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(ConflictCopy.done) { done() }.accessibilityIdentifier("conflict.done")
+                    // A deleted day waits for its choice (§7, §9).
+                    Button(ConflictCopy.done) { done() }
+                        .disabled(days.items.contains { choice(for: $0) == nil })
+                        .accessibilityIdentifier("conflict.done")
                 }
             }
         }
         .onAppear(perform: load)
+    }
+
+    private func choice(for item: ConflictReview.Item) -> ConflictReview.Choice? {
+        choices[item.dateString] ?? item.defaultChoice
     }
 
     private func load() {
@@ -79,7 +86,7 @@ struct ConflictReviewView: View {
     }
 
     private func done() {
-        let all = Dictionary(uniqueKeysWithValues: days.items.map { ($0.dateString, choices[$0.dateString] ?? $0.defaultChoice) })
+        let all = Dictionary(uniqueKeysWithValues: days.items.compactMap { item in choice(for: item).map { (item.dateString, $0) } })
         do {
             try review.apply(all)
             // The kept days are published next (fetch first).
@@ -106,7 +113,8 @@ struct ConflictReviewView: View {
 /// last one won.
 private struct ConflictRow: View {
     let item: ConflictReview.Item
-    @Binding var choice: ConflictReview.Choice
+    /// Nil until chosen, on a day with no default.
+    @Binding var choice: ConflictReview.Choice?
 
     var body: some View {
         Group {
@@ -125,9 +133,9 @@ private struct ConflictRow: View {
                              identifier: "conflict.iPhone")
             }
             .padding(.vertical, GDSpacing.small)
-            Picker(Self.title(item.defaultChoice), selection: $choice) {
+            Picker(item.defaultChoice.map(Self.title) ?? ConflictCopy.chooseOne, selection: $choice) {
                 ForEach(item.choices, id: \.self) { c in
-                    Text(Self.title(c)).tag(c)
+                    Text(Self.title(c)).tag(Optional(c))
                 }
             }
             .pickerStyle(.inline)
@@ -172,7 +180,9 @@ private struct ConflictRow: View {
         switch (item.kind, choice) {
         case (.deletedFromAccount, .keepThisIPhone): return ConflictCopy.keepThisIPhoneRestoresLine
         case (.deletedHere, .keepAccount): return ConflictCopy.keepAccountRestoresLine
-        case (_, .keepBoth): return ConflictCopy.keepBothLine
+        case (_, nil): return ConflictCopy.chooseOne
+        case (_, .keepBoth):
+            return item.keepBothDropsRepeats ? "\(ConflictCopy.keepBothLine) \(ConflictCopy.repeatsOnce)" : ConflictCopy.keepBothLine
         case (_, .keepThisIPhone): return ConflictCopy.keepThisIPhoneLine
         case (_, .keepAccount): return ConflictCopy.keepAccountLine
         case (_, .letItStayDeleted): return ConflictCopy.letItStayDeletedLine

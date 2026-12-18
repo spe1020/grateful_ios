@@ -8,9 +8,9 @@ import GratefulDayCore
 /// and read only from the process's launch arguments, like `UITestRelays`:
 /// a shipped (Release) build contains none of this.
 ///
-/// `-uiTestConflictFixture <bothChanged|deletedHere|deletedFromAccount>`
+/// `-uiTestConflictFixture <bothChanged|sharedNote|deletedHere|deletedFromAccount>`
 /// covers the app with the real `ConflictReviewView` for one day of that
-/// kind. The day is seeded through the real importer path (a pending local
+/// kind (`sharedNote` is bothChanged with one note on both sides). The day is seeded through the real importer path (a pending local
 /// row, then signed relay events through `RemoteImporter`), into an
 /// in-memory store under a throwaway key that never reaches the Keychain.
 /// The journal on the simulator, the account and the relays are untouched.
@@ -21,13 +21,23 @@ enum UITestConflictFixture {
     static let dateString = "2026-11-20"
     static let accountText = "Fixture account text"
     static let iPhoneText = "Fixture iPhone text"
+    static let sharedText = "Fixture shared text"
 
-    static func kind(arguments: [String]) -> ConflictReview.Kind? {
+    struct Day {
+        var kind: ConflictReview.Kind
+        var accountText = UITestConflictFixture.accountText
+        var iPhoneText = UITestConflictFixture.iPhoneText
+    }
+
+    static func day(arguments: [String]) -> Day? {
         guard let i = arguments.firstIndex(of: argument), arguments.indices.contains(i + 1) else { return nil }
         switch arguments[i + 1] {
-        case "bothChanged": return .bothChanged
-        case "deletedHere": return .deletedHere
-        case "deletedFromAccount": return .deletedFromAccount
+        case "bothChanged": return Day(kind: .bothChanged)
+        case "sharedNote":
+            return Day(kind: .bothChanged, accountText: EntryNotes.join([sharedText, accountText]),
+                       iPhoneText: EntryNotes.join([sharedText, iPhoneText]))
+        case "deletedHere": return Day(kind: .deletedHere)
+        case "deletedFromAccount": return Day(kind: .deletedFromAccount)
         default: return nil
         }
     }
@@ -38,7 +48,8 @@ enum UITestConflictFixture {
     }
 
     @MainActor
-    static func seed(_ kind: ConflictReview.Kind) throws -> Seeded {
+    static func seed(_ fixture: Day) throws -> Seeded {
+        let kind = fixture.kind, accountText = fixture.accountText, iPhoneText = fixture.iPhoneText
         let config = ModelConfiguration(schema: JournalStore.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: JournalStore.schema, configurations: config)
         let context = container.mainContext
@@ -85,16 +96,16 @@ enum UITestConflictFixture {
 extension View {
     /// Covers the app with the fixture when its launch argument is present.
     func uiTestConflictFixture(arguments: [String]) -> some View {
-        fullScreenCover(isPresented: .constant(UITestConflictFixture.kind(arguments: arguments) != nil)) {
-            if let kind = UITestConflictFixture.kind(arguments: arguments) {
-                UITestConflictFixtureView(kind: kind)
+        fullScreenCover(isPresented: .constant(UITestConflictFixture.day(arguments: arguments) != nil)) {
+            if let day = UITestConflictFixture.day(arguments: arguments) {
+                UITestConflictFixtureView(day: day)
             }
         }
     }
 }
 
 private struct UITestConflictFixtureView: View {
-    let kind: ConflictReview.Kind
+    let day: UITestConflictFixture.Day
     @State private var seeded: UITestConflictFixture.Seeded?
     @State private var failed = false
     @State private var closed = false
@@ -119,7 +130,7 @@ private struct UITestConflictFixtureView: View {
         .environment(sync)
         .onAppear {
             guard seeded == nil else { return }
-            do { seeded = try UITestConflictFixture.seed(kind) } catch { failed = true }
+            do { seeded = try UITestConflictFixture.seed(day) } catch { failed = true }
         }
     }
 }
