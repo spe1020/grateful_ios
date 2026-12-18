@@ -121,18 +121,21 @@ jobs:
         # itself and can't be left out. Anything added to "unit" or "UI 1"
         # must be skipped in "UI 2". The UI halves took about 15 minutes each
         # in run 50201498798; move a class across if they drift apart.
+        # Each part's first test runs on a cold simulator and is slow. Keep
+        # AcknowledgementsUITests with AppShellUITests: it runs first, so the
+        # large-text audit, which has a time limit, doesn't.
         include:
           - part: unit
             select: -only-testing:GratefulDayTests
           - part: UI 1
             select: >-
               -only-testing:GratefulDayUITests/AppShellUITests
-              -only-testing:GratefulDayUITests/ConflictReviewUITests
+              -only-testing:GratefulDayUITests/AcknowledgementsUITests
           - part: UI 2
             select: >-
               -skip-testing:GratefulDayTests
               -skip-testing:GratefulDayUITests/AppShellUITests
-              -skip-testing:GratefulDayUITests/ConflictReviewUITests
+              -skip-testing:GratefulDayUITests/AcknowledgementsUITests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
