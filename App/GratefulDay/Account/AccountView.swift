@@ -483,7 +483,7 @@ struct RemoveDataView: View {
                 Text(AccountCopy.removeStaysHeading)
                     .accessibilityAddTraits(.isHeader)
                 bullets(AccountCopy.removeStays)
-                Text(AccountCopy.removeSaveKeyFirst)
+                ForEach(Self.keepLines(for: account.state), id: \.self) { Text($0) }
                 Text(AccountCopy.removeCantUndo)
                 if backups == .unavailable && !withoutBackupCheck {
                     // D1/D4: never trapped. Try again, or go on without it.
@@ -530,6 +530,12 @@ struct RemoveDataView: View {
                 }
             }
         }
+    }
+
+    /// What to know before deleting. The relay warning always shows. The
+    /// line about Account › Advanced shows only while Advanced is there.
+    static func keepLines(for state: AccountModel.State) -> [String] {
+        [AccountCopy.removeOnlyFullCopy] + (KeyExport.isOffered(for: state) ? [AccountCopy.removeSaveKeyFirst] : [])
     }
 
     private func remove() {

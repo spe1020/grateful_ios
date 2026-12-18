@@ -626,6 +626,45 @@ final class AccountTests: XCTestCase {
         }
     }
 
+    /// Approved wording about old entries, word for word
+    /// (OUTBOX/GRATEFUL_DAY_OLD_ENTRIES_COPY_2026_12_15.md).
+    func testOldEntriesCopy() {
+        XCTAssertEqual(AccountCopy.connectHeading, "Connect an account")
+        XCTAssertEqual(AccountCopy.backupBody, "Your journal key opens your private reflections. If this iPhone is lost and there's no backup, they can't be opened again, even if they're still saved to your account. We can keep a copy of your journal key in iCloud Keychain. Anyone who can sign in to your Apple account on a trusted device could restore it.")
+        XCTAssertEqual(AccountCopy.removeStaysHeading, "This doesn't delete:")
+        XCTAssertEqual(AccountCopy.removeStays.last, "If you've saved your journal key somewhere else, or use it on the web or in another app, the account still works there, with any of your journal that relays still have.")
+        XCTAssertEqual(AccountCopy.removeOnlyFullCopy, "This iPhone may have the only full copy of your journal. Relays can drop old entries, so your journal key may not bring everything back.")
+        XCTAssertEqual(AccountCopy.removeSaveKeyFirst, "To keep the account, save your journal key first in Account › Advanced.")
+    }
+
+    /// The Delete account screen in each state that offers it: the relay
+    /// warning always shows, and the line that points to Account › Advanced
+    /// shows only while connected, when Advanced is there.
+    func testDeleteScreenPointsToAdvancedOnlyWhenConnected() throws {
+        let pub = try account.createKey(context: context)
+        XCTAssertEqual(account.state, .connected(pubkey: pub))
+        XCTAssertEqual(RemoveDataView.keepLines(for: account.state), [AccountCopy.removeOnlyFullCopy, AccountCopy.removeSaveKeyFirst])
+
+        let stored = try XCTUnwrap(primary)
+        let key = keychain.items.first { $0.value.data == stored.data }!.key
+        keychain.items[key] = nil
+        relaunch()
+        XCTAssertEqual(account.state, .keyMissing(pubkey: pub))
+        XCTAssertEqual(RemoveDataView.keepLines(for: account.state), [AccountCopy.removeOnlyFullCopy])
+
+        let other = try newSecret()
+        keychain.items[key] = .init(data: other, accessibility: stored.accessibility)
+        relaunch()
+        XCTAssertEqual(account.state, .mismatch(keyPubkey: pubkey(other), markerPubkey: pub))
+        XCTAssertEqual(RemoveDataView.keepLines(for: account.state), [AccountCopy.removeOnlyFullCopy])
+
+        keychain.items[key] = stored
+        relaunch()
+        XCTAssertEqual(account.signOut(context: context), .signedOut)
+        XCTAssertEqual(account.state, .signedOut(pubkey: pub))
+        XCTAssertEqual(RemoveDataView.keepLines(for: account.state), [AccountCopy.removeOnlyFullCopy])
+    }
+
     func testCopyCountsAndPlurals() {
         XCTAssertEqual(AccountCopy.removeDeletesReflections(unsaved: 0), "Every reflection on this iPhone")
         XCTAssertEqual(AccountCopy.removeDeletesReflections(unsaved: 1), "Every reflection on this iPhone. 1 hasn't been saved to your account and will be lost.")

@@ -8,10 +8,10 @@ enum DisclosureCopy {
     static let heading = "What's private in your journal"
     /// Shown only when something is waiting to be saved.
     static func countLine(_ n: Int) -> String {
-        n == 1 ? "1 reflection will be backed up to your account." : "\(n) reflections will be backed up to your account."
+        n == 1 ? "1 reflection will be saved to your account." : "\(n) reflections will be saved to your account."
     }
     /// Prep §2.3: after the count line, or in its place when the count is 0.
-    static let automatic = "After this, what you write is backed up to your account automatically."
+    static let automatic = "After this, what you write is saved to your account automatically."
     static let encrypted = "Your private reflections are encrypted, so they can only be read with your key."
     static let visible = "The dates and times you save or edit entries can be seen by others."
     static let continueButton = "Continue"
