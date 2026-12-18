@@ -109,9 +109,30 @@ jobs:
             "$RUNNER_TEMP/DerivedData-App/Build/Products/Release-iphonesimulator/GratefulDay.app"
 
   app-ui-tests:
-    name: App tests
+    name: App tests (${{ matrix.part }})
     runs-on: macos-26
     timeout-minutes: 75
+    strategy:
+      # One part failing doesn't stop the others: a run shows every failure.
+      fail-fast: false
+      matrix:
+        # Every test runs in exactly one part. "UI 2" is defined by what the
+        # other two take, so a new UI test class or test target lands there by
+        # itself and can't be left out. Anything added to "unit" or "UI 1"
+        # must be skipped in "UI 2". The UI halves took about 15 minutes each
+        # in run 50201498798; move a class across if they drift apart.
+        include:
+          - part: unit
+            select: -only-testing:GratefulDayTests
+          - part: UI 1
+            select: >-
+              -only-testing:GratefulDayUITests/AppShellUITests
+              -only-testing:GratefulDayUITests/ConflictReviewUITests
+          - part: UI 2
+            select: >-
+              -skip-testing:GratefulDayTests
+              -skip-testing:GratefulDayUITests/AppShellUITests
+              -skip-testing:GratefulDayUITests/ConflictReviewUITests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -120,7 +141,7 @@ jobs:
         run: |
           xcodebuild -version
           xcrun simctl list runtimes
-      - name: Run unit and UI tests
+      - name: Run the tests
         # Picks the first available iPhone simulator, so a runner image change
         # in device names doesn't break the job.
         #
@@ -147,7 +168,7 @@ jobs:
           sleep 10
           xcrun simctl terminate "$UDID" "$BUNDLE" || true
           xcrun simctl uninstall "$UDID" "$BUNDLE"
-          xcodebuild test-without-building "${FLAGS[@]}" \
+          xcodebuild test-without-building "${FLAGS[@]}" ${{ matrix.select }} \
             -resultBundlePath "$RUNNER_TEMP/AppTests.xcresult"
       - name: Upload test results
         # The .xcresult holds each failure's screenshots and accessibility
@@ -155,7 +176,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: AppTests-xcresult
+          name: AppTests-xcresult (${{ matrix.part }})
           path: ${{ runner.temp }}/AppTests.xcresult
           if-no-files-found: warn
           retention-days: 14
