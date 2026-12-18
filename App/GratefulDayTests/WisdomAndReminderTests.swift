@@ -28,7 +28,7 @@ final class WisdomAndReminderTests: XCTestCase {
     }
 
     // Criterion 1: the same item web shows (Phase 0 rotation, tested against
-    // web fixtures across 2026-09…2027-12, including the year boundary).
+    // web fixtures across 2026-09…2028-12, including the year boundary).
     func testTodayUsesThePhase0RotationForTheLocalDate() throws {
         let library = try XCTUnwrap(DailyWisdom.library, "bundled, works offline")
         for date in ["2026-12-31", "2027-01-01", "2026-11-21"] {
