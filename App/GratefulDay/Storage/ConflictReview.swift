@@ -9,7 +9,8 @@ import GratefulDayCore
 ///
 /// Rules:
 /// - Every word from both sides ends up on the day or in Set aside.
-/// - Keep both: the account's notes, then this iPhone's, as separate notes.
+/// - Keep both: the account's notes, then this iPhone's that aren't already
+///   there, as separate notes.
 ///   The day is private if either text was.
 /// - Keep one: the kept text keeps its own privacy; the other goes to Set
 ///   aside (`.notKept`).
@@ -56,7 +57,7 @@ struct ConflictReview {
         /// Keep both would make a day private that one side had public.
         var keepBothBecomesPrivate: Bool { kind == .bothChanged && accountIsPrivate != iPhoneIsPrivate }
 
-        /// The choices this row offers, the default first.
+        /// The choices this row offers, in the order they're listed.
         var choices: [Choice] {
             switch kind {
             case .bothChanged: return [.keepBoth, .keepThisIPhone, .keepAccount]
@@ -64,11 +65,19 @@ struct ConflictReview {
             case .deletedHere: return [.keepAccount, .deleteEverywhere]
             }
         }
-        var defaultChoice: Choice { choices[0] }
+        /// Keep both, because it removes nothing. A deleted day has none:
+        /// bringing it back or deleting it is the person's to choose, and
+        /// Done waits for it.
+        var defaultChoice: Choice? { kind == .bothChanged ? .keepBoth : nil }
 
         /// §8: Keep both would join the texts past what one event can hold.
         var keepBothTooLong: Bool {
-            kind == .bothChanged && ConflictReview.isTooLong(EntryNotes.join(EntryNotes.split(accountText) + EntryNotes.split(iPhoneText)))
+            kind == .bothChanged && ConflictReview.isTooLong(ConflictReview.joinedNotes(account: accountText, iPhone: iPhoneText).text)
+        }
+
+        /// Keep both leaves out notes of this iPhone's the account already has.
+        var keepBothDropsRepeats: Bool {
+            kind == .bothChanged && ConflictReview.joinedNotes(account: accountText, iPhone: iPhoneText).droppedRepeats
         }
 
         /// Keep both for all applies to this row (§4, §7, §8, §9).
@@ -77,6 +86,21 @@ struct ConflictReview {
 
     /// §8: too long to save to the account (one event's content limit).
     nonisolated static func isTooLong(_ text: String) -> Bool { text.utf8.count > DailyEntry.maxContentBytes }
+
+    /// Keep both: the account's notes, then this iPhone's that aren't already
+    /// in the account's. Whole notes, exact text. Each of the account's notes
+    /// stands in for one of this iPhone's, so a note written twice on one
+    /// side stays twice.
+    nonisolated static func joinedNotes(account: String, iPhone: String) -> (text: String, droppedRepeats: Bool) {
+        let first = EntryNotes.split(account), second = EntryNotes.split(iPhone)
+        var unmatched = Dictionary(first.map { ($0, 1) }, uniquingKeysWith: +)
+        let added = second.filter { note in
+            guard let left = unmatched[note], left > 0 else { return true }
+            unmatched[note] = left - 1
+            return false
+        }
+        return (EntryNotes.join(first + added), added.count < second.count)
+    }
 
     /// A day whose account text can't be opened, with writing here.
     struct Blocked: Equatable, Identifiable {
@@ -238,7 +262,7 @@ struct ConflictReview {
             var state = SyncState.localOnly
             switch (item.kind, choice) {
             case (.bothChanged, .keepBoth):
-                row.notesText = EntryNotes.join(EntryNotes.split(account) + EntryNotes.split(iPhone))
+                row.notesText = Self.joinedNotes(account: account, iPhone: iPhone).text
                 row.isPrivate = archive.isPrivate || row.isPrivate
             case (.bothChanged, .keepThisIPhone):
                 setAside(account, of: row, reason: .notKept, isPrivate: archive.isPrivate, eventId: archive.eventId)

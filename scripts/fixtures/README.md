@@ -10,9 +10,9 @@ TZ=America/Chicago npx vite-node $G/scripts/fixtures/gen.ts $F/web_events.json e
 for tz in Pacific/Honolulu Pacific/Kiritimati UTC America/New_York Europe/London Asia/Kolkata; do
   TZ=$tz npx vite-node $G/scripts/fixtures/gen.ts /tmp/dates_${tz//\//_}.json dates
 done   # then merge the /tmp/dates_*.json files into $F/web_dates.json as {"zones":[...]}
+export GD_WEB_COMMIT=$(git rev-parse --short HEAD)   # recorded in the wisdom, affirmation, readers and guard files
 npx vite-node $G/scripts/fixtures/gen.ts $G/Sources/DailyContent/Resources/wisdom.json wisdom
 TZ=America/Chicago npx vite-node $G/scripts/fixtures/gen.ts $F/wisdom_samples.json wisdom-samples
-export GD_WEB_COMMIT=$(git rev-parse --short HEAD)   # recorded in the affirmation and guard files
 npx vite-node $G/scripts/fixtures/gen.ts $G/Sources/DailyContent/Resources/affirmations.json affirmations
 TZ=America/Chicago npx vite-node $G/scripts/fixtures/gen.ts $F/affirmation_samples.json affirmation-samples
 npx vite-node $G/scripts/fixtures/gen.ts $G/App/GratefulDayTests/readers_guard.json readers-guard   # hashes only, no text
