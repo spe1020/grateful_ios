@@ -783,8 +783,8 @@ final class PublishPassTests: XCTestCase {
         try entry("2026-11-21", "")
         try entry("2026-11-22", "other's", owner: KeyVault.pubkeyHex(for: otherSecret)!)
         XCTAssertEqual(try PublishDisclosure(context: context, owner: owner).pendingCount(), 2)
-        XCTAssertEqual(DisclosureCopy.countLine(2), "2 reflections will be backed up to your account.")
-        XCTAssertEqual(DisclosureCopy.countLine(1), "1 reflection will be backed up to your account.")
+        XCTAssertEqual(DisclosureCopy.countLine(2), "2 reflections will be saved to your account.")
+        XCTAssertEqual(DisclosureCopy.countLine(1), "1 reflection will be saved to your account.")
     }
 
     /// After the disclosure, a resolved "no list" publishes to the default
