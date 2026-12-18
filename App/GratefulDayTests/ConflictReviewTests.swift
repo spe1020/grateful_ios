@@ -277,7 +277,7 @@ final class ConflictReviewTests: XCTestCase {
         XCTAssertEqual(ConflictCopy.comeBack(dates: ["2026-11-20", "2026-11-21"]),
                        "2 reflections were also changed elsewhere. Choose what to keep.")
         for text in [ConflictCopy.subheading, ConflictCopy.keepBothLine, ConflictCopy.keepThisIPhoneLine, ConflictCopy.keepAccountLine,
-                     ConflictCopy.privateWins, ConflictCopy.cantOpenAccount, ConflictCopy.cantCompareLine, ConflictCopy.notKeptReason] {
+                     ConflictCopy.repeatsOnce, ConflictCopy.chooseOne, ConflictCopy.privateWins, ConflictCopy.cantOpenAccount, ConflictCopy.cantCompareLine, ConflictCopy.notKeptReason] {
             for term in ["relay", "event", "sync", "key", "Nostr"] {
                 XCTAssertFalse(text.localizedCaseInsensitiveContains(term), "\(term) in \(text)")
             }
@@ -594,6 +594,66 @@ final class ConflictReviewTests: XCTestCase {
                        "2 reflections were also changed elsewhere. Choose what to keep.", "the come-back line counts them")
     }
 
+    /// Keep both: every note once, the account's first; a note written twice
+    /// on one side stays twice; only whole, exact notes are the same.
+    func testKeepBothLeavesOutNotesTheAccountAlreadyHas() {
+        for (account, iPhone, joined, dropped) in [
+            (["A", "B"], ["A", "C"], ["A", "B", "C"], true),
+            (["A"], ["B"], ["A", "B"], false),
+            (["A"], ["A"], ["A"], true),
+            (["A"], ["A", "A"], ["A", "A"], true),
+            (["A", "A"], ["A"], ["A", "A"], true),
+            (["A", "A"], ["B", "B"], ["A", "A", "B", "B"], false),
+            (["B", "A"], ["A", "C", "B"], ["B", "A", "C"], true),
+            (["coffee"], ["Coffee", "coffee with Sam"], ["coffee", "Coffee", "coffee with Sam"], false),
+        ] {
+            let result = ConflictReview.joinedNotes(account: EntryNotes.join(account), iPhone: EntryNotes.join(iPhone))
+            XCTAssertEqual(EntryNotes.split(result.text), joined, "\(account) and \(iPhone)")
+            XCTAssertEqual(result.droppedRepeats, dropped, "\(account) and \(iPhone)")
+        }
+    }
+
+    /// A+B in the account and A+C here give A, B, C, for one day and for all.
+    func testKeepBothAndKeepBothForAllApplyWithoutRepeats() throws {
+        try conflict("2026-11-20", local: "A\n\nC", account: "A\n\nB")
+        try conflict("2026-11-21", local: "A\n\nC", account: "A\n\nB")
+        XCTAssertTrue(try review.load().items.allSatisfy(\.keepBothDropsRepeats))
+        try review.apply(["2026-11-20": .keepBoth])
+        XCTAssertEqual(try review.keepBothForAll().dates, ["2026-11-21"])
+        for date in ["2026-11-20", "2026-11-21"] {
+            XCTAssertEqual(EntryNotes.split(try row(date).notesText), ["A", "B", "C"])
+            XCTAssertTrue(try setAsideItems(date).isEmpty, "every note is on the day")
+        }
+    }
+
+    /// Too long is judged without the repeats: a long shared note that would
+    /// only be too long twice doesn't warn.
+    func testTooLongIsJudgedWithoutRepeats() throws {
+        let long = String(repeating: "a", count: DailyEntry.maxContentBytes / 2 + 10)
+        try conflict("2026-11-20", local: "\(long)\n\nhere", account: "\(long)\n\nthere")
+        let item = try XCTUnwrap(review.load().items.first)
+        XCTAssertFalse(item.keepBothTooLong)
+        XCTAssertTrue(item.keepBothForAllApplies)
+        XCTAssertEqual(try review.keepBothForAll().dates, ["2026-11-20"])
+        XCTAssertEqual(EntryNotes.split(try row("2026-11-20").notesText), [long, "there", "here"])
+    }
+
+    /// §7 and §9: nothing is chosen for the person, and a day with no choice
+    /// is left exactly as it was.
+    func testDeletionDaysHaveNoDefaultAndStayOpenWithoutAChoice() throws {
+        _ = try deletedFromAccount("2026-11-20", local: "written here")
+        try deletedHere("2026-11-21", account: "edited elsewhere")
+        let items = try review.load().items
+        XCTAssertEqual(items.map(\.defaultChoice), [nil, nil])
+        XCTAssertEqual(items.map(\.choices), [[.keepThisIPhone, .letItStayDeleted], [.keepAccount, .deleteEverywhere]], "same order as before")
+        try review.apply([:])
+        XCTAssertEqual(try review.load().items, items)
+        XCTAssertEqual(try row("2026-11-20").notesText, "written here")
+        XCTAssertNotNil(try row("2026-11-21").deletedAt)
+        XCTAssertTrue(try setAsideItems("2026-11-20").isEmpty)
+        XCTAssertTrue(try setAsideItems("2026-11-21").isEmpty)
+    }
+
     /// §8: Keep both past one event's size: a warning on the row, Keep
     /// both stays the default, Keep both for all skips it; after keeping
     /// both, the day view says it stays on this iPhone.
@@ -603,6 +663,7 @@ final class ConflictReviewTests: XCTestCase {
         let item = try XCTUnwrap(review.load().items.first)
         XCTAssertTrue(item.keepBothTooLong)
         XCTAssertEqual(item.defaultChoice, .keepBoth)
+        XCTAssertFalse(item.keepBothDropsRepeats)
         XCTAssertFalse(item.keepBothForAllApplies)
         XCTAssertEqual(try review.keepBothForAll().dates, [])
         XCTAssertEqual(try review.load().items.count, 1, "stays on the screen")
