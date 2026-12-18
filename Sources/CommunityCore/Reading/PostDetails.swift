@@ -12,6 +12,9 @@ public struct PostDetails: Equatable, Sendable {
 }
 
 public struct LoadedThread: Equatable, Sendable {
+    /// The post itself. Newer than the one that was tapped if the author has
+    /// edited that day since.
+    public var post: PublicPost
     public var thread: ReplyThread
     public var profiles: [String: PublicProfile]
     /// Too few relays answered, or there are more replies than were read.
@@ -43,8 +46,8 @@ extension CommunityReader {
 
     /// The replies under a post. Nil when the post itself may no longer show:
     /// it's checked again first, like an entry in the feed.
-    public func thread(under post: PublicPost) async -> LoadedThread? {
-        guard await isStillPublic(post) else { return nil }
+    public func thread(under tapped: PublicPost) async -> LoadedThread? {
+        guard let post = await stillPublic(tapped) else { return nil }
         let filters = Self.replyFilters([post], limit: Self.repliesPerRequest)
         let (found, answered, isFull) = await gather([filters])
         let deletions = await deletions(of: found)
@@ -54,7 +57,7 @@ extension CommunityReader {
         let authors = [post.author] + thread.replies.map(\.post.author)
         let people = await gather(Self.inParts(Array(Set(authors)).sorted()).map(Self.profileFilter)).events
         let profiles = Dictionary(uniqueKeysWithValues: Set(authors).map { ($0, PublicProfile(pubkey: $0, from: people)) })
-        return LoadedThread(thread: thread, profiles: profiles,
+        return LoadedThread(post: post, thread: thread, profiles: profiles,
                             mayBeMissingReplies: !quorum.isMet(by: answered) || isFull || thread.isCut)
     }
 
@@ -85,17 +88,18 @@ extension CommunityReader {
         CommunityReader(sharing: self, author: author)
     }
 
-    private func isStillPublic(_ post: PublicPost) async -> Bool {
+    /// The version of `post` that may show now, if any.
+    private func stillPublic(_ post: PublicPost) async -> PublicPost? {
         if let address = post.entryAddress {
             switch await checker.check([address], now: now())[address] {
-            case .show(let newest): return newest.id == post.id
+            case .show(let newest): return newest
             // Nobody to ask: it stays if nothing seen since replaces it.
-            case .heldBack(.tooFewRelaysAnswered): return await checker.isStillCurrent(post)
-            default: return false
+            case .heldBack(.tooFewRelaysAnswered): return await checker.isStillCurrent(post) ? post : nil
+            default: return nil
             }
         }
         _ = await deletions(of: [post.verified])
-        return await checker.isStillCurrent(post)
+        return await checker.isStillCurrent(post) ? post : nil
     }
 
     private func deletions(of events: [VerifiedEvent]) async -> Deletions {

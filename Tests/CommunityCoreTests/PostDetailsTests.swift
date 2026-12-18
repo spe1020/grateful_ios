@@ -29,7 +29,9 @@ final class PostDetailsTests: XCTestCase {
             try ann.raw(0, at: 1, [], #"{"name":"Ann"}"#),
             try cat.raw(7, at: 210, [["a", address]], "\u{1F64F}"),
             gone, try cat.raw(5, at: 212, [["e", gone.id]]),
+            try ann.raw(7, at: 213, [["e", post.id]], "\u{2728}"),
             try cat.raw(1111, at: 220, [["A", address], ["a", address], ["k", "36669"]], "Lovely."),
+            try bob.raw(1111, at: 222, [["A", address], ["e", String(repeating: "b", count: 64)], ["k", "1111"]], "To a comment."),
             try cat.raw(1, at: 221, [["e", post.id, "", "root"]], "Same here."),
         ])
         let loaded = await reader.refresh()
@@ -39,8 +41,8 @@ final class PostDetailsTests: XCTestCase {
         XCTAssertEqual(details.profiles[ann.pubkey]?.name, "Ann")
         XCTAssertEqual(details.profiles[bob.pubkey]?.name, DisplayName.shortKey(bob.pubkey))
         XCTAssertEqual(details.reactions[entry.id]?.counts, [1, 0, 0, 0, 0])
-        XCTAssertEqual(details.reactions[post.id]?.counts, [0, 0, 0, 0, 0], "withdrawn")
-        XCTAssertEqual(details.replyCounts, [entry.id: 1, post.id: 1])
+        XCTAssertEqual(details.reactions[post.id]?.counts, [0, 0, 1, 0, 0], "one withdrawn")
+        XCTAssertEqual(details.replyCounts, [entry.id: 2, post.id: 1])
         XCTAssertEqual(relays.asked.count - before, 8, "one request per relay, and one for deletions")
     }
 
@@ -89,6 +91,35 @@ final class PostDetailsTests: XCTestCase {
         send(try ann.raw(5, at: 300, [["e", post.id]]), to: relays, only: [nos])
         let thread = await reader.thread(under: shown)
         XCTAssertNil(thread)
+    }
+
+    /// Edited since the feed loaded, and still public: the new words show.
+    func testAThreadShowsTheNewestVersion() async throws {
+        let ann = try Person()
+        let edited = try ann.entry(at: 300, [], "New words.").event
+        let (reader, relays) = community([try ann.entry(at: 200).event])
+        let loaded = await reader.refresh()
+        let shown = try XCTUnwrap(loaded?.posts.first)
+        send(edited, to: relays, only: [nos])
+        let thread = await reader.thread(under: shown)
+        XCTAssertEqual(thread?.post.id, edited.id)
+    }
+
+    /// A full answer, or more than can be listed, means some are missing.
+    func testAThreadWithTooManyRepliesSaysSo() async throws {
+        let ann = try Person(), bob = try Person()
+        let post = try note(ann, at: 100)
+        let replies = try (0...500).map { try bob.raw(1, at: 110 + $0, [["e", post.id, "", "root"]], "Same.") }
+        for (parts, count, missing) in [([replies[..<250], replies[250..<499]], 499, false),
+                                        ([replies[..<500]], 500, true),
+                                        ([replies[..<250], replies[250...]], 500, true)] {
+            let (reader, relays) = community([post])
+            for (name, part) in zip(all, parts) { relays.change(name) { $0.events += part } }
+            let loaded = await reader.refresh()
+            let thread = await reader.thread(under: try XCTUnwrap(loaded?.posts.first))
+            XCTAssertEqual(thread?.thread.replies.count, count)
+            XCTAssertEqual(thread?.mayBeMissingReplies, missing)
+        }
     }
 
     func testAThreadStillOpensOfflineAndSaysRepliesMayBeMissing() async throws {
@@ -167,7 +198,7 @@ final class PostDetailsTests: XCTestCase {
         XCTAssertEqual(try profile(#"{"about":"a\u202Eb"}"#).about, "ab")
         // The newest wins, and only the person's own.
         let events = [try ann.sign(0, at: 2, [], #"{"name":"New"}"#), try ann.sign(0, at: 1, [], #"{"name":"Old"}"#),
-                      try bob.sign(0, at: 3, [], #"{"name":"Bob"}"#)]
+                      try bob.sign(0, at: 3, [], #"{"name":"Bob"}"#), try ann.sign(1, at: 4, [], #"{"name":"Not a profile"}"#)]
         for order in permutations(events) { XCTAssertEqual(PublicProfile(pubkey: ann.pubkey, from: order).name, "New") }
     }
 }
