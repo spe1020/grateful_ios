@@ -181,6 +181,26 @@ final class PostDetailsTests: XCTestCase {
         XCTAssertEqual(after?.posts.map(\.id), [tagged.id])
     }
 
+    /// Only a refresh asks a silent relay again before its rest is over.
+    func testOpeningAPersonDoesntWaitForASilentRelayAgain() async throws {
+        let ann = try Person()
+        let relays = FakeRelays(Dictionary(uniqueKeysWithValues: all.map { ($0, .init()) }))
+        let events = [try ann.entry(at: 200).event]
+        for name in all { relays.change(name) { $0.events = events } }
+        relays.change(nos) { $0.behavior = .silent }
+        let reader = CommunityReader(tags: ["grateful"], now: { testNow }, relays: all, quorum: .community,
+                                     connector: relays, timeout: .milliseconds(300))
+        _ = await reader.refresh()
+        func askedNos() -> Int { relays.asked.filter { $0.relay == nos }.count }
+        let before = askedNos()
+        let person = reader.reader(for: ann.pubkey)
+        let opened = await person.refresh()
+        XCTAssertEqual(opened?.posts.count, 1)
+        XCTAssertEqual(askedNos(), before)
+        _ = await person.refresh()
+        XCTAssertGreaterThan(askedNos(), before)
+    }
+
     func testProfiles() throws {
         let ann = try Person(), bob = try Person()
         func profile(_ json: String) throws -> PublicProfile { PublicProfile(pubkey: ann.pubkey, from: [try ann.sign(0, at: 1, [], json)]) }

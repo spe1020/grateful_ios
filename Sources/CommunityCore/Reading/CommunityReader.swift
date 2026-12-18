@@ -102,7 +102,11 @@ public actor CommunityReader {
     /// Loads the top of the feed again, checking every entry afresh. Nil when
     /// cancelled, or when a newer load has started.
     public func refresh() async -> CommunityFeed? {
-        for link in links.values { await link.wake() }
+        // Opening a person's posts isn't asking to try again, so it doesn't
+        // wait for a relay that just went silent in the feed.
+        if author == nil || session != nil {
+            for link in links.values { await link.wake() }
+        }
         // Dated ahead by more than the limit can't show, so start there:
         // a page of far-future posts would otherwise hide the real ones.
         let start = now() + rules.limits.maxSecondsAhead
