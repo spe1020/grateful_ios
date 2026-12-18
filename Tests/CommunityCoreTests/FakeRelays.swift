@@ -12,6 +12,8 @@ final class FakeRelays: RelayConnector, @unchecked Sendable {
         var behavior = Behavior.answers
         /// Connections that fail before the relay starts working.
         var failingConnections = 0
+        /// How long those take to fail.
+        var failureDelay = Duration.zero
         /// The most events this relay returns per filter, whatever is asked.
         var cap = Int.max
         /// Sent before the events of every answer.
@@ -43,7 +45,11 @@ final class FakeRelays: RelayConnector, @unchecked Sendable {
             if relays[name] == nil { socket.close() }
             if let failing = relays[name]?.failingConnections, failing > 0 {
                 relays[name]?.failingConnections -= 1
-                socket.close()
+                if let delay = relays[name]?.failureDelay, delay > .zero {
+                    Task { try? await Task.sleep(for: delay); socket.close() }
+                } else {
+                    socket.close()
+                }
             }
             _sockets.append(socket)
             return socket

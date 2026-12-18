@@ -88,6 +88,27 @@ final class EntryCheckerTests: XCTestCase {
         }
     }
 
+    /// C34: refused, then silent on the second try, is not an answer.
+    func testARetryThatHangsDoesntCount() async throws {
+        let ann = try Person()
+        let entry = try ann.entry(at: 100)
+        for (down, shows) in [([damus], true), ([damus, nos], false)] {
+            var relays = everywhere([entry.event])
+            for name in down {
+                relays[name]!.failingConnections = 1
+                relays[name]!.behavior = .silent
+            }
+            let fakes = FakeRelays(relays)
+            let decision = await decide(fakes, ann, seen: [entry], timeout: .milliseconds(500))
+            if shows {
+                XCTAssertEqual(decision?.shown?.id, entry.id)
+            } else {
+                XCTAssertEqual(decision, .heldBack(.tooFewRelaysAnswered))
+            }
+            for name in down { XCTAssertEqual(fakes.opened(name), 2) }
+        }
+    }
+
     /// C17: an answer with something unreadable in it doesn't count, but what
     /// it did return still hides.
     func testUnreadableAnswersDontCountButStillHide() async throws {

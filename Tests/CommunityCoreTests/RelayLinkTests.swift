@@ -122,6 +122,18 @@ final class RelayLinkTests: XCTestCase {
         XCTAssertEqual(relays.opened(nos), 2)
     }
 
+    /// The second try gets what is left of the deadline, not a new one.
+    func testARetryThatHangsStopsAtTheFirstDeadline() async throws {
+        let (one, relays) = link(.init(behavior: .silent, failingConnections: 1, failureDelay: .milliseconds(700)))
+        let start = ContinuousClock.now
+        let answer = await one.ask([RelayFilter(kinds: [1], limit: 10)], deadline: start + .seconds(1))
+        let took = ContinuousClock.now - start
+        XCTAssertEqual(answer.outcome, .timedOut)
+        XCTAssertEqual(relays.opened(nos), 2)
+        XCTAssertGreaterThanOrEqual(took, .seconds(1))
+        XCTAssertLessThan(took, .milliseconds(1500), "a new deadline would end at 1.7 s")
+    }
+
     /// Cut off half way: the events are kept, but it isn't an answer.
     func testADroppedConnectionIsNotAnAnswer() async throws {
         let ann = try Person()
