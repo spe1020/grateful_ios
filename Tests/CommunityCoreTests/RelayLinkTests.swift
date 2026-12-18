@@ -98,6 +98,11 @@ final class RelayLinkTests: XCTestCase {
         XCTAssertEqual(timedOut.outcome, .timedOut)
         // It never said a word, so the next request gets a new connection.
         relays.change(nos) { $0.behavior = .answers }
+        // Not waited for again until it's woken, and not counted either.
+        let resting = await ask(silent)
+        XCTAssertEqual(resting.outcome, .timedOut)
+        XCTAssertEqual(relays.opened(nos), 1)
+        await silent.wake()
         let next = await ask(silent)
         XCTAssertEqual(next.outcome, .answered)
         XCTAssertEqual(relays.opened(nos), 2)

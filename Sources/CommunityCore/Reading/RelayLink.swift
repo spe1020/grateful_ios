@@ -32,6 +32,8 @@ actor RelayLink {
         var timer: Task<Void, Never>?
     }
 
+    private static let rest = Duration.seconds(30)
+
     private let url: URL
     private let connector: any RelayConnector
     private var socket: (any RelaySocket)?
@@ -41,6 +43,8 @@ actor RelayLink {
     private var connection = 0
     /// Whether this connection has ever sent anything.
     private var hasSpoken = false
+    /// Set when a new connection stayed silent for a whole deadline.
+    private var restsUntil: ContinuousClock.Instant?
     private var requests: [String: Request] = [:]
     private var lastRequest = 0
 
@@ -57,13 +61,23 @@ actor RelayLink {
     /// Asks once, and once more if the connection fails: in five days of
     /// checks, damus refused about four connections in ten, and a second try
     /// right away often worked. Both tries share the deadline.
+    ///
+    /// A relay that hangs would cost every step of a load a full deadline, so
+    /// after one it isn't waited for again for a while. It counts as not
+    /// having answered, exactly as if it had been.
     func ask(_ filters: [RelayFilter], deadline: ContinuousClock.Instant) async -> RelayAnswer {
+        if let restsUntil, restsUntil > .now { return RelayAnswer(outcome: .timedOut, events: [], isFull: false) }
         let first = await askOnce(filters, deadline: deadline)
         guard first.outcome == .failed, !Task.isCancelled else { return first }
         var second = await askOnce(filters, deadline: deadline)
         let known = Set(second.events.map(\.id))
         second.events += first.events.filter { !known.contains($0.id) }
         return second
+    }
+
+    /// Waits for the relay again, even if it was silent just now.
+    func wake() {
+        restsUntil = nil
     }
 
     /// Ends every request and closes the connection. Asking again reopens it.
@@ -153,7 +167,10 @@ actor RelayLink {
     private func timeOut(_ id: String) {
         finish(id, .timedOut)
         // Not a word since it opened: start afresh next time.
-        if !hasSpoken, requests.isEmpty { end(.timedOut) }
+        if !hasSpoken, requests.isEmpty {
+            end(.timedOut)
+            restsUntil = .now + Self.rest
+        }
     }
 
     private func lost(_ connection: Int) {
