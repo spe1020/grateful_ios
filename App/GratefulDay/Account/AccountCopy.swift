@@ -7,14 +7,14 @@ import Foundation
 /// Prep's final export copy (`PLANS/GRATEFUL_DAY_IOS_KEY_EXPORT_AND_SAVE_SYNC_PRODUCT_2026_11_22.md`).
 enum AccountCopy {
     // F1
-    static let connectHeading = "Keep your reflections safe"
+    static let connectHeading = "Connect an account"
     static let usedBefore = "I've used Grateful Day before"
     static let createKey = "Create a journal key"
     static let useNostr = "Use my Nostr account"
 
     // F2
     static let backupHeading = "Keep a backup of your journal key?"
-    static let backupBody = "Your journal key opens your private reflections. If this iPhone is lost and there's no backup, they can't be opened again, even though they're saved to your account. We can keep a copy of your journal key in iCloud Keychain. Anyone who can sign in to your Apple account on a trusted device could restore it."
+    static let backupBody = "Your journal key opens your private reflections. If this iPhone is lost and there's no backup, they can't be opened again, even if they're still saved to your account. We can keep a copy of your journal key in iCloud Keychain. Anyone who can sign in to your Apple account on a trusted device could restore it."
     static let backupYes = "Back up to iCloud Keychain"
     static let backupNo = "Don't back up"
     static let backupSaved = "Journal key backup saved. It reaches your other devices if iCloud Keychain is on (Settings → your name → iCloud → Passwords & Keychain)."
@@ -89,14 +89,17 @@ enum AccountCopy {
         return "Every reflection on this iPhone. \(n) \(n == 1 ? "hasn't" : "haven't") been saved to your account and will be lost."
     }
     static let removeDeletesPreferences = "Your Reading Preferences"
-    static let removeStaysHeading = "These stay:"
+    static let removeStaysHeading = "This doesn't delete:"
     static let removeStays = [
         "If iCloud Keychain is off on this iPhone, a backup of your key on your other Apple devices can remain, and it could restore this account. To remove it, turn iCloud Keychain on before you delete.",
         "Your journal on Nostr relays, which Grateful Day doesn't run. Private reflections there are encrypted, and without your journal key no one can open them.",
         "Public days and notes you've shared. Others may have copied them, and deleting your account doesn't remove them.",
-        "If you've saved your journal key somewhere else, or use it on the web or in another app, the account still works there, with your journal.",
+        "If you've saved your journal key somewhere else, or use it on the web or in another app, the account still works there, with any of your journal that relays still have.",
     ]
-    static let removeSaveKeyFirst = "To keep your journal, save your journal key first in Account › Advanced."
+    /// Always shown, unlike the next line.
+    static let removeOnlyFullCopy = "This iPhone may have the only full copy of your journal. Relays can drop old entries, so your journal key may not bring everything back."
+    /// Shown only where Account › Advanced is: `KeyExport.isOffered`.
+    static let removeSaveKeyFirst = "To keep the account, save your journal key first in Account › Advanced."
     static let removeCantUndo = "This can't be undone."
     static func removeIncludesOther(_ n: Int) -> String {
         "This includes \(n) \(n == 1 ? "reflection" : "reflections") from another account."
