@@ -44,12 +44,14 @@ public actor CommunityReader {
         var hasHeldBack = false
     }
 
-    private let links: [String: RelayLink]
-    private let checker: EntryChecker
+    let links: [String: RelayLink]
+    let checker: EntryChecker
+    let quorum: LookupQuorum
+    let timeout: Duration
+    let now: @Sendable () -> Int
     private let rules: NoteRules
-    private let quorum: LookupQuorum
-    private let timeout: Duration
-    private let now: @Sendable () -> Int
+    /// Nil for the feed; a person's key for their profile.
+    private let author: String?
     private var session: Session?
     /// The newest load wins; the result of an older one is thrown away.
     private var load = 0
@@ -71,6 +73,17 @@ public actor CommunityReader {
         self.quorum = quorum
         self.timeout = timeout
         self.now = now
+        self.author = nil
+    }
+
+    init(sharing other: CommunityReader, author: String) {
+        links = other.links
+        checker = other.checker
+        quorum = other.quorum
+        timeout = other.timeout
+        now = other.now
+        rules = other.rules
+        self.author = author
     }
 
     /// The person's own days that are private or deleted on this iPhone.
@@ -166,7 +179,7 @@ public actor CommunityReader {
             for i in chosen {
                 let position = session.positions[i]
                 guard let link = links[position.relay] else { continue }
-                let filter = position.filter(tags: rules.tags)
+                let filter = position.filter(tags: rules.tags, author: author)
                 group.addTask { (i, await link.ask([filter], deadline: deadline)) }
             }
             var answers: [(Int, RelayAnswer)] = []

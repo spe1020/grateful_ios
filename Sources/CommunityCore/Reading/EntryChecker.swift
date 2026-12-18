@@ -135,14 +135,16 @@ struct LookupItem: Hashable, Sendable {
     let day: String?
     let id: String?
 
-    /// Relays limit how many filters a request has and how long it is.
-    private static let maxItems = 40, maxAuthors = 8
+    /// Relays limit how many filters a request has and how long it is. Only
+    /// entries need a filter per author; notes share one.
+    private static let maxEntries = 40, maxAuthors = 8, maxNotes = 100
 
     static func batches(_ items: [LookupItem]) -> [[LookupItem]] {
+        let sorted = Set(items).sorted { ($0.author, $0.day ?? "", $0.id ?? "") < ($1.author, $1.day ?? "", $1.id ?? "") }
         var batches: [[LookupItem]] = []
         var authors: Set<String> = []
-        for item in Set(items).sorted(by: { ($0.author, $0.day ?? "", $0.id ?? "") < ($1.author, $1.day ?? "", $1.id ?? "") }) {
-            if batches.isEmpty || batches[batches.count - 1].count == maxItems
+        for item in sorted where item.day != nil {
+            if batches.isEmpty || batches[batches.count - 1].count == maxEntries
                 || (!authors.contains(item.author) && authors.count == maxAuthors) {
                 batches.append([])
                 authors = []
@@ -150,7 +152,8 @@ struct LookupItem: Hashable, Sendable {
             authors.insert(item.author)
             batches[batches.count - 1].append(item)
         }
-        return batches
+        let notes = sorted.filter { $0.day == nil }
+        return batches + stride(from: 0, to: notes.count, by: maxNotes).map { Array(notes[$0..<min($0 + maxNotes, notes.count)]) }
     }
 
     /// No date limits: the version that matters may be from any time. Entries

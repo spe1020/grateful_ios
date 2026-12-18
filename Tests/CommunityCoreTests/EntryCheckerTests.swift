@@ -188,5 +188,9 @@ final class EntryCheckerTests: XCTestCase {
             XCTAssertLessThanOrEqual(batch.count, 40)
             XCTAssertLessThanOrEqual(LookupItem.filters(batch).count, 10)
         }
+        // Reactions from 250 people are three requests, not thirty.
+        let notes = (0..<250).map { LookupItem(author: "\($0)", day: nil, id: "n\($0)") }
+        XCTAssertEqual(LookupItem.batches(notes).map(\.count), [100, 100, 50])
+        XCTAssertEqual(LookupItem.batches(notes).map { LookupItem.filters($0).count }, [1, 1, 1])
     }
 }

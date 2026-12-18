@@ -64,7 +64,7 @@ public enum PostText {
     /// `https` with a real host and no user name in front of it, because
     /// `https://bank.com@evil.com` opens evil.com. `shown` is the encoded
     /// address, so lookalike letters in the host appear as `xn--…`.
-    private static func link(_ address: String) -> Part? {
+    static func link(_ address: String) -> Part? {
         guard let url = URL(string: address), let parts = URLComponents(string: address),
               parts.scheme?.lowercased() == "https", parts.percentEncodedUser == nil, parts.percentEncodedPassword == nil,
               let host = parts.encodedHost, !host.isEmpty, !host.contains("%"),

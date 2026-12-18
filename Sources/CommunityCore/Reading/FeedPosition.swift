@@ -26,10 +26,12 @@ struct FeedPosition: Sendable {
     /// Whether posts older than `until` may still come from here.
     var isActive: Bool { !hasEnded && !hasFailed }
 
-    func filter(tags: Set<String>) -> RelayFilter {
-        switch source {
-        case .entries: RelayFilter(kinds: [EntryAddress.kind], until: until, limit: 100)
-        case .notes: RelayFilter(kinds: [1], tags: ["t": tags.sorted()], until: until, limit: 100)
+    /// `author` limits it to one person's posts.
+    func filter(tags: Set<String>, author: String?) -> RelayFilter {
+        let authors = author.map { [$0] }
+        return switch source {
+        case .entries: RelayFilter(kinds: [EntryAddress.kind], authors: authors, until: until, limit: 100)
+        case .notes: RelayFilter(kinds: [1], authors: authors, tags: ["t": tags.sorted()], until: until, limit: 100)
         }
     }
 
