@@ -7,8 +7,8 @@ commit `a33f42c` (Node, `vite-node`, the repo's `node_modules`). Nothing here wa
 |---|---|
 | `web_events.json` | `entryNotes`, `gratitudeUtils`, `privacyUtils` (NIP-44 via Nostrify `NSecSigner`) and `appSettings`. 36669 tags mirror `DayDetailDialog.tsx` `buildEntryEvent`, which builds them inline; the kind 5 shape mirrors `useDeleteGratitudeEntry.ts`. Signed with nostr-tools `finalizeEvent`. Generated with `TZ=America/Chicago`. |
 | `web_dates.json` | `formatDateString`, `getDayOfYear`, `getDateFromDayOfYear`, `formatDisplayDate`, run once per time zone (Honolulu, Kiritimati, UTC, New York, London, Kolkata). |
-| `wisdom_samples.json` | `getWisdomForDate` for every local date 2026-09-01 … 2027-12-31. |
-| `../../../Sources/GratefulDayCore/Resources/wisdom.json` | `src/lib/wisdom.ts` schedules and items. |
+| `wisdom_samples.json` | `getWisdomForDate` for every local date 2026-09-01 … 2028-12-31. Regenerated 2026-12-15 at `e71dba2` (W55, 15 passages replaced from 2027-01-14). |
+| `../../../Sources/GratefulDayCore/Resources/wisdom.json` | `src/lib/wisdom.ts` schedules and items. Regenerated 2026-12-15 at `e71dba2`, as above. |
 
 **Test key:** events are signed with a deliberately public key whose secret is
 `sha256("grateful-day-ios-fixture-key-v1")`. It is test-only; never use it for anything real.
